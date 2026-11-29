@@ -283,8 +283,8 @@ importers:
         specifier: 0.4.0
         version: 0.4.0(supports-color@8.1.1)
       '@interfere/landmines':
-        specifier: 0.3.2
-        version: 0.3.2(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))
+        specifier: 0.4.0
+        version: 0.4.0(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))
       '@next/playwright':
         specifier: 16.4.6
         version: 16.4.6(@playwright/test@1.65.1)
@@ -1442,8 +1442,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@interfere/landmines@0.3.2':
-    resolution: {integrity: sha512-/fdJclUvPUTTFeq9ALcxTzAi6TGZM+oDnV0t1XUuW/49PQzAh1AHrZyHVGPcNAFdJfL4kWu9n2EHs2fLLmb0Vw==}
+  '@interfere/landmines@0.4.0':
+    resolution: {integrity: sha512-/ylJn+5umWpQvnDJYtYQRq4ul1p3LevAf02r74tx0VBYJky61AQvfAjST6HVNXVWrMLg+PIKvg+fm0946GqfHg==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
       oxlint: '>=1.81.0'
@@ -6559,7 +6559,7 @@ snapshots:
       '@types/node': 26.6.11
     optional: true
 
-  '@interfere/landmines@0.3.2(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))':
+  '@interfere/landmines@0.4.0(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))':
     dependencies:
       '@babel/parser': 8.0.4
       '@babel/types': 8.0.4
