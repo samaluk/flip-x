@@ -21,7 +21,9 @@ if [[ -e "$snapshot/node_modules" || -L "$snapshot/node_modules" ]]; then
   printf '%s\n' 'Staged Fallow audit refuses a tracked node_modules path.' >&2
   exit 2
 fi
-cp -al "$root/node_modules" "$snapshot/node_modules"
+cp -al "$root/node_modules/." "$snapshot/node_modules"
+rm -f -- "$snapshot/node_modules/.gitignore"
+printf '%s\n' '/*' > "$snapshot/node_modules/.gitignore"
 
 cd "$snapshot"
 FALLOW_COVERAGE="$root/coverage/coverage-final.json" \

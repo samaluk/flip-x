@@ -13,6 +13,7 @@ advisory or blocking verdict, then remove each probe to restore a clean result.
 | Add a function above the cognitive threshold | `pnpm fallow:health` | Exit `1`, complexity finding reported. |
 | Make semantic evidence unavailable while an unused export needs refinement | `pnpm fallow:dead-code` | Nonzero exit under `typeAware.require: "complete"`. |
 | Remove only a consumer line, leaving an unused export in the same changed file | `pnpm fallow:staged` | Exit `1`; deletion-only diffs cannot hide the finding. |
+| Stage only a root `.gitignore` change that explicitly unignores `node_modules/` and its contents | `pnpm --silent fallow:staged --format json` | `changed_files_count` is `1`, and the type-aware gate passes. |
 
 `fallow:staged` audits the Git index snapshot against HEAD. Both the pre-commit
 hook and direct invocations exclude unstaged and untracked edits.

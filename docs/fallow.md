@@ -80,6 +80,8 @@ checks the Git index against HEAD in a disposable checkout. Fallow 3.50.0's
 native `--staged` mode symlinks dependencies outside the snapshot, where the
 type-aware checker cannot read them. The wrapper hard-links the installed
 dependency files inside the snapshot instead, without changing any gates.
+A snapshot-local ignore rule keeps those files out of the changed-file set,
+even if the staged root `.gitignore` exposes them.
 Return to native `--staged` once it passes the staged probes in
 [`fallow-zero-debt-proof.md`](fallow-zero-debt-proof.md) with complete type-aware evidence.
 
