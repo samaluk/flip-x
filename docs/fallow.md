@@ -75,16 +75,19 @@ The full gate runs on every PR and push to master/main, including dependency
 updates. A separate version-drift workflow would repeat the same tests and
 gates, so none is needed.
 
-`hk` remains the only hook manager. Pre-commit runs
-`pnpm exec fallow audit --staged --coverage-root "$PWD" --quiet` against the Git index. It sets
-`FALLOW_COVERAGE` to the checkout's absolute coverage path, because the
-staged snapshot does not contain ignored coverage files. The explicit coverage
-root maps absolute Vitest paths back onto the staged snapshot; run
-`pnpm test:coverage` first when the coverage file is missing. The audit deliberately
-checks whole changed files, including pre-existing findings in them. There is
-no line-diff pipe or empty-diff fallback to maintain; deletion-only changes use
-the same native path. Pre-push fetches the current base, generates coverage,
-and runs both the changed-file audit and the repository gates.
+`hk` remains the only hook manager. Pre-commit runs `pnpm fallow:staged`, which
+checks the Git index against HEAD in a disposable checkout. Fallow 3.50.0's
+native `--staged` mode symlinks dependencies outside the snapshot, where the
+type-aware checker cannot read them. The wrapper hard-links the installed
+dependency files inside the snapshot instead, without changing any gates.
+Return to native `--staged` once it passes the staged probes in
+[`fallow-zero-debt-proof.md`](fallow-zero-debt-proof.md) with complete type-aware evidence.
+
+The wrapper uses the checkout's absolute coverage path and root to map Vitest
+coverage onto the snapshot; run `pnpm test:coverage` first when that file is
+missing. The audit checks whole changed files, including pre-existing findings
+in them. Pre-push fetches the current base, generates coverage, and runs both
+the changed-file audit and the repository gates.
 
 Running `pnpm fallow:staged` directly reads the index, not the working tree:
 unstaged and untracked edits do not affect its verdict. Use `mise run pre-commit`
