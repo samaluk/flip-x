@@ -56,7 +56,8 @@
       "matchPackageNames": ["fallow", "fallow-type-aware", "fallow-rs/fallow"],
       "groupName": "Fallow",
       "groupSlug": "fallow",
-      "groupSingleUpdates": true
+      "groupSingleUpdates": true,
+      "minimumGroupSize": 3
     },
     {
       "description": "Keep Pullfrog on major-version tags",
