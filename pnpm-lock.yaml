@@ -340,8 +340,8 @@ importers:
         specifier: 3.50.0
         version: 3.50.0
       fallow-type-aware:
-        specifier: 3.50.0
-        version: 3.50.0
+        specifier: 3.51.0
+        version: 3.51.0
       jsdom:
         specifier: 31.0.1
         version: 31.0.1(@noble/hashes@1.8.0)
@@ -3729,8 +3729,8 @@ packages:
   extend@3.0.2:
     resolution: {integrity: sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==}
 
-  fallow-type-aware@3.50.0:
-    resolution: {integrity: sha512-yhwi0nqAa/GBR2il5RgcTPyO8tvkOm2qxuDicUvRKm4vyf6Juf0nteSpqaObCrgS3Whp2FluX+x+pv/jpU2cjg==}
+  fallow-type-aware@3.51.0:
+    resolution: {integrity: sha512-cE5nZsnQCB4QrGAMqMoQ3gc/ZveLX1QklVhSSRukvpyzmjj5nwkLv4V461S6/iFxO5OG5T/Enblit1JNH7gDZg==}
     engines: {node: '>=20'}
     hasBin: true
     peerDependencies:
@@ -8389,7 +8389,7 @@ snapshots:
 
   extend@3.0.2: {}
 
-  fallow-type-aware@3.50.0:
+  fallow-type-aware@3.51.0:
     dependencies:
       typescript: 7.0.2
 
