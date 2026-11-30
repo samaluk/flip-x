@@ -63,8 +63,9 @@ matching `fallow-type-aware` devDependency instead. Coverage comes from
 `health.coverage`; both consumers rebase its absolute paths using the producing
 job's checkout root. The review job exposes the Action's globally installed and
 verified CLI via `npm root -g` rather than shadowing it with the pnpm-local shim
-or relying on the runner's npm-prefix configuration. The Renovate group waits
-for all three updates so an earlier-published artifact cannot land on its own.
+or relying on the runner's npm-prefix configuration. Renovate groups by the
+target major, minor, and patch numbers, so the `v`-prefixed Action tag matches
+the npm versions. Each group waits for all three updates to the same release.
 
 The Action receives an explicit audit base SHA with `auto-changed-since: false`.
 Its automatic mode also supplies a line-diff filter, which would narrow the

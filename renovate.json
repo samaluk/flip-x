@@ -52,10 +52,10 @@
       "allowedVersions": ">=26 <27"
     },
     {
-      "description": "Keep the Fallow CLI, type-aware companion, and GitHub Action together",
+      "description": "Group the Fallow CLI, type-aware companion, and GitHub Action by target version",
       "matchPackageNames": ["fallow", "fallow-type-aware", "fallow-rs/fallow"],
       "groupName": "Fallow",
-      "groupSlug": "fallow",
+      "groupSlug": "fallow-{{{newMajor}}}.{{{newMinor}}}.{{{newPatch}}}",
       "groupSingleUpdates": true,
       "minimumGroupSize": 3
     },
