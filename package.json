@@ -106,7 +106,7 @@
     "fallow-type-aware": "3.51.0",
     "jsdom": "31.0.1",
     "oxfmt": "0.81.0",
-    "oxlint": "1.95.0",
+    "oxlint": "1.96.0",
     "oxlint-tailwindcss": "1.17.2",
     "oxlint-tsgolint": "7.0.2009",
     "portless": "0.18.1",
