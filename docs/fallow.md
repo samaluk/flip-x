@@ -105,9 +105,15 @@ Generated-code findings, external UI primitive exports, generated locale imports
 and tooling-only dependencies retain their narrow exceptions.
 
 Type-aware analysis requires complete evidence across `tsconfig.json`,
-`tsconfig.tests.json`, and `convex/tsconfig.json`. Architecture boundaries still
-cover the logic, application, infrastructure, backend, shared, UI, adapter,
-generated, and test zones, with `requireAllFiles` enabled.
+`tsconfig.tests.json`, and `convex/tsconfig.json`. Fallow discovers API entry
+points from TypeScript path mappings that match the package name. The `flip-x`
+mapping selects `confect/_generated/refs.ts`, the existing typed backend
+contract used by the app and its tests. The test config inherits the app
+mapping. The Convex config uses `${configDir}` to resolve the same contract
+from its subdirectory before Fallow inspects the mapping.
+
+Architecture boundaries cover the logic, application, infrastructure, backend,
+shared, UI, adapter, generated, and test zones, with `requireAllFiles` enabled.
 
 Health uses Fallow's defaults: cyclomatic `20`, cognitive `15`, CRAP `30`, and
 unit size `60`. Exact, reasoned per-function overrides remain in the config.
