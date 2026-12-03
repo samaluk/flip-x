@@ -20,7 +20,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "flip-x": ["./confect/_generated/refs.ts"]
     }
   },
   "include": [
