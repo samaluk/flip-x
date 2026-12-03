@@ -6,24 +6,12 @@
   "dynamicallyLoaded": ["confect/**/*.impl.ts", "confect/impl.ts", "confect/spec.ts"],
   "ignoreExports": [
     {
-      "file": "shared/i18n/navigation.ts",
-      "exports": ["usePathname"]
-    },
-    {
       "file": "shared/ui/alert.tsx",
       "exports": ["AlertAction"]
     },
     {
       "file": "shared/ui/avatar.tsx",
       "exports": ["AvatarImage", "AvatarGroup", "AvatarGroupCount"]
-    },
-    {
-      "file": "shared/ui/badge.tsx",
-      "exports": ["badgeVariants"]
-    },
-    {
-      "file": "shared/ui/button.tsx",
-      "exports": ["buttonVariants"]
     },
     {
       "file": "shared/ui/card.tsx",
@@ -51,8 +39,7 @@
     "@interfere/landmines",
     "@confect/test",
     "@next/playwright",
-    "oxlint-tailwindcss",
-    "tailwindcss"
+    "oxlint-tailwindcss"
   ],
   "typeAware": {
     "enabled": true,
