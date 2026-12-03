@@ -292,8 +292,8 @@ importers:
         specifier: 1.65.2
         version: 1.65.2
       '@posthog/nextjs-config':
-        specifier: 1.13.0
-        version: 1.13.0(next@16.4.6(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(posthog-js@1.450.1(@types/react@19.3.3)(react@19.3.1))(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.23))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))
+        specifier: 1.13.1
+        version: 1.13.1(next@16.4.6(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(posthog-js@1.450.1(@types/react@19.3.3)(react@19.3.1))(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.23))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))
       '@shadcn/lint':
         specifier: 0.2.5
         version: 0.2.5(eslint@10.4.1(jiti@2.7.0)(supports-color@8.1.1))
@@ -2356,8 +2356,8 @@ packages:
       '@vercel/functions':
         optional: true
 
-  '@posthog/nextjs-config@1.13.0':
-    resolution: {integrity: sha512-6R8pTVG6bntINH43CTibo52MNSr0IN9AAdl/2+cQhddQolreEn3AwoIGirchdqCXaVhZxOZAtiq705baaMA7sQ==}
+  '@posthog/nextjs-config@1.13.1':
+    resolution: {integrity: sha512-eCp7mMw6tuVTkgchf77w8Cun2gl7d+XL4VVDurJUBpjdmMcgdkGt5nzbWJCSLE0gbp8unRrIjsKXKZ6RKgalCg==}
     engines: {node: ^20.20.0 || >=22.22.0}
     peerDependencies:
       next: '>12.1.0'
@@ -2385,8 +2385,8 @@ packages:
   '@posthog/types@1.428.0':
     resolution: {integrity: sha512-L/sVni5NqCy1bgXvHPQo5bQiTRY5OHMxKU2m4dN8GyrjoHn1+c/zpQXauS7kBhVjVgr4F6kHfBTx3WKSnQnfrQ==}
 
-  '@posthog/webpack-plugin@1.9.0':
-    resolution: {integrity: sha512-mzXNAj+Vf/vVbCaQZUmyRpaEQNrzcp50+v0oelR2bxLW3QsjYekbUGQ0jd4zfr503V116b5168Iq3mG0zGrmFg==}
+  '@posthog/webpack-plugin@1.9.1':
+    resolution: {integrity: sha512-JE0w27uO1dYSvPyB3OfbMU6Eu3JDh4bzr0i2dR8CW2wVNEDIHfSXDR8hCG9rGLfIgVVnkecsx+vi0CXL7c6dwQ==}
     peerDependencies:
       webpack: ^5
 
@@ -6930,10 +6930,10 @@ snapshots:
       - preact-render-to-string
       - rxjs
 
-  '@posthog/nextjs-config@1.13.0(next@16.4.6(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(posthog-js@1.450.1(@types/react@19.3.3)(react@19.3.1))(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.23))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))':
+  '@posthog/nextjs-config@1.13.1(next@16.4.6(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(posthog-js@1.450.1(@types/react@19.3.3)(react@19.3.1))(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.23))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))':
     dependencies:
       '@posthog/plugin-utils': 2.1.0
-      '@posthog/webpack-plugin': 1.9.0(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.23))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))
+      '@posthog/webpack-plugin': 1.9.1(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.23))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))
       hog: 1.0.1
       next: 16.4.6(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       posthog-js: 1.450.1(@types/react@19.3.3)(react@19.3.1)
@@ -6959,7 +6959,7 @@ snapshots:
 
   '@posthog/types@1.428.0': {}
 
-  '@posthog/webpack-plugin@1.9.0(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.23))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))':
+  '@posthog/webpack-plugin@1.9.1(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.23))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))':
     dependencies:
       '@posthog/core': 1.69.9
       '@posthog/plugin-utils': 2.1.0
