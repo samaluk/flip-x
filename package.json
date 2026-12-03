@@ -86,7 +86,7 @@
     "@google/design.md": "0.4.0",
     "@interfere/landmines": "0.4.0",
     "@next/playwright": "16.4.6",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@posthog/nextjs-config": "1.12.2",
     "@shadcn/lint": "0.2.5",
     "@tailwindcss/postcss": "4.3.5",
