@@ -1,6 +1,7 @@
 ---
 title: 'Staggered Fallow releases let Renovate open a companion-only PR'
 severity: 'minor'
+issue: 'samaluk/flip-x#1213'
 ---
 
 ## Expected Behavior
