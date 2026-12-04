@@ -207,8 +207,8 @@ importers:
         specifier: 0.4.3
         version: 0.4.3(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3)
       '@posthog/convex':
-        specifier: 2.2.0
-        version: 2.2.0(@opentelemetry/api@1.9.1)(convex@1.51.1(react@19.3.1))
+        specifier: 2.3.0
+        version: 2.3.0(@opentelemetry/api@1.9.1)(convex@1.51.1(react@19.3.1))
       '@posthog/next':
         specifier: 0.11.1
         version: 0.11.1(@opentelemetry/api@1.9.1)(@types/react@19.3.3)(next@16.5.0(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2360,19 +2360,19 @@ packages:
   '@posthog/browser-common@0.12.0':
     resolution: {integrity: sha512-P1CubrDp1xwYi2DQxjzJITEeMJpZ7qYcbHuhtXLHgkG8bE6gLy0JwkykjRtEFbElvJNbHQO1jQi7Cbb3JyazNw==}
 
-  '@posthog/convex@2.2.0':
-    resolution: {integrity: sha512-EVwfHaxqlFCHsD0dSm5Go5VsljqNBfLZiakEZ5/NU0cZS0gNv4JxkWwzjkcSJQ80CpF8S6BTb0Np+OsVRjut5w==}
+  '@posthog/convex@2.3.0':
+    resolution: {integrity: sha512-uCrdEhWMsC1/Y4eI0N6eRNrXHte1GKgOimaTqxhiMXljBlfemn2F59pQZHmIQpF0WxDUhR7QVNIcCPmjL/O71Q==}
     peerDependencies:
       convex: ^1.39.0
 
   '@posthog/core@1.69.0':
     resolution: {integrity: sha512-Dbzuba/INtfyXTaPFsNeVcXjZM2WWjwFmqNobOwuIEEp9HGMy/dEsxJB37r4rvlu0F4gBbYlTft2nWFcjK/cHQ==}
 
-  '@posthog/core@1.69.2':
-    resolution: {integrity: sha512-toMfPKklwLW+a4ZY3/EzM3GNMVXmk2ylGb8NPJXRH4igXMoI8wgNL2jqXOiglWAXqFBLZGYFN1oQx6LVmUTxTg==}
-
   '@posthog/core@1.69.9':
     resolution: {integrity: sha512-MX4mYFHDSd7axg10IqcK3ZNrFis2U+ESdEupM+aGxhYgUhf/gNKdWzZWEbkl4oqJhx1rZBF+/rmt+exuqx/cKQ==}
+
+  '@posthog/core@1.70.0':
+    resolution: {integrity: sha512-WA3e+gq2+HTGkNAZIFVsk377JBUaUYXRbk/im31OJPzftRaiTCAj8LRNCml/pNBCfbssocwJ5+t+pP6HbqSb8Q==}
 
   '@posthog/hog-darwin-arm64@1.0.1':
     resolution: {integrity: sha512-HUPIYXZB4+3eSJtpqEhxX53y7+NH6IhW/UQ6lLDgy/GzPXDxav1kU0i8oPbslDPQgEWYN9WZVTxYLp61X/CLag==}
@@ -2455,11 +2455,11 @@ packages:
   '@posthog/types@1.425.1':
     resolution: {integrity: sha512-mh7jyQ5lN+XCeOnMdYkBEFtO/G0TxeLOKTWNH6E6OZjxS4nVM0Tb2xQt+FG5DCFM9qzL2HmuX6A793TwlJVDvw==}
 
-  '@posthog/types@1.427.2':
-    resolution: {integrity: sha512-86GJtdFt7zkk6tDpCFKfxyTtuXyLpiWPmTn5nlLDGlxGeky4s4l2fiWSRvYi6Lfn5MRrjiHE24RgKR4A75K+xA==}
-
   '@posthog/types@1.428.0':
     resolution: {integrity: sha512-L/sVni5NqCy1bgXvHPQo5bQiTRY5OHMxKU2m4dN8GyrjoHn1+c/zpQXauS7kBhVjVgr4F6kHfBTx3WKSnQnfrQ==}
+
+  '@posthog/types@1.428.1':
+    resolution: {integrity: sha512-Aq35UVDX/fUIlsfIYtau18Rn10ZCcNy9fEwkED6GfsvCjYn+VGE1EtXj/qZN+3RmBkltBxRAzNw2XTXgxuXD7Q==}
 
   '@posthog/webpack-plugin@1.9.1':
     resolution: {integrity: sha512-JE0w27uO1dYSvPyB3OfbMU6Eu3JDh4bzr0i2dR8CW2wVNEDIHfSXDR8hCG9rGLfIgVVnkecsx+vi0CXL7c6dwQ==}
@@ -7001,9 +7001,9 @@ snapshots:
     transitivePeerDependencies:
       - preact-render-to-string
 
-  '@posthog/convex@2.2.0(@opentelemetry/api@1.9.1)(convex@1.51.1(react@19.3.1))':
+  '@posthog/convex@2.3.0(@opentelemetry/api@1.9.1)(convex@1.51.1(react@19.3.1))':
     dependencies:
-      '@posthog/core': 1.69.2
+      '@posthog/core': 1.70.0
       convex: 1.51.1(react@19.3.1)
       posthog-node: 5.68.2(@opentelemetry/api@1.9.1)
     transitivePeerDependencies:
@@ -7014,13 +7014,13 @@ snapshots:
     dependencies:
       '@posthog/types': 1.425.1
 
-  '@posthog/core@1.69.2':
-    dependencies:
-      '@posthog/types': 1.427.2
-
   '@posthog/core@1.69.9':
     dependencies:
       '@posthog/types': 1.428.0
+
+  '@posthog/core@1.70.0':
+    dependencies:
+      '@posthog/types': 1.428.1
 
   '@posthog/hog-darwin-arm64@1.0.1':
     optional: true
@@ -7088,9 +7088,9 @@ snapshots:
 
   '@posthog/types@1.425.1': {}
 
-  '@posthog/types@1.427.2': {}
-
   '@posthog/types@1.428.0': {}
+
+  '@posthog/types@1.428.1': {}
 
   '@posthog/webpack-plugin@1.9.1(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))':
     dependencies:
@@ -9371,7 +9371,7 @@ snapshots:
 
   posthog-node@5.68.2(@opentelemetry/api@1.9.1):
     dependencies:
-      '@posthog/core': 1.69.2
+      '@posthog/core': 1.70.0
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
 
