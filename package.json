@@ -100,7 +100,7 @@
     "@vitest/browser": "5.1.2",
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
-    "convex-test": "0.0.75",
+    "convex-test": "0.0.76",
     "eslint-plugin-i18next": "6.1.5",
     "fallow": "3.53.0",
     "fallow-type-aware": "3.53.0",
