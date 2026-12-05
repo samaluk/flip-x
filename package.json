@@ -87,7 +87,7 @@
     "@interfere/landmines": "0.4.0",
     "@next/playwright": "16.5.0",
     "@playwright/test": "1.65.2",
-    "@posthog/nextjs-config": "1.13.1",
+    "@posthog/nextjs-config": "1.14.0",
     "@shadcn/lint": "0.2.5",
     "@tailwindcss/postcss": "4.3.5",
     "@tailwindcss/vite": "4.3.5",
