@@ -57,7 +57,7 @@
     "@convex-dev/migrations": "0.3.9",
     "@convex-dev/presence": "0.4.1",
     "@convex-dev/rate-limiter": "0.4.3",
-    "@posthog/convex": "2.4.0",
+    "@posthog/convex": "2.4.1",
     "@posthog/next": "1.1.0",
     "@sholajegede/convex-cascading-deletes": "0.1.2",
     "class-variance-authority": "0.7.1",
