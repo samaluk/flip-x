@@ -22,17 +22,18 @@ See [`AGENTS.md`](./AGENTS.md) for architecture and development workflow.
 ```bash
 mise install       # installs the pinned hk version and Git hooks
 pnpm install
-npx convex dev   # separate terminal
-pnpm dev         # https://flip-x.localhost via portless
+pnpm exec vp run convex:dev  # separate terminal
+pnpm exec vp run dev         # https://flip-x.localhost via portless
 ```
 
-Use `PORTLESS=0 pnpm dev` for plain `http://localhost:3000`.
+Use `PORTLESS=0 pnpm exec vp run dev` for plain `http://localhost:3000`.
 
 The `hk` pre-commit hook formats staged files and runs the fast lint, i18n, and
 React Doctor checks. Pre-push adds the broader lint, Fallow, test, and design gates.
-Run either hook directly with `mise run pre-commit` or `mise run pre-push`. If `hk`
+Run either hook directly with `hk run pre-commit` or `hk run pre-push`. If `hk`
 is installed globally, `mise install` reuses that setup instead of installing a
-duplicate repository hook. See [`docs/git-hooks.md`](./docs/git-hooks.md) for setup,
+duplicate repository hook. Existing clones should rerun `mise install` to
+register the new commit-msg hook. See [`docs/git-hooks.md`](./docs/git-hooks.md) for setup,
 behavior, and migration details.
 
 ## Testing
@@ -40,10 +41,10 @@ behavior, and migration details.
 See [`docs/testing.md`](./docs/testing.md). Quick commands:
 
 ```bash
-pnpm test              # engine, infra, contract, ui, confect
-pnpm test:backend      # Convex smoke (local deployment by default)
-pnpm test:e2e          # Playwright
-pnpm ci:local          # pre-PR check
+pnpm exec vp run test              # engine, infra, contract, ui, confect
+pnpm exec vp run test:backend      # Convex smoke (local deployment by default)
+pnpm exec vp run test:e2e          # Playwright
+pnpm exec vp run ci:local          # pre-PR check
 ```
 
 ## Deployment

@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "pnpm exec convex deploy --cmd 'pnpm build'",
+  "buildCommand": "pnpm exec convex deploy --cmd 'pnpm exec vp run build'",
   "git": {
     "deploymentEnabled": {
       "master": true,

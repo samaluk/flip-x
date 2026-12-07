@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { createPlayerRoundStates, createRoundRuntime } from "@/game/logic/command-handler";
 import { buildMatchSnapshot } from "@/game/logic/view-models";

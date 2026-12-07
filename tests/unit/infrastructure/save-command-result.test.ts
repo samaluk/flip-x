@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import type { GameTransition } from "@/game/application/game-transition";

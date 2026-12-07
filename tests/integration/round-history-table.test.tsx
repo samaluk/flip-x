@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { RoundHistoryTable } from "@/game/ui/round-history-table";
 import { withIntlEn } from "@/tests/test-intl";

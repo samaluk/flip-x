@@ -1,6 +1,6 @@
 /* oxlint-disable landmines/no-test-doubles -- TODO(landmines): replace 6 existing test doubles with real dependencies. */
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vite-plus/test";
 
 import { ConnectivityLoadingShell, OfflineBanner } from "@/shared/connectivity/offline-feedback";
 import { withIntlEn } from "@/tests/test-intl";

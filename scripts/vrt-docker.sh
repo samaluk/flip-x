@@ -25,7 +25,7 @@ if [[ "${1:-}" == "--update" ]]; then
   EXTRA+=(--update)
 fi
 
-VRT_CMD=(./node_modules/.bin/vitest run --project browser)
+VRT_CMD=(./node_modules/.bin/vp test run --project browser)
 if [[ ${#EXTRA[@]} -gt 0 ]]; then
   VRT_CMD+=("${EXTRA[@]}")
 fi
@@ -39,11 +39,14 @@ if [[ "${SKIP_VRT_DOCKER_INSTALL:-}" == "1" ]]; then
     "$IMAGE" \
     bash -lc "$(printf '%q ' "${VRT_CMD[@]}")"
 else
+  PNPM_PACKAGE="$(node -p "require(process.argv[1]).packageManager" "$ROOT/package.json")"
   docker run --rm \
     -v "$ROOT:/app" \
     -v /app/node_modules \
     -w /app \
     -e CI=true \
     "$IMAGE" \
-    bash -lc "corepack enable && pnpm install --frozen-lockfile && pnpm exec playwright install chromium && $(printf '%q ' "${VRT_CMD[@]}")"
+    bash -c 'npm exec --yes --package "$1" -- pnpm install --frozen-lockfile &&
+      ./node_modules/.bin/vp run playwright:install &&
+      exec "${@:2}"' bash "$PNPM_PACKAGE" "${VRT_CMD[@]}"
 fi

@@ -4,6 +4,20 @@
     "typeAware": false,
     "typeCheck": false
   },
+  "ignorePatterns": [
+    ".next/**",
+    "node_modules/**",
+    "coverage/**",
+    "dist/**",
+    "build/**",
+    "convex/_generated/**",
+    "confect/_generated/**",
+    "public/**",
+    "shared/ui/**",
+    "tests/**",
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ],
   "plugins": [],
   "jsPlugins": ["oxlint-tailwindcss"],
   "settings": {

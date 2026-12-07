@@ -1,7 +1,7 @@
 /* oxlint-disable landmines/no-test-doubles -- TODO(landmines): replace 1 existing test double with real dependencies. */
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { AnalyticsProvider } from "@/shared/providers/analytics-provider";
 

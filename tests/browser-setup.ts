@@ -3,7 +3,7 @@ import "@/app/globals.css";
 import { MotionGlobalConfig } from "motion/react";
 import { cleanup } from "@testing-library/react";
 import { act } from "react";
-import { afterEach } from "vitest";
+import { afterEach } from "vite-plus/test";
 
 /**
  * Jump all Motion animations to their end state (motiondivision/motion#1160, #2461).
