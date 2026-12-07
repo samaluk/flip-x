@@ -1,5 +1,6 @@
 [tools]
 hk = "2.15.0"
+pitchfork = "2.37.0"
 "github:mongodb/kingfisher" = "2.20.0"
 
 [env]

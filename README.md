@@ -20,13 +20,25 @@ See [`AGENTS.md`](./AGENTS.md) for architecture and development workflow.
 ## Local development
 
 ```bash
-mise install       # installs the pinned hk version and Git hooks
+mise install       # installs the pinned tools and Git hooks
 pnpm install
-pnpm exec vp run convex:dev  # separate terminal
-pnpm exec vp run dev         # https://flip-x.localhost via portless
 ```
 
-Use `PORTLESS=0 pnpm exec vp run dev` for plain `http://localhost:3000`.
+On the first run, configure a local deployment in a terminal with
+`pnpm exec vp run convex:dev` and stop it after sync. Run the proxy command
+below if portless is down, then start the daemons.
+
+```bash
+pnpm exec vp run dev:proxy
+pitchfork start --local
+```
+
+Next.js serves `https://flip-x.localhost` once Convex is ready. In a worktree,
+portless prefixes the hostname with the branch name.
+
+Use `pitchfork logs convex next` to inspect the logs and
+`pitchfork stop --local` to stop the stack. For a standalone Next.js process on
+`http://localhost:3000`, run `PORTLESS=0 pnpm exec vp run dev`.
 
 The `hk` pre-commit hook formats staged files and runs the fast lint, i18n, and
 React Doctor checks. Pre-push adds the broader lint, Fallow, test, and design gates.

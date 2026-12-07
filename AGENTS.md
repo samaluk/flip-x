@@ -2,7 +2,7 @@
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -52,24 +52,23 @@ Install dependencies:
 pnpm install
 ```
 
-Start local Convex sync, which refreshes `.env.local`:
+On a new checkout, run `pnpm exec vp run convex:dev` in a terminal to select a
+local deployment and populate `.env.local`. Stop it after initial sync. If the
+portless proxy is down, run `pnpm exec vp run dev:proxy` in a terminal. Then
+start both development daemons.
 
 ```bash
-pnpm exec vp run convex:dev
+pitchfork start --local
 ```
 
-Start the Next.js dev server through portless:
-
-```bash
-pnpm exec vp run dev
-```
-
-The app runs at `https://flip-x.localhost`. In git worktrees, portless prepends
-the branch name, for example `https://<branch>.flip-x.localhost`.
+Pitchfork starts Next.js through portless after Convex syncs. The app runs at
+`https://flip-x.localhost`. In git worktrees, portless prepends the branch name,
+for example `https://<branch>.flip-x.localhost`.
 
 Useful development commands:
 
-- `pnpm exec vp run dev:stack`: start Convex and the app together.
+- `pitchfork logs convex next`: read the development logs.
+- `pitchfork stop --local`: stop both development daemons.
 - `pnpm exec vp run convex:dev`: start Convex development sync.
 - `pnpm exec vp run dev:app`: run `next dev` directly.
 - `PORTLESS=0 pnpm exec vp run dev`: bypass portless and use direct localhost serving.
@@ -225,3 +224,11 @@ Single-context layout: root `CONTEXT.md` plus `docs/adr/`; read relevant docs wh
 - Before substantial work, run `pnpx frog list`. When tooling, docs, APIs, tests, or conventions cost you time, run `pnpx frog log` before finishing the turn and commit the entry with the work that exposed it.
 - Frog's project-local `frog-*` skills live under `.agents/skills/` and are committed here; restore or upgrade them with `pnpx frog@1.0.15 skills add --no-global` only when needed. Keep Frog out of `package.json`. Incur has no skip-symlinks flag, so that command may also create agent-tool dirs such as `.claude/skills`; do not commit them.
 - Keep only verified durable discoveries in temporary [`LESSONS.md`](LESSONS.md), then promote them with [the shared learning-loop skill](.agents/skills/lessons-to-config/SKILL.md) and remove them from the inbox. See [`docs/agents/learning-loop.md`](docs/agents/learning-loop.md).
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
