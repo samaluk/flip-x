@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { describe, expect, test } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 
 import { withIntlEn } from "@/tests/test-intl";
 

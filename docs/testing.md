@@ -6,13 +6,13 @@ The repo is optimized for fast local PR signal first. Pure engine, infrastructur
 
 ## Fast Local Default
 
-`pnpm test` runs:
+`pnpm exec vp run test` runs:
 
-- `pnpm test:engine`
-- `pnpm test:infra`
-- `pnpm test:contract`
-- `pnpm test:ui`
-- `pnpm test:confect`
+- `pnpm exec vp run test:engine`
+- `pnpm exec vp run test:infra`
+- `pnpm exec vp run test:contract`
+- `pnpm exec vp run test:ui`
+- `pnpm exec vp run test:confect`
 
 These suites do not require a running Convex backend.
 
@@ -20,7 +20,7 @@ These suites do not require a running Convex backend.
 
 ### Engine Unit
 
-- Command: `pnpm test:engine`
+- Command: `pnpm exec vp run test:engine`
 - Tool: Vitest with `node`
 - Paths: `tests/unit/engine/**`
 - Owns: pure game rules, scoring, turn resolution, Flip Three, card deck construction, deterministic RNG, and deterministic replay diagnostics.
@@ -28,7 +28,7 @@ These suites do not require a running Convex backend.
 
 ### Infrastructure Unit
 
-- Command: `pnpm test:infra`
+- Command: `pnpm exec vp run test:infra`
 - Tool: Vitest with `node`
 - Paths: `tests/unit/infrastructure/**`
 - Owns: serialization, persisted event mapping, round history projection, and other persistence-boundary helpers without a live database.
@@ -36,7 +36,7 @@ These suites do not require a running Convex backend.
 
 ### Contract
 
-- Command: `pnpm test:contract`
+- Command: `pnpm exec vp run test:contract`
 - Tool: Vitest with `node`
 - Paths: `tests/contract/**`
 - Owns: stable public shapes such as `MatchSnapshot`, round history entries, deterministic replay fixtures, and replay DSL invariants.
@@ -44,7 +44,7 @@ These suites do not require a running Convex backend.
 
 ### Confect Local Backend
 
-- Command: `pnpm test:confect`
+- Command: `pnpm exec vp run test:confect`
 - Tool: Vitest with `node` and `convex-test`
 - Paths: `tests/confect/**`
 - Owns: Confect refs, schema codecs, command runner behavior, idempotency, persistence, finalization, and deterministic backend replay.
@@ -52,7 +52,7 @@ These suites do not require a running Convex backend.
 
 ### React UI
 
-- Command: `pnpm test:ui`
+- Command: `pnpm exec vp run test:ui`
 - Tool: Vitest with `jsdom`
 - Paths:
   - `game/**/*.test.tsx`
@@ -62,7 +62,7 @@ These suites do not require a running Convex backend.
 
 ### Convex Backend Smoke
 
-- Command: `pnpm test:backend` or `pnpm test:smoke:backend`
+- Command: `pnpm exec vp run test:backend`
 - Tool: Vitest with `node` against a real Convex deployment URL (`NEXT_PUBLIC_CONVEX_URL`)
 - Paths: `tests/backend/**`
 - Owns: deployed Convex wrapper registration, presence component integration, create/join/start smoke, one valid turn, and one invalid actor rejection.
@@ -72,8 +72,8 @@ This suite is destructive for its target deployment. The wrapper clears all app 
 
 ### Visual Regression
 
-- Command: `pnpm test:vrt`
-- Update baselines: `pnpm test:vrt:update`
+- Command: `pnpm exec vp run test:vrt`
+- Update baselines: `pnpm exec vp run test:vrt:update`
 - Tool: Vitest browser with Playwright provider, executed in Linux Docker
 - Paths: `game/**/*.vitest.tsx`
 - Owns: high-value visual states only. Prefer representative states over exhaustive card matrices unless visual styling genuinely varies by every value.
@@ -81,7 +81,7 @@ This suite is destructive for its target deployment. The wrapper clears all app 
 
 ### End-to-End
 
-- Command: `pnpm test:e2e`
+- Command: `pnpm exec vp run test:e2e`
 - Tool: Playwright against the running app and the same Convex deployment URL as backend smoke
 - Paths: `e2e/**`
 - Owns: critical browser journeys (create/join/start/hit, join-by-code seat claim) and instant-navigation shell regressions (`e2e/instant-navigation.spec.ts`, #487).
@@ -96,12 +96,12 @@ test results as well as GitHub annotations, and bounds the E2E step to 15 minute
 
 ## Backend and E2E: local vs preview
 
-[`scripts/convex-preview-test.sh`](scripts/convex-preview-test.sh) prepares the deployment and runs your command (Vitest or Playwright).
+[`scripts/convex-preview-test.sh`](scripts/convex-preview-test.sh) prepares the deployment and runs your command (Vite+ or Playwright).
 
 **Default on developer machines** (no `CI`, no `GITHUB_ACTIONS`): **local Convex backend**
 
 1. One-time setup: select a local deployment, e.g. `npx convex deployment create local --select` (see [Convex local deployments](https://docs.convex.dev/cli/local-deployments)).
-2. Each run: `convex dev --once` syncs functions and refreshes `.env.local`; the script reads `NEXT_PUBLIC_CONVEX_URL` and clears app data before tests.
+2. Each run: `convex dev --once --start` syncs functions, then keeps the local backend running while the wrapper reads `NEXT_PUBLIC_CONVEX_URL`, clears app data, and runs the suite. Stop any existing Convex dev process for that deployment first.
 3. No `CONVEX_DEPLOY_KEY` required for this path.
 
 **CI and opt-in preview** (`CI=true`, `GITHUB_ACTIONS` set, or `CONVEX_TEST_USE_PREVIEW=1` locally): **cloud preview deployment**
@@ -143,12 +143,12 @@ Convex also expires unused preview deployments automatically (5 days on Free/Sta
 Fast local validation:
 
 ```bash
-pnpm lint
-pnpm test
-pnpm build
+pnpm exec vp run check
+pnpm exec vp run test
+pnpm exec vp run build
 ```
 
-`pnpm lint` includes a separate `lint:landmines` pass. The core Oxlint pass ignores
+`pnpm exec vp run check` includes a separate `lint:landmines` pass. The core lint pass ignores
 test files; the Landmines pass uses `.oxlintrc.landmines.json` with only the five
 testing rules and scans those files without the core ignore list. Existing test
 doubles carry `TODO(landmines)` suppressions in their files; the six existing
@@ -158,24 +158,24 @@ backend config) are exact per-file counts that must decrease when fixed.
 Backend / E2E on your machine (default: **local** Convex — fast, no preview deploy key):
 
 ```bash
-pnpm test:backend
-pnpm test:e2e
+pnpm exec vp run test:backend
+pnpm exec vp run test:e2e
 ```
 
 Force **cloud preview** locally (matches CI behavior; requires `CONVEX_DEPLOY_KEY` in the environment or `.env.local`):
 
 ```bash
-CONVEX_TEST_USE_PREVIEW=1 pnpm test:backend
-CONVEX_TEST_USE_PREVIEW=1 pnpm test:e2e
+CONVEX_TEST_USE_PREVIEW=1 pnpm exec vp run test:backend
+CONVEX_TEST_USE_PREVIEW=1 pnpm exec vp run test:e2e
 ```
 
 Full local validation including smoke suites:
 
 ```bash
-pnpm test
-pnpm test:vrt
-pnpm test:backend
-pnpm test:e2e
+pnpm exec vp run test
+pnpm exec vp run test:vrt
+pnpm exec vp run test:backend
+pnpm exec vp run test:e2e
 ```
 
 ## Deterministic Tests

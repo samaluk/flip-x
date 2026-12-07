@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { buildOrderedDeck } from "@/game/logic/card-types";
 import { scoreRound, computeScoreBreakdown } from "@/game/logic/scoring";

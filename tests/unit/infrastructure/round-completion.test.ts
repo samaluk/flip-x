@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { buildRoundCompletionOutcome } from "@/game/application/round-completion";
 import type { PlayerRoundState, RoundRuntime } from "@/game/logic/round-state";

@@ -1,7 +1,7 @@
 import { describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import { Effect } from "effect";
-import { expect } from "vitest";
+import { expect } from "vite-plus/test";
 
 import refs from "@/confect/_generated/refs";
 

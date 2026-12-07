@@ -1,6 +1,6 @@
 import { describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { expect } from "vitest";
+import { expect } from "vite-plus/test";
 
 import * as TestConfect from "./TestConfect";
 import {

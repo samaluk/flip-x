@@ -1,5 +1,5 @@
 import { Cause, Effect, Exit, Layer } from "effect";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { runGameCommandProgram } from "@/game/application/run-command";
 import type { AnalyticsEvent } from "@/shared/analytics/types";

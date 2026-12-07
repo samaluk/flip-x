@@ -36,19 +36,16 @@ jobs:
       - uses: ./.github/actions/setup-toolchain
 
       - name: Check Confect codegen drift
-        run: pnpm confect:codegen:check
+        run: pnpm exec vp run confect:codegen:check
 
       - name: Lint DESIGN.md
-        run: pnpm design:lint
+        run: pnpm exec vp run design:lint
 
-      - name: Lint
-        run: pnpm lint
-
-      - name: Format check
-        run: pnpm format:check
+      - name: Check formatting, lint, and types
+        run: pnpm exec vp run check
 
       - name: Check i18n
-        run: pnpm i18n:check
+        run: pnpm exec vp run i18n:check
 
   build:
     name: Production build
@@ -74,15 +71,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      # Since the root layout migrated to static per-locale rendering, `pnpm build`
-      # now prerenders /en and /es, which evaluates the module-scope Convex client.
+      # Prerendering /en and /es evaluates the module-scope Convex client.
       # The construction only rejects a missing/non-absolute URL; a placeholder passes
       # and never connects at build time. CI's output is discarded (Vercel rebuilds with
       # the real URL), so this keeps the build green without baking a real URL in.
       - name: Build
         env:
           NEXT_PUBLIC_CONVEX_URL: https://placeholder.convex.cloud
-        run: pnpm build
+        run: pnpm exec vp run build
 
   vrt:
     name: Visual regression
@@ -101,7 +97,7 @@ jobs:
       - name: Visual regression (Vitest browser, Linux Docker)
         env:
           SKIP_VRT_DOCKER_INSTALL: "1"
-        run: pnpm test:vrt
+        run: pnpm exec vp run test:vrt
 
   # Backend smoke and E2E share one Convex preview deployment (created/deleted
   # per run by scripts/convex-preview-test.sh), so they must stay in one job.
@@ -142,13 +138,13 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install chromium
+        run: pnpm exec vp run playwright:install
 
       - name: Run backend tests (Convex preview)
-        run: pnpm test:backend
+        run: pnpm exec vp run test:backend
 
       - name: Run E2E (Convex preview)
         # Four tests have a three-minute budget each. Leave time for deployment
         # and server startup, but do not spend the full hour on a teardown hang.
         timeout-minutes: 15
-        run: pnpm test:e2e
+        run: pnpm exec vp run test:e2e

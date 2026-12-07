@@ -2,7 +2,7 @@
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -15,11 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Flip-x is a shared-table web app for playing the press-your-luck card game with
 live turn tracking, action-card resolution, and automatic scoring to 200 points.
 
-- Runtime stack: TypeScript 7.0.2 (Next `experimental.useTypeScriptCli`),
-  Next.js 16.3, React 19.2.8, Convex, Confect, Effect.
+- Runtime stack: TypeScript 7 (Next `experimental.useTypeScriptCli`),
+  Next.js, React, Convex, Confect, Effect.
 - UI stack: Tailwind CSS 4, shadcn/ui, Base UI, Lucide icons, Motion.
-- Testing stack: Vitest 4.1.5, Playwright 1.59.1, convex-test.
-- Package manager: `pnpm@11.13.1`.
+- Testing stack: Vite+ (Vitest), Playwright, convex-test.
+- Package manager: pnpm. Node and pnpm versions are pinned in `package.json`.
 
 Architecture references:
 
@@ -42,7 +42,7 @@ Architecture references:
 - For Instant Navigation validation, read `docs/nextjs/instant-navigation-devtools.md`
   and track flag breakages in `docs/nextjs/cache-components-migration.md`.
 
-If `DESIGN.md` changes, run `pnpm design:lint` before finishing.
+If `DESIGN.md` changes, run `pnpm exec vp run design:lint` before finishing.
 
 ## Development Workflow
 
@@ -52,50 +52,43 @@ Install dependencies:
 pnpm install
 ```
 
-Start local Convex sync, which refreshes `.env.local`:
+On a new checkout, run `pnpm exec vp run convex:dev` in a terminal to select a
+local deployment and populate `.env.local`. Stop it after initial sync. If the
+portless proxy is down, run `pnpm exec vp run dev:proxy` in a terminal. Then
+start both development daemons.
 
 ```bash
-npx convex dev
+pitchfork start --local
 ```
 
-Start the Next.js dev server through portless:
-
-```bash
-pnpm dev
-```
-
-The app runs at `https://flip-x.localhost`. In git worktrees, portless prepends
-the branch name, for example `https://<branch>.flip-x.localhost`.
+Pitchfork starts Next.js through portless after Convex syncs. The app runs at
+`https://flip-x.localhost`. In git worktrees, portless prepends the branch name,
+for example `https://<branch>.flip-x.localhost`.
 
 Useful development commands:
 
-- `pnpm dev:stack`: start Convex and the app together.
-- `pnpm convex:dev`: start Convex development sync.
-- `pnpm dev:app`: run `next dev` directly.
-- `PORTLESS=0 pnpm dev`: bypass portless and use direct localhost serving.
-- `pnpm confect:codegen`: regenerate Confect types and bindings.
-- `pnpm confect:dev`: run Confect development tooling.
+- `pitchfork logs convex next`: read the development logs.
+- `pitchfork stop --local`: stop both development daemons.
+- `pnpm exec vp run convex:dev`: start Convex development sync.
+- `pnpm exec vp run dev:app`: run `next dev` directly.
+- `PORTLESS=0 pnpm exec vp run dev`: bypass portless and use direct localhost serving.
+- `pnpm exec vp run confect:codegen`: regenerate Confect types and bindings.
+- `pnpm exec vp run confect:dev`: run Confect development tooling.
 
 ## Quality Checks
 
-- `pnpm lint`: run oxlint with `oxlint-tsgolint` type-aware rules and
-  `--type-check` (typescript-go compiler diagnostics). Production sources use
-  [tsconfig.json](tsconfig.json); tests and `*.test.*` files are excluded from
-  that project so type-check matches `tsc` on the same graph. After UI
-  changes, fix `@shadcn/lint` errors (all `shadcn/*` rules are errors).
-  `shared/ui/` may restyle itself; callers must use variants and theme
-  tokens instead of restyling primitives.
-- `pnpm lint:fix`: run oxlint autofixes with the same type-aware and type-check
-  setup.
-- `pnpm exec tsc --project tsconfig.json --noEmit`: TypeScript 7 check against
-  the same `tsconfig` graph as Oxlint type-check. `next build` uses the same
-  CLI via `experimental.useTypeScriptCli`.
-- `OXC_LOG=debug pnpm lint`: diagnose slow or memory-heavy type-aware runs.
-- `pnpm format:check`: check formatting with oxfmt.
-- `pnpm format`: write formatting changes with oxfmt.
-- `pnpm i18n:check`: validate locale catalogs and extracted message usage with eloqnt (`docs/i18n-check.md`). Component tests use `useExtracted` inline strings — no PO loading in Vitest.
-- `pnpm design:lint`: validate `DESIGN.md`.
-- `pnpm build`: run the Next.js production build.
+- `pnpm exec vp run check`: run formatting, type-aware core lint and TypeScript diagnostics
+  through `vp check`, then run the Tailwind and Landmines passes. Core checks use
+  [tsconfig.json](tsconfig.json), which excludes tests and `*.test.*` files.
+  After UI changes, fix `@shadcn/lint` errors. `shared/ui/` may restyle itself.
+  Callers must use variants and theme tokens instead of restyling primitives.
+- `pnpm exec vp check --no-fmt --no-lint`: run just the TypeScript diagnostics.
+- `pnpm exec vp lint --fix` and `pnpm exec vp run lint:tailwind --fix`: fix core and Tailwind lint issues.
+- `pnpm exec vp fmt --check .` and `pnpm exec vp fmt .`: check or write formatting.
+
+- `pnpm exec vp run i18n:check`: validate locale catalogs and extracted message usage with eloqnt (`docs/i18n-check.md`). Component tests use `useExtracted` inline strings — no PO loading in Vitest.
+- `pnpm exec vp run design:lint`: validate `DESIGN.md`.
+- `pnpm exec vp run build`: run the Next.js production build.
 
 Run the narrowest meaningful checks while working, then broaden before handing
 off changes that touch shared behavior.
@@ -104,17 +97,17 @@ off changes that touch shared behavior.
 
 Detailed reference: `docs/testing.md`.
 
-- `pnpm test`: fast local default; runs Vitest `engine`, `infrastructure`,
+- `pnpm exec vp run test`: fast local default; runs Vitest `engine`, `infrastructure`,
   `contract`, `ui`, and `confect` projects.
-- `pnpm test:engine`: pure gameplay logic tests.
-- `pnpm test:infra`: infrastructure tests.
-- `pnpm test:contract`: contract tests.
-- `pnpm test:ui`: UI tests.
-- `pnpm test:confect`: Confect tests.
-- `pnpm test:backend`: Convex backend smoke tests.
-- `pnpm test:e2e`: Playwright end-to-end tests.
-- `pnpm test:vrt`: visual regression tests in Linux Docker.
-- `pnpm test:vrt:update`: refresh visual regression baselines.
+- `pnpm exec vp run test:engine`: pure gameplay logic tests.
+- `pnpm exec vp run test:infra`: infrastructure tests.
+- `pnpm exec vp run test:contract`: contract tests.
+- `pnpm exec vp run test:ui`: UI tests.
+- `pnpm exec vp run test:confect`: Confect tests.
+- `pnpm exec vp run test:backend`: Convex backend smoke tests.
+- `pnpm exec vp run test:e2e`: Playwright end-to-end tests.
+- `pnpm exec vp run test:vrt`: visual regression tests in Linux Docker.
+- `pnpm exec vp run test:vrt:update`: refresh visual regression baselines.
 
 Backend and E2E tests use a local Convex deployment by default. For CI-style
 cloud previews, set `CONVEX_TEST_USE_PREVIEW=1` and provide `CONVEX_DEPLOY_KEY`
@@ -150,15 +143,15 @@ Use this planning rule to shape the implementation:
 - Use Effect where the existing boundary already uses Effect; do not introduce
   Effect into plain gameplay rules without a clear architectural reason.
 - Use Lucide icons for UI iconography when a matching icon exists.
-- Preserve i18n patterns for user-facing text and run `pnpm i18n:check` when
+- Preserve i18n patterns for user-facing text and run `pnpm exec vp run i18n:check` when
   changing messages or message usage (see `docs/i18n-check.md`).
 - Do not commit `.env.local`; it is git-ignored and generated by Convex for
   local development.
 
 ## Build And Deployment
 
-- Production build: `pnpm build`.
-- Production start after build: `pnpm start`.
+- Production build: `pnpm exec vp run build`.
+- Production start after build: `pnpm exec vp run start`.
 - **Turbopack filesystem cache (Next 16.3):** `turbopackFileSystemCacheForBuild`
   and `turbopackFileSystemCacheForDev` default to `true`; no `next.config.ts`
   flags are required. Build output is stored under `.next/cache/turbopack` (dev
@@ -196,12 +189,9 @@ the option stable or its performance changes materially.
 
 ## Troubleshooting
 
-- `pnpm-workspace.yaml` lists `sharp` and `unrs-resolver` under
-  `ignoredBuiltDependencies`. After `pnpm install`, build scripts for `esbuild`,
-  `@swc/core`, `@parcel/watcher`, and `msw` may be blocked. Prefer
-  `pnpm rebuild esbuild @swc/core @parcel/watcher msw`; if you temporarily add
-  packages to `onlyBuiltDependencies`, revert that workspace-file change before
-  finishing.
+- If hooks report an out-of-date installation, run `pnpm install` before
+  retrying. For a non-interactive shell, use `CI=1 pnpm install`.
+
 - Preview mode is enabled by `CI`, `GITHUB_ACTIONS`, or
   `CONVEX_TEST_USE_PREVIEW=1` and requires `CONVEX_DEPLOY_KEY`.
 - Local backend and E2E smoke tests do not need `CONVEX_DEPLOY_KEY`.
@@ -234,3 +224,11 @@ Single-context layout: root `CONTEXT.md` plus `docs/adr/`; read relevant docs wh
 - Before substantial work, run `pnpx frog list`. When tooling, docs, APIs, tests, or conventions cost you time, run `pnpx frog log` before finishing the turn and commit the entry with the work that exposed it.
 - Frog's project-local `frog-*` skills live under `.agents/skills/` and are committed here; restore or upgrade them with `pnpx frog@1.0.15 skills add --no-global` only when needed. Keep Frog out of `package.json`. Incur has no skip-symlinks flag, so that command may also create agent-tool dirs such as `.claude/skills`; do not commit them.
 - Keep only verified durable discoveries in temporary [`LESSONS.md`](LESSONS.md), then promote them with [the shared learning-loop skill](.agents/skills/lessons-to-config/SKILL.md) and remove them from the inbox. See [`docs/agents/learning-loop.md`](docs/agents/learning-loop.md).
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

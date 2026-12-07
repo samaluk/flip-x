@@ -1,19 +1,19 @@
 # Fallow gate verification
 
 Run probes in a disposable checkout with installed dependencies, the current
-`.fallowrc.json`, and fresh `pnpm test:coverage` output. Verify the expected
+`.fallowrc.json`, and fresh `pnpm exec vp run test:coverage` output. Verify the expected
 advisory or blocking verdict, then remove each probe to restore a clean result.
 
 | Probe | Command | Expected result |
 | --- | --- | --- |
-| Add an unused production export | `pnpm fallow:dead-code` | Exit `1`, unused export reported. |
-| Add a semantic clone below the percentage ceiling | `pnpm fallow:staged` | Exit `0`, audit verdict `warn`, clones reported. |
-| Lower the ceiling below that clone report's percentage | `pnpm fallow:staged` | Exit `1`, audit verdict `fail`. |
-| Set a temporary duplication ceiling below the measured percentage | `pnpm fallow:dupes` | Exit `1`, enforced threshold gate fails. |
-| Add a function above the cognitive threshold | `pnpm fallow:health` | Exit `1`, complexity finding reported. |
-| Make semantic evidence unavailable while an unused export needs refinement | `pnpm fallow:dead-code` | Nonzero exit under `typeAware.require: "complete"`. |
-| Remove only a consumer line, leaving an unused export in the same changed file | `pnpm fallow:staged` | Exit `1`; deletion-only diffs cannot hide the finding. |
-| Stage only a root `.gitignore` change that explicitly unignores `node_modules/` and its contents | `pnpm --silent fallow:staged --format json` | `changed_files_count` is `1`, and the type-aware gate passes. |
+| Add an unused production export | `pnpm exec vp run fallow:dead-code` | Exit `1`, unused export reported. |
+| Add a semantic clone below the percentage ceiling | `pnpm exec vp run fallow:staged` | Exit `0`, audit verdict `warn`, clones reported. |
+| Lower the ceiling below that clone report's percentage | `pnpm exec vp run fallow:staged` | Exit `1`, audit verdict `fail`. |
+| Set a temporary duplication ceiling below the measured percentage | `pnpm exec vp run fallow:dupes` | Exit `1`, enforced threshold gate fails. |
+| Add a function above the cognitive threshold | `pnpm exec vp run fallow:health` | Exit `1`, complexity finding reported. |
+| Make semantic evidence unavailable while an unused export needs refinement | `pnpm exec vp run fallow:dead-code` | Nonzero exit under `typeAware.require: "complete"`. |
+| Remove only a consumer line, leaving an unused export in the same changed file | `pnpm exec vp run fallow:staged` | Exit `1`; deletion-only diffs cannot hide the finding. |
+| Stage only a root `.gitignore` change that explicitly unignores `node_modules/` and its contents | `pnpm exec vp run fallow:staged --format json` | `changed_files_count` is `1`, and the type-aware gate passes. |
 
 `fallow:staged` audits the Git index snapshot against HEAD. Both the pre-commit
 hook and direct invocations exclude unstaged and untracked edits.
@@ -25,15 +25,15 @@ explicitly reports its duplication threshold as unenforced.
 
 ## Setup regression checks
 
-- `pnpm fallow list --entry-points` still discovers all application entries after
+- `pnpm exec vp run fallow list --entry-points` still discovers all application entries after
   removing redundant Next.js and Convex globs. Keep the custom i18n request entry.
-- `pnpm fallow type-aware status` resolves the version-matched companion;
-  `pnpm fallow config` retains complete semantic evidence and the `all` audit gate.
-- `pnpm fallow:health --format json` reports Istanbul coverage with the same
+- `pnpm exec vp run fallow type-aware status` resolves the version-matched companion;
+  `pnpm exec vp run fallow config` retains complete semantic evidence and the `all` audit gate.
+- `pnpm exec vp run fallow:health --format json` reports Istanbul coverage with the same
   matched files and thresholds before and after configuration simplification.
   In a second checkout, set `FALLOW_COVERAGE_ROOT` to the producing checkout's
   absolute path, as CI does through the coverage job output.
-- `pnpm fallow:audit` and `pnpm fallow:full` pass with the clean source tree.
+- `pnpm exec vp run fallow:audit` and `pnpm exec vp run fallow:full` pass with the clean source tree.
 - `actionlint .github/workflows/fallow.yml` passes and all three required job names
   remain: `Test with coverage`, `Fallow gate`, and `Fallow PR review`.
 - The native Action installer with `FALLOW_INSTALL_DRY_RUN=true` resolves the

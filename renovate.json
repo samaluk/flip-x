@@ -1,6 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":disableRateLimiting", "helpers:pinGitHubActionDigests"],
+  "extends": [
+    "config:recommended",
+    ":disableRateLimiting",
+    "helpers:pinGitHubActionDigests",
+    "group:vitePlus"
+  ],
   "rangeStrategy": "pin",
   "minimumReleaseAge": "1 day",
   "customManagers": [

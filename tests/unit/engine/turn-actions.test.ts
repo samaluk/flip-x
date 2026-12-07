@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { applyCardToPlayer } from "@/game/logic/apply-card";
 import { takeTurnAction, resolvePendingAction } from "@/game/logic/command-handler";

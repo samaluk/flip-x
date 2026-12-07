@@ -6,9 +6,20 @@ min_hk_version = "2.15.0"
 fail_fast = false
 
 local format = (Builtins.oxfmt) {
-  prefix = List("pnpm", "exec")
   batch = true
   check_list_files = null
+  check = new CommandSpec {
+    command = "pnpm exec vp fmt --check --no-error-on-unmatched-pattern {{files}}"
+    effect = "read"
+  }
+  check_diff = new CommandSpec {
+    command = "hk util format-diff {{files}} -- pnpm exec vp fmt --stdin-filepath {}"
+    effect = "read"
+  }
+  fix = new CommandSpec {
+    command = "pnpm exec vp fmt --write --no-error-on-unmatched-pattern {{files}}"
+    effect = "write"
+  }
 }
 
 // Shared by check, fix, and pre-commit; pre-push keeps its broader checks below.
@@ -16,19 +27,19 @@ steps {
   ["format"] = format
   ["lint"] {
     check = new CommandSpec {
-      command = "pnpm lint:core"
+      command = "pnpm exec vp check --no-fmt"
       effect = "read"
     }
   }
   ["i18n"] {
     check = new CommandSpec {
-      command = "pnpm i18n:check"
+      command = "pnpm exec vp run i18n:check"
       effect = "read"
     }
   }
   ["fallow-audit"] {
     check = new CommandSpec {
-      command = "pnpm fallow:staged"
+      command = "pnpm exec vp run fallow:staged"
       effect = "write"
     }
   }
@@ -39,10 +50,9 @@ local secrets = new Mapping<String, Step> {
 }
 
 local push_checks = new Mapping<String, Step> {
-  ["format"] = format
-  ["lint"] {
+  ["check"] {
     check = new CommandSpec {
-      command = "pnpm lint"
+      command = "pnpm exec vp run check"
       effect = "read"
     }
   }
@@ -54,20 +64,20 @@ local push_checks = new Mapping<String, Step> {
   }
   ["react-doctor"] {
     check = new CommandSpec {
-      command = "pnpm react-doctor:changed"
+      command = "pnpm exec vp run react-doctor:changed"
       effect = "read"
     }
     depends = List("fetch")
   }
   ["i18n"] {
     check = new CommandSpec {
-      command = "pnpm i18n:check"
+      command = "pnpm exec vp run i18n:check"
       effect = "read"
     }
   }
   ["fallow"] {
     check = new CommandSpec {
-      command = "pnpm test:coverage && pnpm fallow:audit && pnpm fallow:full"
+      command = "pnpm exec vp run test:coverage && pnpm exec vp run fallow:audit && pnpm exec vp run fallow:full"
       effect = "write"
     }
     depends = List("fetch")
@@ -75,7 +85,7 @@ local push_checks = new Mapping<String, Step> {
   ["design"] {
     glob = "DESIGN.md"
     check = new CommandSpec {
-      command = "pnpm design:lint"
+      command = "pnpm exec vp run design:lint"
       effect = "read"
     }
   }
@@ -91,7 +101,7 @@ hooks {
       ["react-doctor"] {
         types = List("javascript", "typescript")
         check = new CommandSpec {
-          command = "pnpm react-doctor:staged"
+          command = "pnpm exec vp run react-doctor:staged"
           effect = "read"
         }
       }
@@ -99,6 +109,16 @@ hooks {
   }
   ["pre-push"] {
     steps = push_checks
+  }
+  ["commit-msg"] {
+    steps {
+      ["conventional-commit"] {
+        check = new CommandSpec {
+          command = "hk util check-conventional-commit --allowed-types build,chore,ci,docs,feat,fix,perf,refactor,revert,test {{commit_msg_file}}"
+          effect = "read"
+        }
+      }
+    }
   }
   ["check"] {
     steps {

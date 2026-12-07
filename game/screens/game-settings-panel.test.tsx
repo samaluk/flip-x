@@ -1,6 +1,6 @@
 /* oxlint-disable landmines/no-test-doubles -- TODO(landmines): replace 3 existing test doubles with real dependencies. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { GameSettingsPanel } from "@/game/screens/game-settings-panel";
 import { buildTestMatchSnapshot } from "@/tests/builders/match-snapshot";

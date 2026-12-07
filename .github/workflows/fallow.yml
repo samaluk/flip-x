@@ -44,7 +44,7 @@ jobs:
       - name: Test with coverage
         id: coverage
         run: |
-          pnpm test:coverage
+          pnpm exec vp run test:coverage
           echo "root=$GITHUB_WORKSPACE" >> "$GITHUB_OUTPUT"
 
       - name: Upload coverage
@@ -82,7 +82,7 @@ jobs:
           path: coverage
 
       - name: Fallow CI gate
-        run: pnpm fallow:full
+        run: pnpm exec vp run fallow:full
         env:
           FALLOW_COVERAGE_ROOT: ${{ needs.test.outputs.coverage-root }}
 

@@ -20,6 +20,9 @@ even when mise has not been activated in the current shell. If `hk` is already
 the repository install detects and reuses that setup rather than registering the
 same event twice.
 
+If the repository hooks were installed before the Vite+ migration, rerun
+`mise install` to register the new commit-msg hook.
+
 Clones that previously used `.githooks` may still have its path in local Git
 configuration. Remove it once before installing `hk`:
 
@@ -40,16 +43,16 @@ staged files, stages formatter changes, and runs the core lint, i18n, and staged
 React Doctor checks. Independent read-only checks run concurrently; formatting
 uses `hk`'s file locks when it needs to write.
 
-Pre-push is check-only and runs the broader lint, i18n, Fallow, and fast Vitest
-suites in parallel. The design-system lint runs when `DESIGN.md` is part of the
-pushed changes. `hk` derives the relevant files from the refs supplied by Git's
+Pre-push is check-only and runs the full static check, i18n, Fallow, and the
+fast test suites in parallel. The design-system lint runs when `DESIGN.md` is part of the
+pushed changes. The commit-msg hook enforces conventional commits. `hk` derives the relevant files from the refs supplied by Git's
 [pre-push event](https://hk.jdx.dev/cli/run/pre-push.html).
 
 Run or inspect hooks directly with:
 
 ```bash
-mise run pre-commit
-mise run pre-push
+hk run pre-commit
+hk run pre-push
 hk run pre-commit --plan
 hk run pre-push --plan
 ```
@@ -65,8 +68,8 @@ failed gate; the escape hatch is intended for diagnosing hook infrastructure.
 
 ## Recovering from a failed pre-commit
 
-Pre-commit checks that read the Git index (`pnpm react-doctor:staged`,
-`pnpm fallow:staged`, and the hook's staged lint paths) audit the **staged**
+Pre-commit checks that read the Git index (`pnpm exec vp run react-doctor:staged`,
+`pnpm exec vp run fallow:staged`, and the hook's staged lint paths) audit the **staged**
 snapshot, not your full working tree. After a hook failure, fixes you make in
 the editor stay unstaged until you `git add` them again. Rerunning a staged
 check without restaging can therefore report findings from the older staged
@@ -77,7 +80,7 @@ rerun the hook or an individual staged check:
 
 ```bash
 git add $(git diff --cached --name-only)
-mise run pre-commit
+hk run pre-commit
 ```
 
 To refresh only specific files, use `git add <path>` instead.
@@ -88,13 +91,9 @@ replaces its staged snapshot with the current worktree version.
 
 ## Dependency sync and `verifyDepsBeforeRun`
 
-`pnpm-workspace.yaml` sets `verifyDepsBeforeRun: error` so every `pnpm run` /
-`pnpm exec` step (which is every `hk` step via `pnpm exec` / `pnpm run`) fails
-fast when `node_modules` is out of sync with `pnpm-lock.yaml` or
-`pnpm-workspace.yaml`. This avoids the non-interactive auto-install path that
-would otherwise abort with `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY` when a
-store/layout change requires purging `node_modules` and there is no TTY to
-confirm.
+`pnpm-workspace.yaml` sets `verifyDepsBeforeRun: error` so the hooks' `pnpm exec vp`
+commands fail fast when `node_modules` is out of sync with the lockfile or
+workspace settings.
 
 When a hook fails with `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN` (or, on an older
 checkout without this setting, with `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`),
@@ -133,7 +132,7 @@ The tools must be installed and available to the sandbox; the
 describes exposing `node_modules/.bin` on `PATH`. Step tests do not exercise a
 whole Git hook's staging behavior.
 
-For checks that need a separate Git repository and the real `pnpm exec` commands,
+For checks that need a separate Git repository and the real `pnpm exec vp` commands,
 give that repository its own installation. pnpm's
 [project virtual store](https://pnpm.io/settings/node-modules#virtualstoredir)
 cannot be shared between separate projects. Reuse packages through pnpm's store
@@ -142,7 +141,7 @@ while keeping each repository's `node_modules` and `verifyDepsBeforeRun: error`.
 A temporary Git repository used to test hooks may copy `package.json`,
 `pnpm-lock.yaml`, and `pnpm-workspace.yaml` from an installed checkout and symlink
 that checkout's `node_modules` to reuse its tools. Even when the source install
-is current, `pnpm exec oxfmt` in the fixture can fail with
+is current, `pnpm exec vp fmt` in the fixture can fail with
 `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN: The workspace structure has changed since last install`.
 The shared installation belongs to the source workspace; copying its files to a
 different directory does not make it an installation of the relocated workspace.
@@ -159,12 +158,12 @@ source checkout:
 source_repo="$(git rev-parse --show-toplevel)"
 fixture_repo="$(mktemp -d "${TMPDIR:-/tmp}/flip-x-hook-fixture.XXXXXX")"
 cp "$source_repo/package.json" "$source_repo/pnpm-lock.yaml" \
-  "$source_repo/pnpm-workspace.yaml" "$source_repo/.oxfmtrc.json" "$fixture_repo/"
+  "$source_repo/pnpm-workspace.yaml" "$source_repo/vite.config.ts" "$fixture_repo/"
 git -C "$fixture_repo" init --quiet
 pnpm --dir "$fixture_repo" install --offline --frozen-lockfile
 
 printf '{"fixture":true}\n' > "$fixture_repo/fixture.json"
-pnpm --dir "$fixture_repo" exec oxfmt --write fixture.json
+pnpm --dir "$fixture_repo" exec vp fmt --write fixture.json
 ```
 
 If a package is missing from the store, rerun the install without `--offline`

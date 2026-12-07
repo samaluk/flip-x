@@ -1,5 +1,5 @@
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { gameMatchPath, prefetchAndPushGameMatch } from "@/shared/i18n/match-navigation";
 

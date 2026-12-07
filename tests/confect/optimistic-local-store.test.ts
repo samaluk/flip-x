@@ -1,7 +1,7 @@
 import { OptimisticLocalStore } from "@confect/react";
 import type { OptimisticLocalStore as ConvexOptimisticLocalStore } from "convex/browser";
 import * as Option from "effect/Option";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import refs from "@/confect/_generated/refs";
 

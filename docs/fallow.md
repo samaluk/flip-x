@@ -10,41 +10,41 @@ commands and CI inherit it.
 ## Commands
 
 ```bash
-pnpm test:coverage
-pnpm fallow:audit        # Changed-file gate against the detected base
-pnpm fallow:full         # Full-repository dead-code, duplication, and health gates
-pnpm fallow:staged       # Index-only gate against HEAD; used by hk
+pnpm exec vp run test:coverage
+pnpm exec vp run fallow:audit        # Changed-file gate against the detected base
+pnpm exec vp run fallow:full         # Full-repository dead-code, duplication, and health gates
+pnpm exec vp run fallow:staged       # Index-only gate against HEAD; used by hk
 ```
 
 The three repository gates remain individually runnable as
-`pnpm fallow:dead-code`, `pnpm fallow:dupes`, and `pnpm fallow:health`.
-`pnpm ci:local` and pre-push generate coverage, then run the audit and full gate.
+`pnpm exec vp run fallow:dead-code`, `pnpm exec vp run fallow:dupes`, and `pnpm exec vp run fallow:health`.
+`pnpm exec vp run ci:local` and pre-push generate coverage, then run the audit and full gate.
 Native exit codes propagate: `0` passes, `1` blocks on findings, and `2` reports
 an analyzer/configuration error.
 
-Use `pnpm fallow <command>` for other native commands instead of maintaining
+Use `pnpm exec vp run fallow <command>` for other native commands instead of maintaining
 one package script for every Fallow feature:
 
 ```bash
-pnpm fallow doctor
-pnpm fallow type-aware status
-pnpm fallow recommend
-pnpm fallow config
-pnpm fallow list --boundaries
-pnpm fallow review --base origin/master
-pnpm fallow dead-code --trace <file>:<export>
-pnpm fallow dupes --trace dup:<fingerprint>
-pnpm fallow health --hotspots --targets
-pnpm fallow suppressions
-pnpm fallow fix --dry-run
+pnpm exec vp run fallow doctor
+pnpm exec vp run fallow type-aware status
+pnpm exec vp run fallow recommend
+pnpm exec vp run fallow config
+pnpm exec vp run fallow list --boundaries
+pnpm exec vp run fallow review --base origin/master
+pnpm exec vp run fallow dead-code --trace <file>:<export>
+pnpm exec vp run fallow dupes --trace dup:<fingerprint>
+pnpm exec vp run fallow health --hotspots --targets
+pnpm exec vp run fallow suppressions
+pnpm exec vp run fallow fix --dry-run
 # Review the preview before applying:
-pnpm fallow fix --yes
+pnpm exec vp run fallow fix --yes
 ```
 
 `review` is advisory and always exits zero; `audit` is the blocking command.
-Run `pnpm exec fallow agent install --without guide --without mcp --without hooks`
+Run `pnpm exec vp run fallow agent install --without guide --without mcp --without hooks`
 after a version update to refresh the pointer-form skills, then check them with
-`pnpm exec fallow agent status`. The guide, MCP and commit hooks remain owned by
+`pnpm exec vp run fallow agent status`. The guide, MCP and commit hooks remain owned by
 the repo's existing setup; this command updates skills only.
 
 ## CI and hooks
@@ -76,7 +76,7 @@ The full gate runs on every PR and push to master/main, including dependency
 updates. A separate version-drift workflow would repeat the same tests and
 gates, so none is needed.
 
-`hk` remains the only hook manager. Pre-commit runs `pnpm fallow:staged`, which
+`hk` remains the only hook manager. Pre-commit runs `pnpm exec vp run fallow:staged`, which
 checks the Git index against HEAD in a disposable checkout. Fallow 3.50.0's
 native `--staged` mode symlinks dependencies outside the snapshot, where the
 type-aware checker cannot read them. The wrapper hard-links the installed
@@ -87,13 +87,13 @@ Return to native `--staged` once it passes the staged probes in
 [`fallow-zero-debt-proof.md`](fallow-zero-debt-proof.md) with complete type-aware evidence.
 
 The wrapper uses the checkout's absolute coverage path and root to map Vitest
-coverage onto the snapshot; run `pnpm test:coverage` first when that file is
+coverage onto the snapshot; run `pnpm exec vp run test:coverage` first when that file is
 missing. The audit checks whole changed files, including pre-existing findings
 in them. Pre-push fetches the current base, generates coverage, and runs both
 the changed-file audit and the repository gates.
 
-Running `pnpm fallow:staged` directly reads the index, not the working tree:
-unstaged and untracked edits do not affect its verdict. Use `mise run pre-commit`
+Running `pnpm exec vp run fallow:staged` directly reads the index, not the working tree:
+unstaged and untracked edits do not affect its verdict. Use `hk run pre-commit`
 to exercise the entire hook.
 
 ## Project-specific configuration
@@ -138,12 +138,12 @@ The create/join player-name message clone is shared now, so its `c4c437ca`
 exception is retired; the settings editor split also retires its size override.
 The player-lane card-shell refactor retires `776beb96` by parameterizing the
 visual state tests, along with its card and lane health overrides.
-Before adding an exception, run `pnpm fallow dupes` and inspect its group with
-`pnpm fallow dupes --trace dup:<fingerprint>`. Record why the specific pair is
+Before adding an exception, run `pnpm exec vp run fallow dupes` and inspect its group with
+`pnpm exec vp run fallow dupes --trace dup:<fingerprint>`. Record why the specific pair is
 intentional; do not add a blanket pattern or raise the ceiling. To add an entry,
 remove an obsolete one in the same change so the count stays 7. To remove an
 entry without replacement, tighten the count lock and update this documentation
-in the same change. Re-run `pnpm fallow:dupes` and
+in the same change. Re-run `pnpm exec vp run fallow:dupes` and
 the changed-code audit after either edit; fingerprints and group ordering can
 shift when the ignored list changes. Do not use `--save-baseline` as a substitute.
 

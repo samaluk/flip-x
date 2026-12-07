@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { LatestRoundEvent } from "@/game/logic/latest-round-event";
 import { useLatestRoundEventBody } from "@/game/ui/use-round-event-format";

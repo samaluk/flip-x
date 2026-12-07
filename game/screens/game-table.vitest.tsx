@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { act } from "react";
-import { describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { describe, expect, test } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 
 import type { Id } from "@/convex/_generated/dataModel";
 import type { MatchSnapshot } from "@/game/logic/view-models";

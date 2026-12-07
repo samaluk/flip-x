@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { ConvexTestingHelper } from "convex-helpers/testing";
 
-import { expect, vi } from "vitest";
+import { expect, vi } from "vite-plus/test";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";

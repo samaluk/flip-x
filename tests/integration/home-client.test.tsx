@@ -2,7 +2,7 @@
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as Result from "effect/Result";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useState } from "react";
 
 import { HomeClient } from "@/app/[locale]/home-client";

@@ -58,11 +58,7 @@ resolve_preview_name() {
   printf 'local-%s-%s' "$(slugify "$user_name")" "$(slugify "$branch_name")"
 }
 
-run_local_path() {
-  printf 'Using local Convex backend (convex dev --once). For cloud preview instead, set CONVEX_TEST_USE_PREVIEW=1.\n'
-
-  pnpm exec convex dev --once --typecheck try
-
+prepare_local_tests() {
   if [[ ! -f "$ROOT/.env.local" ]]; then
     printf 'Expected %s after convex dev --once. Run: npx convex deployment create local --select\n' "$ROOT/.env.local" >&2
     exit 1
@@ -139,10 +135,18 @@ run_preview_path() {
   trap - EXIT
 }
 
-if use_preview_path; then
+if [[ "$1" == "--local-ready" ]]; then
+  shift
+  prepare_local_tests
+elif use_preview_path; then
   run_preview_path
 else
-  run_local_path
+  printf 'Using local Convex backend. For cloud preview instead, set CONVEX_TEST_USE_PREVIEW=1.\n'
+  start_command='exec bash scripts/convex-preview-test.sh --local-ready'
+  for arg; do
+    start_command+=" '${arg//\'/\'\\\'\'}'"
+  done
+  exec pnpm exec convex dev --once --typecheck try --start "$start_command"
 fi
 
 exec "$@"

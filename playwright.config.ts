@@ -78,7 +78,7 @@ export default defineConfig({
     // Launch Next directly so Playwright owns its process group (pnpm/pnpm#15555).
     command: useDedicatedE2eServer
       ? `node scripts/stop-next-dev.mjs && node node_modules/next/dist/bin/next dev --port ${e2ePort}`
-      : `node scripts/stop-next-dev.mjs && pnpm dev`,
+      : `node scripts/stop-next-dev.mjs && pnpm exec vp run dev`,
     url: e2eBaseUrl,
     reuseExistingServer: !process.env.CI && !convexUrlFromPreviewCmd,
     timeout: 120_000,

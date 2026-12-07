@@ -12,14 +12,14 @@ flip-x uses [next-intl message extraction](https://next-intl.dev/docs/usage/extr
 ## Day-to-day commands
 
 ```bash
-pnpm i18n:check   # eloqnt lint — run in CI, hooks, and before PRs
+pnpm exec vp run i18n:check   # eloqnt lint — run in CI, hooks, and before PRs
 ```
 
 After adding or changing extracted strings in `app/`, `shared/`, or `game/`:
 
-1. Run the app or `pnpm build` so next-intl writes updated `messages/en.po`.
+1. Run the app or `pnpm exec vp run build` so next-intl writes updated `messages/en.po`.
 2. Update `messages/es.po` for new keys (manually or with `eloqnt translate` when configured).
-3. Run `pnpm i18n:check` to confirm catalogs and call sites stay in sync.
+3. Run `pnpm exec vp run i18n:check` to confirm catalogs and call sites stay in sync.
 
 ## Runtime vs tests
 
@@ -35,7 +35,7 @@ After adding or changing extracted strings in `app/`, `shared/`, or `game/`:
 
 ## CI
 
-CI runs `pnpm i18n:check` (eloqnt lint only). There is no auto-translate workflow in CI; translation is a local or manual step.
+CI runs `pnpm exec vp run i18n:check` (eloqnt lint only). There is no auto-translate workflow in CI; translation is a local or manual step.
 
 ## References
 

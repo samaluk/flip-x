@@ -7,9 +7,9 @@ Flip-x enables [Instant Navigation](https://nextjs.org/docs/app/guides/instant-n
 Start the app with Cache Components enabled:
 
 ```bash
-pnpm dev:stack
-# or, without portless:
-PORTLESS=0 pnpm dev:app
+pitchfork start --local
+# For standalone Next.js without portless:
+PORTLESS=0 pnpm exec vp run dev:app
 ```
 
 On startup you should see:
