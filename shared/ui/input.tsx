@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Input as InputPrimitive } from "@base-ui/react/input";
+import { Input as InputPrimitive } from "@ui-sdk/react/input";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/shared/lib/utils";
@@ -24,14 +24,9 @@ function Input({
   type,
   variant = "default",
   ...props
-}: React.ComponentProps<"input"> & VariantProps<typeof inputVariants>) {
+}: React.ComponentProps<typeof InputPrimitive> & VariantProps<typeof inputVariants>) {
   return (
-    <InputPrimitive
-      type={type}
-      data-slot="input"
-      className={cn(inputVariants({ variant }), className)}
-      {...props}
-    />
+    <InputPrimitive type={type} className={cn(inputVariants({ variant }), className)} {...props} />
   );
 }
 
