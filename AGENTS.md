@@ -17,7 +17,7 @@ live turn tracking, action-card resolution, and automatic scoring to 200 points.
 
 - Runtime stack: TypeScript 7 (Next `experimental.useTypeScriptCli`),
   Next.js, React, Convex, Confect, Effect.
-- UI stack: Tailwind CSS 4, shadcn/ui, Base UI, Lucide icons, Motion.
+- UI stack: Tailwind CSS 4, shadcn/ui on UI SDK, Lucide icons, Motion.
 - Testing stack: Vite+ (Vitest), Playwright, convex-test.
 - Package manager: pnpm. Node and pnpm versions are pinned in `package.json`.
 
