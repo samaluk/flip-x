@@ -3,7 +3,7 @@ import { QueryResult, useQuery as useConfectQuery } from "@confect/react";
 import { useSessionId } from "convex-helpers/react/sessions";
 import { useExtracted } from "next-intl";
 import { type SubmitEvent, startTransition, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/shared/ui/toast-queue";
 
 import refs from "@/confect/_generated/refs";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";

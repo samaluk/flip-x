@@ -1,5 +1,5 @@
 import * as Result from "effect/Result";
-import { toast } from "sonner";
+import { toast } from "@/shared/ui/toast-queue";
 
 import type { AppError } from "@/shared/lib/errors/domain";
 

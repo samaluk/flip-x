@@ -3,7 +3,7 @@
 import { CopyIcon, CheckIcon } from "lucide-react";
 import { useExtracted } from "next-intl";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/shared/ui/toast-queue";
 
 import { Button } from "@/shared/ui/button";
 

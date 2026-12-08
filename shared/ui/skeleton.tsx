@@ -23,11 +23,7 @@ function Skeleton({
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof skeletonVariants>) {
   return (
-    <div
-      data-slot="skeleton"
-      className={cn(skeletonVariants({ radius }), className)}
-      {...props}
-    />
+    <div data-slot="skeleton" className={cn(skeletonVariants({ radius }), className)} {...props} />
   );
 }
 
