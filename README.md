@@ -67,6 +67,18 @@ Configure in your Convex and Vercel dashboards:
 - **Convex:** `POSTHOG_PROJECT_TOKEN` and other backend env vars via `npx convex env set`
 - **PostHog (optional):** `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, build-time source map vars
 
+The footer shows the commit embedded in the build loaded in that tab. Vercel Git
+deployments use `VERCEL_GIT_COMMIT_SHA` from the `samaluk/flip-x` GitHub repository
+when system environment variables are enabled. On other hosts or in CI, set
+`BUILD_COMMIT_SHA` at build time to the full 40-character SHA of the public
+`samaluk/flip-x` commit being built. With no valid SHA, the footer says the build
+is unavailable and `/version.json` returns `{"sha":null}`.
+
+For the build a domain currently serves, request `/version.json` directly with
+`curl` over HTTPS. It returns the full SHA with `Cache-Control: no-store`.
+Using `curl` bypasses browser caches and service workers. If the result differs
+from the footer, the tab can still be showing an older build.
+
 ## License
 
 MIT — see [`LICENSE`](./LICENSE).

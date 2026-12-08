@@ -2,7 +2,21 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { withPostHogConfig } from "@posthog/nextjs-config";
 
+const isFlipXGitDeployment =
+  process.env.VERCEL_GIT_PROVIDER === "github" &&
+  process.env.VERCEL_GIT_REPO_OWNER?.toLowerCase() === "samaluk" &&
+  process.env.VERCEL_GIT_REPO_SLUG?.toLowerCase() === "flip-x";
+
+const buildCommitSha = [
+  isFlipXGitDeployment ? process.env.VERCEL_GIT_COMMIT_SHA : undefined,
+  process.env.BUILD_COMMIT_SHA,
+]
+  .find((sha) => sha && /^(?!0{40}$)[0-9a-f]{40}$/i.test(sha))
+  ?.toLowerCase();
+
 const nextConfig: NextConfig = {
+  // Next.js inlines this public value into the build, including the server bundles.
+  env: { FLIP_X_BUILD_COMMIT_SHA: buildCommitSha ?? "" },
   // Instant Navigation: Cache Components + Partial Prefetching (#483).
   // https://nextjs.org/docs/app/guides/instant-navigation
   cacheComponents: true,

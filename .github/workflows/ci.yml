@@ -78,6 +78,8 @@ jobs:
       - name: Build
         env:
           NEXT_PUBLIC_CONVEX_URL: https://placeholder.convex.cloud
+          # PR builds use a synthetic merge commit. Only identify public push builds.
+          BUILD_COMMIT_SHA: ${{ github.repository == 'samaluk/flip-x' && github.event_name == 'push' && github.sha || '' }}
         run: pnpm exec vp run build
 
   vrt:

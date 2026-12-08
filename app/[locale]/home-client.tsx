@@ -13,7 +13,7 @@ export function HomeClient() {
   return (
     <main
       data-session-ready={setup.sessionId ? "true" : "false"}
-      className="relative flex min-h-dvh flex-1 items-center justify-center px-6 selection:bg-primary/20"
+      className="relative flex flex-1 items-center justify-center px-6 selection:bg-primary/20"
     >
       <div className="w-full max-w-md space-y-10">
         <HomeHeader

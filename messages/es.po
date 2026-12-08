@@ -6,6 +6,16 @@ msgstr ""
 "X-Generator: next-intl\n"
 "X-Message-Key: msgctxt\n"
 
+#: app/[locale]/build-footer.tsx
+msgctxt "BuildFooter.qdX8JE"
+msgid "View build {sha} on GitHub"
+msgstr "Ver la compilación {sha} en GitHub"
+
+#: app/[locale]/build-footer.tsx
+msgctxt "BuildFooter.Nrj5Uh"
+msgid "Build unavailable"
+msgstr "Compilación no disponible"
+
 #: app/[locale]/layout.tsx
 msgctxt "Metadata.a05Y4b"
 msgid "flip-x"
