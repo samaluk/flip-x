@@ -24,11 +24,17 @@ test.describe("gameplay", () => {
       async ({ hostPage, guestAPage, guestBPage }) => {
         const pages = [hostPage, guestAPage, guestBPage];
         const activePage = await findPageWithEnabledHitButton(pages);
+        await activePage.setViewportSize({ width: 390, height: 844 });
+
+        const hit = hitControl(activePage);
+        await expect(hit).toBeInViewport();
+        // Check pointer access to the footer even when the test build has no SHA link.
+        await activePage.getByRole("contentinfo").click({ trial: true });
 
         const cards = activePage.locator(".flip-x-card-shell");
         const beforeHitCardCount = await cards.count();
 
-        await hitControl(activePage).click();
+        await hit.click();
 
         await expect(async () => {
           expect(await cards.count()).toBeGreaterThan(beforeHitCardCount);

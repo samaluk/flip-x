@@ -169,7 +169,7 @@ function GameTableLayout({
 }: GameTableLayoutProps) {
   return (
     <LazyMotion features={domAnimation}>
-      <div className={cn("flex flex-col gap-4", hasTurnControls ? "pbe-36 lg:pbe-4" : "pbe-4")}>
+      <div className="flex flex-col gap-4 pbe-4">
         <GameTableHud
           snapshot={snapshot}
           isPending={isPending}
@@ -288,7 +288,7 @@ function TurnControlsMobile({ controls }: { controls: ReactNode }) {
   return (
     <section
       aria-label={t("Turn actions")}
-      className="fixed inset-x-0 inset-be-0 z-30 max-h-svh overflow-y-auto border-bs border-border bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden"
+      className="sticky inset-be-0 z-30 max-h-svh overflow-y-auto border-bs border-border bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden"
     >
       <div className="mx-auto max-w-5xl">{controls}</div>
     </section>
