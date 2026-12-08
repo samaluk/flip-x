@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { LobbyCodeDisplay } from "./lobby-code-display";
 import { withIntlEn } from "@/tests/test-intl";
 
-vi.mock("sonner", () => ({
+vi.mock("@/shared/ui/toast-queue", () => ({
   toast: {
     success: vi.fn(),
     error: vi.fn(),

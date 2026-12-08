@@ -9,7 +9,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getExtracted, getLocale, getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
-import { Toaster } from "sonner";
+import { Toaster } from "@/shared/ui/toast";
 
 import { AnalyticsProvider } from "../../shared/providers/analytics-provider";
 
@@ -82,7 +82,7 @@ export default async function RootLayout({
             </NextIntlClientProvider>
           </NuqsAdapter>
         </AnalyticsProvider>
-        <Toaster richColors position="top-center" />
+        <Toaster />
       </body>
     </html>
   );

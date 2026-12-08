@@ -4,7 +4,7 @@ import { useSessionId } from "convex-helpers/react/sessions";
 import * as Result from "effect/Result";
 import { useExtracted } from "next-intl";
 import { useActionState, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/shared/ui/toast-queue";
 
 import refs from "@/confect/_generated/refs";
 import { matchIdFromConfectWire } from "@/confect/lib/convex-id-bridge";

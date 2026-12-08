@@ -24,7 +24,7 @@ const mockToast = {
   success: vi.fn(),
 };
 
-vi.mock("sonner", () => ({
+vi.mock("@/shared/ui/toast-queue", () => ({
   toast: {
     error: (...args: unknown[]) => mockToast.error(...args),
     success: (...args: unknown[]) => mockToast.success(...args),

@@ -2,7 +2,7 @@
 
 import { QueryResult } from "@confect/react";
 import { useExtracted } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@/shared/ui/toast-queue";
 
 import refs from "@/confect/_generated/refs";
 import { matchIdFromConfectWire } from "@/confect/lib/convex-id-bridge";

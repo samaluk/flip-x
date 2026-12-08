@@ -48,6 +48,11 @@ test.describe("gameplay", () => {
     await createLobbyAsHost(hostPage, `Host ${suffix}`);
 
     const lobbyCode = await getLobbyCode(hostPage);
+    await hostContext.grantPermissions(["clipboard-write"]);
+    await hostPage.getByRole("button", { name: "Copy", exact: true }).press("Enter");
+    await expect(hostPage.getByRole("region", { name: "Notifications" })).toContainText(
+      "Lobby code copied!",
+    );
 
     await guestPage.goto(`/?code=${lobbyCode}`, { waitUntil: "domcontentloaded" });
     const joinForm = await waitForHydratedJoinByCodeForm(guestPage, lobbyCode);
@@ -57,13 +62,17 @@ test.describe("gameplay", () => {
     await expect(nameInput).toHaveValue(guestName);
 
     await expect(joinForm.getByRole("radio", { name: "Cyan" })).toBeDisabled();
+    const firstAvailableColor = joinForm.getByRole("radio", { name: "Mint" });
+    await nameInput.press("Tab");
+    await expect(firstAvailableColor).toBeFocused();
+    await firstAvailableColor.press("ArrowRight");
     const guestColor = joinForm.getByRole("radio", { name: "Emerald" });
-    await guestColor.click();
+    await expect(guestColor).toBeFocused();
     await expect(guestColor).toHaveAttribute("aria-checked", "true");
 
     const joinButton = joinForm.getByRole("button", { name: /Join Game/i });
     await waitForEnabled(joinButton);
-    await joinButton.click();
+    await joinButton.press("Enter");
 
     await guestPage.waitForURL(/\/game\/[^/?#]+/);
     await expect(guestPage.getByRole("heading", { name: /join the game/i })).not.toBeVisible();
