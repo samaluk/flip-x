@@ -212,7 +212,7 @@ importers:
         version: 10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@effect/platform-node@4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7)
       '@convex-dev/migrations':
         specifier: 0.3.9
-        version: 0.3.9(convex-helpers@0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3))(convex@1.51.1(react@19.3.1))
+        version: 0.3.9(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3))(convex@1.51.1(react@19.3.1))
       '@convex-dev/presence':
         specifier: 0.4.1
         version: 0.4.1(convex@1.51.1(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -244,8 +244,8 @@ importers:
         specifier: 1.51.1
         version: 1.51.1(react@19.3.1)
       convex-helpers:
-        specifier: 0.1.138
-        version: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3)
+        specifier: 0.1.139
+        version: 0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3)
       effect:
         specifier: 4.1.7
         version: 4.1.7
@@ -3504,8 +3504,8 @@ packages:
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
-  convex-helpers@0.1.138:
-    resolution: {integrity: sha512-tNbionLH90yhyB0OyvaKqLayBYGHKucSlaBOjPmRm4SBPHIlQpEO376M4JrXVYzn1/90OTljP9rWzKvBIWpRWg==}
+  convex-helpers@0.1.139:
+    resolution: {integrity: sha512-z+5nwqR5l8n8siCTFVC+Wii9RkPRHZJhePu+I0EsKrFeyqjgIr7yT+S/q9df5Bcyg6W1avEjfqtuR3Q+ygg2Jg==}
     hasBin: true
     peerDependencies:
       '@standard-schema/spec': ^1.0.0
@@ -5895,7 +5895,7 @@ snapshots:
   '@convex-dev/batch-worker@0.3.5(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3)':
     dependencies:
       convex: 1.51.1(react@19.3.1)
-      convex-helpers: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3)
+      convex-helpers: 0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3)
     transitivePeerDependencies:
       - '@standard-schema/spec'
       - hono
@@ -5904,10 +5904,10 @@ snapshots:
       - typescript
       - zod
 
-  '@convex-dev/migrations@0.3.9(convex-helpers@0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3))(convex@1.51.1(react@19.3.1))':
+  '@convex-dev/migrations@0.3.9(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3))(convex@1.51.1(react@19.3.1))':
     dependencies:
       convex: 1.51.1(react@19.3.1)
-      convex-helpers: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3)
+      convex-helpers: 0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3)
 
   '@convex-dev/presence@0.4.1(convex@1.51.1(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -8006,7 +8006,7 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  convex-helpers@0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3):
+  convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3):
     dependencies:
       convex: 1.51.1(react@19.3.1)
     optionalDependencies:
