@@ -76,7 +76,7 @@
     "@confect/cli": "10.6.0",
     "@confect/test": "10.6.0",
     "@effect/vitest": "4.1.7",
-    "@eloqnt/cli": "0.9.0",
+    "@eloqnt/cli": "0.9.1",
     "@google/design.md": "0.4.0",
     "@interfere/landmines": "0.4.0",
     "@next/playwright": "16.5.1",
