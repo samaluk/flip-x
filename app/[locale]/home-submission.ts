@@ -1,5 +1,5 @@
 import * as Result from "effect/Result";
-import { toast } from "sonner";
+import { toast } from "@/shared/ui/toast-queue";
 
 import type { PlayerColorId } from "@/shared/lib/player-colors";
 import type { TrimmedPlayerNameIssue } from "@/shared/lib/player-name-validation";

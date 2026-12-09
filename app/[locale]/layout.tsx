@@ -9,9 +9,10 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getExtracted, getLocale, getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
-import { Toaster } from "sonner";
+import { Toaster } from "@/shared/ui/toast";
 
 import { AnalyticsProvider } from "../../shared/providers/analytics-provider";
+import { BuildFooter } from "./build-footer";
 
 import "../globals.css";
 
@@ -54,7 +55,7 @@ export default async function RootLayout({
       lang={locale}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-background text-foreground">
+      <body className="flex min-h-dvh flex-col bg-background text-foreground">
         <AnalyticsProvider>
           <NuqsAdapter>
             <NextIntlClientProvider messages={messages}>
@@ -82,7 +83,8 @@ export default async function RootLayout({
             </NextIntlClientProvider>
           </NuqsAdapter>
         </AnalyticsProvider>
-        <Toaster richColors position="top-center" />
+        <BuildFooter />
+        <Toaster />
       </body>
     </html>
   );
