@@ -202,14 +202,14 @@ importers:
   .:
     dependencies:
       '@confect/core':
-        specifier: 10.6.0
-        version: 10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7)
+        specifier: 11.1.0
+        version: 11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1)
       '@confect/react':
-        specifier: 10.6.0
-        version: 10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(convex@1.51.1(react@19.3.1))(effect@4.1.7)(react@19.3.1)
+        specifier: 11.1.0
+        version: 11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(convex@1.51.1(react@19.3.1))(effect@4.2.1)(react@19.3.1)
       '@confect/server':
-        specifier: 10.6.0
-        version: 10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@effect/platform-node@4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7)
+        specifier: 11.1.0
+        version: 11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.2.1)
       '@convex-dev/migrations':
         specifier: 0.3.9
         version: 0.3.9(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3))(convex@1.51.1(react@19.3.1))
@@ -247,8 +247,8 @@ importers:
         specifier: 0.1.139
         version: 0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3)
       effect:
-        specifier: 4.1.7
-        version: 4.1.7
+        specifier: 4.2.1
+        version: 4.2.1
       lucide-react:
         specifier: 1.89.0
         version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
@@ -284,14 +284,14 @@ importers:
         version: 3.1.1(react@19.3.1)
     devDependencies:
       '@confect/cli':
-        specifier: 10.6.0
-        version: 10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@confect/server@10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@effect/platform-node@4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7))(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1))
+        specifier: 11.1.0
+        version: 11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@confect/server@11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.2.1))(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))
       '@confect/test':
-        specifier: 10.6.0
-        version: 10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@confect/server@10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@effect/platform-node@4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7))(convex-test@0.0.76(convex@1.51.1(react@19.3.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7)
+        specifier: 11.1.0
+        version: 11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@confect/server@11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.2.1))(convex-test@0.0.76(convex@1.51.1(react@19.3.1)))(convex@1.51.1(react@19.3.1))(effect@4.2.1)
       '@effect/vitest':
-        specifier: 4.1.7
-        version: 4.1.7(effect@4.1.7)(vitest@5.1.2)
+        specifier: 4.2.1
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2)
       '@eloqnt/cli':
         specifier: 0.9.1
         version: 0.9.1(@swc/helpers@0.5.24)
@@ -561,52 +561,52 @@ packages:
     resolution: {integrity: sha512-y7/yvZ2TPAnR9+jnc00klvNNLkJiXFFrQA/hlLCcxA9a2A4zQIOimyFQ9XfwYKiGD1fb5GY8vbKIIgO8d5Tb2A==}
     engines: {node: '>= 20.12.0'}
 
-  '@confect/cli@10.6.0':
-    resolution: {integrity: sha512-U8TKzfhxqd6RoQgx+CtMYHjvbY5KFOMFpJbtugBjJGwHaYRW9ZlLszp4ANLVz6hLEvDJGPUUPRWs+GJpU1BiJw==}
+  '@confect/cli@11.1.0':
+    resolution: {integrity: sha512-xxc2+0upy7wIYuWi1c/uif5vgUHBMFuNzTOVeB7J3sKVOYuXSTXhqbiKRouC85JXirWq2sxlpwlu6KmklGtMVQ==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
-      '@confect/core': ^10.6.0
-      '@confect/server': ^10.6.0
-      effect: ~4.1.0
+      '@confect/core': ^11.1.0
+      '@confect/server': ^11.1.0
+      effect: ~4.2.0
 
-  '@confect/core@10.6.0':
-    resolution: {integrity: sha512-jhxo1gcrgbUQZgorzhitYG85F7ZUs5sc1mwdY84COKzZQfmMjXqblKVWPeucMhCIdZ7odL0D8oxPSRGIh9AQYg==}
+  '@confect/core@11.1.0':
+    resolution: {integrity: sha512-NSNovHW5Sp0bmfBmpt/cadudC43vMlgDLr2nsWvwYrOsM88I8eyfwXhpYHFkfB+xdbP+cOzhk+Q+0UtgjUMFhg==}
     engines: {node: '>=24'}
     peerDependencies:
       convex: ^1.32.0
-      effect: ^4.0.0
+      effect: ~4.2.0
 
-  '@confect/react@10.6.0':
-    resolution: {integrity: sha512-lwU1lPQOf4iZNNK0/WIjPtrESuOu3tjUh7fU7aYZMDZrgQCXUBcGlP57OCUD/47rKtPxHEhLLpq7AjfLgNh2ow==}
+  '@confect/react@11.1.0':
+    resolution: {integrity: sha512-IpBsYAcTwZO9krbG8auTe6KdWMuvK9yDNHqraFIJ3EOQdDo51yZKZf4hn7EUQwmTIGl2CJf+Dzvq/g3mfKgrug==}
     engines: {node: '>=24'}
     peerDependencies:
-      '@confect/core': ^10.6.0
+      '@confect/core': ^11.1.0
       convex: ^1.36.0
-      effect: ^4.0.0
+      effect: ~4.2.0
       react: ^18.0.0 || ^19.0.0
 
-  '@confect/server@10.6.0':
-    resolution: {integrity: sha512-hrRBTl6pqUo1bR58M6GXycX1JdfXecoXBmRIXCWHhZ8tnsHQXCMZ0thX4343BxYI0GhxWH0DS2Q9h4Hwzd8eKQ==}
+  '@confect/server@11.1.0':
+    resolution: {integrity: sha512-n2hi9fn1C/FJhERu4iROTh2cUNXynUytR7SRoAb9Is1B5DEcH3KQ5gaKex3miejNmTAGmovRIJUFd268xYcY2A==}
     engines: {node: '>=24'}
     peerDependencies:
-      '@confect/core': ^10.6.0
-      '@effect/platform-node': ~4.1.0
+      '@confect/core': ^11.1.0
+      '@effect/platform-node': ~4.2.0
       convex: ^1.48.0
-      effect: ~4.1.0
+      effect: ~4.2.0
     peerDependenciesMeta:
       '@effect/platform-node':
         optional: true
 
-  '@confect/test@10.6.0':
-    resolution: {integrity: sha512-jDID8p1pvJwGbsPWTMnl630ItFVNSo7rX65BZuzQ7VNx/ZiMclIWXEQ+n9Z0rqgmO6O6dSHTSTKSZ4WgtCCkMg==}
+  '@confect/test@11.1.0':
+    resolution: {integrity: sha512-zu+XPO12NFFjlV16vhX0oKBYHGEGqNxDQIep4rZe8aiw83A3MxkoYz/OowN5JkwvANlTuf5kSe5L6PX2AzEQPQ==}
     engines: {node: '>=24'}
     peerDependencies:
-      '@confect/core': ^10.6.0
-      '@confect/server': ^10.6.0
+      '@confect/core': ^11.1.0
+      '@confect/server': ^11.1.0
       convex: ^1.32.0
       convex-test: '>=0.0.67 <0.1.0'
-      effect: ^4.0.0
+      effect: ~4.2.0
 
   '@convex-dev/batch-worker@0.2.0':
     resolution: {integrity: sha512-dn0L/5jqufXHzgzAhWqjGBmDGXbwRA0S6YVV5Z66y4pMXZ+YL3M4aHCk9iBInPp5zOtEPgVbfo/BYMxhLxVP+w==}
@@ -658,33 +658,33 @@ packages:
     peerDependencies:
       '@noble/ciphers': ^1.0.0
 
-  '@effect/ai-openai-compat@4.1.0':
-    resolution: {integrity: sha512-PD9z2CD1zdLel8qEQUG4NAw+HHvXhy5yRF2pwSN44YiB5iGohrRe5AOTb1VYflJVUjlqyjFzTU3g5JtvAKyLMQ==}
+  '@effect/ai-openai-compat@4.2.0':
+    resolution: {integrity: sha512-jXN72dzG3IeKqzpxEz5Ruu/zLSbd3bRWYWp+UA0OLDvVWL/C+JHEJyncs4eILOKxxb/Qz2jOWNPPL//r9ElbPQ==}
     peerDependencies:
-      effect: ^4.1.0
+      effect: ^4.2.0
 
-  '@effect/ai-openrouter@4.1.0':
-    resolution: {integrity: sha512-nukERW2MOXbaEtQIBQPsEHlbEdSiDP8aOhx7IS+jBZiNofTj1sn9rrquW9PANbb1G6fLMN5bt1IQws/T3KjE3g==}
+  '@effect/ai-openrouter@4.2.0':
+    resolution: {integrity: sha512-JjF0Vfun1LWBPH0QwO0rhxiqacXlGcgKtjwcKLq4v0t97iqsvJ/0tTpSHaGq232vii1FN3eNGnghid6DyuvaXA==}
     peerDependencies:
-      effect: ^4.1.0
+      effect: ^4.2.0
 
-  '@effect/platform-node-shared@4.1.1':
-    resolution: {integrity: sha512-29zdEDs3i5W+t92+mWTFNSfzSHsTpZMcFZ9k4lkkz4tETlC1m4lRwjdjieJtvQ/bKHMnYrCtZwizsBFSf3L5Yg==}
+  '@effect/platform-node-shared@4.2.1':
+    resolution: {integrity: sha512-c2dtjIuXQZ9O5NfizsFnV5ecIDGx/AekcS8dMXT1WVAf+hreBypVyYnpWYjkKqCxaJUqBfFkByJWsm8yruzsMQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.1.1
+      effect: ^4.2.1
 
-  '@effect/platform-node@4.1.1':
-    resolution: {integrity: sha512-Oy3eP27XeipUgejftptHy0zf2W75HU8/yPKwBqdz8uYxAvWdf4c48OFYs6KJX/+uIEKdMjnF6mXYgbauWgIcVA==}
+  '@effect/platform-node@4.2.1':
+    resolution: {integrity: sha512-CnhbuIoM8oxEzgsRznv7cCyaQtN8XBMoDuUtd7z/V759GlJOBZccu6L84Su5LQb+i1ywoZQ+K2laF8ZX9v7rHQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.1.1
+      effect: ^4.2.1
       redis: '>=5.1.0 <7.0.0'
 
-  '@effect/vitest@4.1.7':
-    resolution: {integrity: sha512-4Rj7db3Zol7HtCkuQ2KZ26KrbIWIKAS2rpvH5s3drB1sMZh93nSaK6zXZ6EOtMtWl2CM/flz7tJ8ADaMCRHUWw==}
+  '@effect/vitest@4.2.1':
+    resolution: {integrity: sha512-7F/u/v1xbegPssiyTjGUzpFe2U0V/+jJ4I0KgPPjdc4HNHb35fDPJBWd57Ok8GdT2EDF9n8DIa6EHMcFCCFQfg==}
     peerDependencies:
-      effect: ^4.1.7
+      effect: ^4.2.1
       vitest: 5.1.2
 
   '@eloqnt/cli@0.9.1':
@@ -3403,12 +3403,6 @@ packages:
     resolution: {integrity: sha512-tjwM5exMg6BGRI+kNmTntNsvdZS1X8BFYS6tnJ2hdH0kVxM6/eVZ2xy+FqStSWvYmtfFMDLIxurorHwDKfDz5Q==}
     engines: {node: '>=18'}
 
-  bundle-require@5.1.0:
-    resolution: {integrity: sha512-3WrrOuZiyaaZPWiEt4G3+IffISVC9HYlWueJEBWED4ZH4aIAC2PnkdnuRrR94M+w6yGWn4AglWtJtBI8YqvgoA==}
-    engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
-    peerDependencies:
-      esbuild: '>=0.18'
-
   caniuse-lite@1.0.30001816:
     resolution: {integrity: sha512-+8Yx7BXCoqk6IF8yTicjfUR6D/ldJzdlsodlEOiOSPmhK844WIgk67/zIQaGAOxNkZyyvBlrRFnLvqKIoqbAFw==}
 
@@ -3654,8 +3648,8 @@ packages:
     resolution: {integrity: sha512-wG99Zcfcys9fZux7Cft8BAX/YrOJLJSZ3jyYPfhZHqN2E+Ffx+QXBDsv3gubEgPtV6dTzJMSQUwk1H98/t/0wQ==}
     engines: {bun: '>=1', deno: '>=2', node: '>=16'}
 
-  effect@4.1.7:
-    resolution: {integrity: sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing==}
+  effect@4.2.1:
+    resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
 
   electron-to-chromium@1.5.456:
     resolution: {integrity: sha512-8hboqI6xesozteFb8aa7OGknvxUtTeRJLz0FoePysUEh/oWbddykIGdgpEJRbPRg/nIMfBf2DFos+H2MtvJl2A==}
@@ -4223,10 +4217,6 @@ packages:
   lightningcss@1.33.0:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
-
-  load-tsconfig@0.2.5:
-    resolution: {integrity: sha512-IXO6OCs9yg8tMKzfPZ1YmheJbZCiEsnBdcB03l0OcfK9prKnJb96siuHCr5Fl37/yo9DnKU+TLpxzTUspw9shg==}
-    engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
   loader-runner@4.3.2:
     resolution: {integrity: sha512-DFEqQ3ihfS9blba08cLfYf1NRAIEm+dDjic073DRDc3/JspI/8wYmtDsHwd3+4hwvdxSK7PGaElfTmm0awWJ4w==}
@@ -5326,6 +5316,10 @@ packages:
     resolution: {integrity: sha512-+fdndUTwBP86cVjihTp21hZHo7d6oj1c/47XPA3lL8mM0XHs+C4EkcjmgRsFnFk2f/UONGDy9ItBItmXsLOQHw==}
     engines: {node: '>=22.19.0'}
 
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
+    engines: {node: '>=22.19.0'}
+
   unicorn-magic@0.3.0:
     resolution: {integrity: sha512-+QBBXBCvifc56fsbuxZQ6Sic3wqqc3WWaqxs58gvJrcOuN83HGTCwz3oS5phzU9LthRNE9VrJCFCLUgHeeFnfA==}
     engines: {node: '>=18'}
@@ -5517,8 +5511,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5529,8 +5523,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5829,14 +5823,13 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
-  '@confect/cli@10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@confect/server@10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@effect/platform-node@4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7))(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1))':
+  '@confect/cli@11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@confect/server@11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.2.1))(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))':
     dependencies:
-      '@confect/core': 10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7)
-      '@confect/server': 10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@effect/platform-node@4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7)
-      '@effect/platform-node': 4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1))
-      bundle-require: 5.1.0(esbuild@0.27.7)
+      '@confect/core': 11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1)
+      '@confect/server': 11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.2.1)
+      '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))
       code-block-writer: 13.0.3
-      effect: 4.1.7
+      effect: 4.2.1
       esbuild: 0.27.7
       exsolve: 1.1.3
       jsonc-parser: 3.3.1
@@ -5845,35 +5838,35 @@ snapshots:
       - redis
       - utf-8-validate
 
-  '@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7)':
+  '@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1)':
     dependencies:
       convex: 1.51.1(react@19.3.1)
-      effect: 4.1.7
+      effect: 4.2.1
 
-  '@confect/react@10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(convex@1.51.1(react@19.3.1))(effect@4.1.7)(react@19.3.1)':
+  '@confect/react@11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(convex@1.51.1(react@19.3.1))(effect@4.2.1)(react@19.3.1)':
     dependencies:
-      '@confect/core': 10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7)
+      '@confect/core': 11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1)
       convex: 1.51.1(react@19.3.1)
-      effect: 4.1.7
+      effect: 4.2.1
       react: 19.3.1
 
-  '@confect/server@10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@effect/platform-node@4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7)':
+  '@confect/server@11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.2.1)':
     dependencies:
-      '@confect/core': 10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7)
-      '@effect/ai-openai-compat': 4.1.0(effect@4.1.7)
-      '@effect/ai-openrouter': 4.1.0(effect@4.1.7)
+      '@confect/core': 11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1)
+      '@effect/ai-openai-compat': 4.2.0(effect@4.2.1)
+      '@effect/ai-openrouter': 4.2.0(effect@4.2.1)
       convex: 1.51.1(react@19.3.1)
-      effect: 4.1.7
+      effect: 4.2.1
     optionalDependencies:
-      '@effect/platform-node': 4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1))
+      '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))
 
-  '@confect/test@10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@confect/server@10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@effect/platform-node@4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7))(convex-test@0.0.76(convex@1.51.1(react@19.3.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7)':
+  '@confect/test@11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@confect/server@11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.2.1))(convex-test@0.0.76(convex@1.51.1(react@19.3.1)))(convex@1.51.1(react@19.3.1))(effect@4.2.1)':
     dependencies:
-      '@confect/core': 10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7)
-      '@confect/server': 10.6.0(@confect/core@10.6.0(convex@1.51.1(react@19.3.1))(effect@4.1.7))(@effect/platform-node@4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.1.7)
+      '@confect/core': 11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1)
+      '@confect/server': 11.1.0(@confect/core@11.1.0(convex@1.51.1(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.51.1(react@19.3.1))(effect@4.2.1)
       convex: 1.51.1(react@19.3.1)
       convex-test: 0.0.76(convex@1.51.1(react@19.3.1))
-      effect: 4.1.7
+      effect: 4.2.1
 
   '@convex-dev/batch-worker@0.2.0(convex@1.51.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -5934,36 +5927,36 @@ snapshots:
     dependencies:
       '@noble/ciphers': 1.3.0
 
-  '@effect/ai-openai-compat@4.1.0(effect@4.1.7)':
+  '@effect/ai-openai-compat@4.2.0(effect@4.2.1)':
     dependencies:
-      effect: 4.1.7
+      effect: 4.2.1
 
-  '@effect/ai-openrouter@4.1.0(effect@4.1.7)':
+  '@effect/ai-openrouter@4.2.0(effect@4.2.1)':
     dependencies:
-      effect: 4.1.7
+      effect: 4.2.1
 
-  '@effect/platform-node-shared@4.1.1(effect@4.1.7)':
+  '@effect/platform-node-shared@4.2.1(effect@4.2.1)':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.1.7
-      ws: 8.22.0
+      effect: 4.2.1
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.1.1(effect@4.1.7)(redis@6.3.0(@opentelemetry/api@1.9.1))':
+  '@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))':
     dependencies:
-      '@effect/platform-node-shared': 4.1.1(effect@4.1.7)
-      effect: 4.1.7
+      '@effect/platform-node-shared': 4.2.1(effect@4.2.1)
+      effect: 4.2.1
       redis: 6.3.0(@opentelemetry/api@1.9.1)
-      undici: 8.12.3
+      undici: 8.14.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/vitest@4.1.7(effect@4.1.7)(vitest@5.1.2)':
+  '@effect/vitest@4.2.1(effect@4.2.1)(vitest@5.1.2)':
     dependencies:
-      effect: 4.1.7
+      effect: 4.2.1
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.27.7)(jiti@2.7.0)(terser@5.48.0)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.0))(jsdom@31.0.1(@noble/hashes@1.8.0))
 
   '@eloqnt/cli@0.9.1(@swc/helpers@0.5.24)':
@@ -7910,11 +7903,6 @@ snapshots:
     dependencies:
       run-applescript: 7.1.0
 
-  bundle-require@5.1.0(esbuild@0.27.7):
-    dependencies:
-      esbuild: 0.27.7
-      load-tsconfig: 0.2.5
-
   caniuse-lite@1.0.30001816: {}
 
   ccount@2.0.1: {}
@@ -8091,7 +8079,7 @@ snapshots:
       '@noble/curves': 1.9.7
       '@noble/hashes': 1.8.0
 
-  effect@4.1.7: {}
+  effect@4.2.1: {}
 
   electron-to-chromium@1.5.456: {}
 
@@ -8664,8 +8652,6 @@ snapshots:
       lightningcss-linux-x64-musl: 1.33.0
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
-
-  load-tsconfig@0.2.5: {}
 
   loader-runner@4.3.2: {}
 
@@ -9902,6 +9888,8 @@ snapshots:
 
   undici@8.12.3: {}
 
+  undici@8.14.1: {}
+
   unicorn-magic@0.3.0: {}
 
   unified@11.0.5:
@@ -10149,9 +10137,9 @@ snapshots:
 
   ws@8.21.0: {}
 
-  ws@8.22.0: {}
-
   ws@8.23.0: {}
+
+  ws@8.23.1: {}
 
   wsl-utils@1.0.1:
     dependencies:

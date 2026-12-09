@@ -44,9 +44,9 @@
     "react-doctor:full": "react-doctor --scope full --yes --no-score --blocking warning --project flip-x"
   },
   "dependencies": {
-    "@confect/core": "10.6.0",
-    "@confect/react": "10.6.0",
-    "@confect/server": "10.6.0",
+    "@confect/core": "11.1.0",
+    "@confect/react": "11.1.0",
+    "@confect/server": "11.1.0",
     "@convex-dev/migrations": "0.3.9",
     "@convex-dev/presence": "0.4.1",
     "@convex-dev/rate-limiter": "0.4.3",
@@ -59,7 +59,7 @@
     "clsx": "2.1.1",
     "convex": "1.51.1",
     "convex-helpers": "0.1.139",
-    "effect": "4.1.7",
+    "effect": "4.2.1",
     "lucide-react": "1.89.0",
     "motion": "15.0.2",
     "next": "16.5.0",
@@ -73,9 +73,9 @@
     "usehooks-ts": "3.1.1"
   },
   "devDependencies": {
-    "@confect/cli": "10.6.0",
-    "@confect/test": "10.6.0",
-    "@effect/vitest": "4.1.7",
+    "@confect/cli": "11.1.0",
+    "@confect/test": "11.1.0",
+    "@effect/vitest": "4.2.1",
     "@eloqnt/cli": "0.9.1",
     "@google/design.md": "0.4.0",
     "@interfere/landmines": "0.4.0",
