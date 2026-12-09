@@ -293,8 +293,8 @@ importers:
         specifier: 4.1.7
         version: 4.1.7(effect@4.1.7)(vitest@5.1.2)
       '@eloqnt/cli':
-        specifier: 0.9.0
-        version: 0.9.0(@swc/helpers@0.5.24)
+        specifier: 0.9.1
+        version: 0.9.1(@swc/helpers@0.5.24)
       '@google/design.md':
         specifier: 0.4.0
         version: 0.4.0(supports-color@8.1.1)
@@ -687,8 +687,8 @@ packages:
       effect: ^4.1.7
       vitest: 5.1.2
 
-  '@eloqnt/cli@0.9.0':
-    resolution: {integrity: sha512-QlZVtk9wFrYHPchtqwfxLoiwA7DBVjnXhZpdPNxl/1TgfsQG5mvpzjGCi7Rz3TXRPtFGu+XA8+hzI8BnS23kxQ==}
+  '@eloqnt/cli@0.9.1':
+    resolution: {integrity: sha512-8ys/LSuhBNtrws1DOHR+ZRb05UqERw1N3Q0bmJ8SFtJHTw68aoS50jmmp6iX1lokFBRZa3u28thCICPmrrZV0g==}
     hasBin: true
     peerDependencies:
       ai: ^7.0.8
@@ -699,20 +699,11 @@ packages:
   '@eloqnt/config@0.1.2':
     resolution: {integrity: sha512-0pdjiCFur3M1fxuoPIoLS/ElTNerOdmkjToiLi399ITOLE/HRvHxJ5OjuOPQqPIZcbYXr2+WAWu3dnXMjt/WZg==}
 
-  '@eloqnt/extractor@0.1.0':
-    resolution: {integrity: sha512-ZesGo0H7jCqGLvCE2e0vyUNhRPBnIRc3xuCtCMsrSXTc+DTtjhXfyF+BtCmDk2WVEgExL0e8Y3bJQygjmr3qdw==}
-
   '@eloqnt/extractor@0.1.1':
     resolution: {integrity: sha512-t+deESQvBpdOKXRvGe3UDXcW3fWVgRnU3YT0s/OSU81CPko8le+zmpuPnMQZ4/oE2MiRpZpd9lxzXpSLi+Fo5A==}
 
-  '@eloqnt/format-json@0.1.1':
-    resolution: {integrity: sha512-Pp8DZPMSWBZy8CydZ293LhXnopdiIVdKO0z//fWFA+Cq1CK9vk2DdoigEFxjWl4CqYfXrRQYPdaKEKTC/9e1CQ==}
-
   '@eloqnt/format-json@0.1.2':
     resolution: {integrity: sha512-hfXb0gYhS/JR5Byvw+Aqq+kGy1J2Kwje3BGfeqkl1CDHzsBPRrgOOmdz3gVVz+rWpuIySrzu53CJ38z+BK0J6w==}
-
-  '@eloqnt/format-po@0.1.2':
-    resolution: {integrity: sha512-bohkA1SmJ9rJQG+tNsY8gWrdSo+pJazdjI+dTW+Wt2eg+UuwejXuYOkZDVcWRBCt6MH1dhHo0UuDau0jUmu/+Q==}
 
   '@eloqnt/format-po@0.1.3':
     resolution: {integrity: sha512-Tus5Q55YbomwOi18HguD9mgSTaTkY2VkHif4BTvZ5Lc6bMPo93vCR1T/OoasPW//RnnqqIW6U/goMRrPwgaqkg==}
@@ -723,13 +714,16 @@ packages:
   '@eloqnt/po-parser@2.2.1':
     resolution: {integrity: sha512-4JF196v1gph1Buo5ukWJPDrj9zoe+6awUCIDrHhtPDqWWGEdcbO8742RgJbfuBfuTAmgUqmC8XYs0wuzQzO9Sg==}
 
-  '@eloqnt/sdk@0.9.0':
-    resolution: {integrity: sha512-YSne4EeBA50a3HeBvVU1o58uwg4L1xeWFIw/J7oPXhSoUCFBjsr+FT9+my65mgpPCp4WIxm2+FwD+SSFFAYSmg==}
+  '@eloqnt/sdk@0.9.1':
+    resolution: {integrity: sha512-AXkl5KvjneX8on0PpOO0bdii1g2NUAAlnerTfG+ePW7CKT5/Ow5wO5+w6TP4qz2CL4wcZUJd20qpWqKhvVvdcw==}
     peerDependencies:
       ai: ^7.0.8
     peerDependenciesMeta:
       ai:
         optional: true
+
+  '@eloqnt/swc-plugin-extractor@4.15.3':
+    resolution: {integrity: sha512-6/4B8mBiMWI0DVV9eMhatOibcJ/amYjWn/7XyjW1SrMwhjdxNb62Hv+MbKt3cPOUHXXysFmsh4TL2s6Ev4U9Eg==}
 
   '@emnapi/core@1.11.2':
     resolution: {integrity: sha512-TC8MkTuZUtcTSiFeuC0ksCh9QIJ5+F21MvZ4Wn4ORfYaFJ/0dsiudv5tVkejgwZlwQ39jL9WWDe2lz8x0WglOA==}
@@ -4484,12 +4478,6 @@ packages:
   neo-async@2.6.2:
     resolution: {integrity: sha512-Yd3UES5mWCSqR+qNT93S3UoYUkqAZ9lLg8a7g9rimsWmYGK8cVToA4/sF3RrshdyV3sAGMXVUmpMYOw+dLpOuw==}
 
-  next-intl-swc-plugin-extractor@4.14.10:
-    resolution: {integrity: sha512-e89472WWtdFJkm2XEmbeIU6YhPfGvZGErJ6Lm2KnSOQubcT2f/sAm2nrAmd1DIeqzy5LIAALN2QnnYrqrqmvWw==}
-
-  next-intl-swc-plugin-extractor@4.15.1:
-    resolution: {integrity: sha512-n+CrfyQ3obIpZoaHtlHvtTLg6EuFcmSC3c71Yv0Kh4/5zenBJ8WeYP/xAnsiwQjZcaK9zie0SHwWeIG+5OJaBw==}
-
   next-intl-swc-plugin-extractor@4.15.2:
     resolution: {integrity: sha512-MR8Fi0tk5ZxFv1Tvnbn/smo5P8cGJ1sbWSxJMJOs9TATNK/gBtbPGsDNJRol+zW1xNK/R0am06ZXfw6XQUHEKA==}
 
@@ -4845,9 +4833,6 @@ packages:
   pngjs@7.0.0:
     resolution: {integrity: sha512-LKWqWJRhstyYo9pGvgor/ivk2w94eSjE3RGVuzLGlr3NmD8bf7RcYGze1mNdEHRP6TRP6rMuDHk5t44hnTRyow==}
     engines: {node: '>=14.19.0'}
-
-  po-parser@2.2.0:
-    resolution: {integrity: sha512-NdTrKgh0oO7+y+RFX8KKhOB438x/j94UGXEFzl/7pHH0JjWSn42iJ9tgmPksIO6n1JKDHmNDcejPJfKspljB9g==}
 
   portless@0.19.0:
     resolution: {integrity: sha512-jZA0QywbnspCb6oer17k1HGKUfzT35eWnSSWvBD7bpO9d4UQkJZ6rnjzHrmocFGC/pdi5rn4rdzPjXeDoT9Jig==}
@@ -5978,10 +5963,10 @@ snapshots:
       effect: 4.1.7
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.27.7)(jiti@2.7.0)(terser@5.48.0)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.0))(jsdom@31.0.1(@noble/hashes@1.8.0))
 
-  '@eloqnt/cli@0.9.0(@swc/helpers@0.5.24)':
+  '@eloqnt/cli@0.9.1(@swc/helpers@0.5.24)':
     dependencies:
       '@clack/prompts': 1.7.0
-      '@eloqnt/sdk': 0.9.0(@swc/helpers@0.5.24)
+      '@eloqnt/sdk': 0.9.1(@swc/helpers@0.5.24)
       citty: 0.1.6
       open: 11.0.4
       picocolors: 1.1.1
@@ -5989,14 +5974,6 @@ snapshots:
       - '@swc/helpers'
 
   '@eloqnt/config@0.1.2': {}
-
-  '@eloqnt/extractor@0.1.0(@swc/helpers@0.5.24)':
-    dependencies:
-      '@eloqnt/messages': 0.1.0
-      '@swc/core': 1.16.1(@swc/helpers@0.5.24)
-      next-intl-swc-plugin-extractor: 4.15.1
-    transitivePeerDependencies:
-      - '@swc/helpers'
 
   '@eloqnt/extractor@0.1.1(@swc/helpers@0.5.24)':
     dependencies:
@@ -6006,18 +5983,9 @@ snapshots:
     transitivePeerDependencies:
       - '@swc/helpers'
 
-  '@eloqnt/format-json@0.1.1':
-    dependencies:
-      '@eloqnt/config': 0.1.2
-
   '@eloqnt/format-json@0.1.2':
     dependencies:
       '@eloqnt/config': 0.1.2
-
-  '@eloqnt/format-po@0.1.2':
-    dependencies:
-      '@eloqnt/config': 0.1.2
-      po-parser: 2.2.0
 
   '@eloqnt/format-po@0.1.3':
     dependencies:
@@ -6032,22 +6000,24 @@ snapshots:
 
   '@eloqnt/po-parser@2.2.1': {}
 
-  '@eloqnt/sdk@0.9.0(@swc/helpers@0.5.24)':
+  '@eloqnt/sdk@0.9.1(@swc/helpers@0.5.24)':
     dependencies:
       '@eloqnt/config': 0.1.2
-      '@eloqnt/extractor': 0.1.0(@swc/helpers@0.5.24)
-      '@eloqnt/format-json': 0.1.1
-      '@eloqnt/format-po': 0.1.2
+      '@eloqnt/extractor': 0.1.1(@swc/helpers@0.5.24)
+      '@eloqnt/format-json': 0.1.2
+      '@eloqnt/format-po': 0.1.3
       '@eloqnt/messages': 0.1.0
+      '@eloqnt/swc-plugin-extractor': 4.15.3
       '@formatjs/icu-messageformat-parser': 3.5.17
       '@swc/core': 1.16.1(@swc/helpers@0.5.24)
       jiti: 2.7.0
       magic-string: 0.30.21
-      next-intl-swc-plugin-extractor: 4.14.10
       tinyglobby: 0.2.17
       zod: 4.6.6
     transitivePeerDependencies:
       - '@swc/helpers'
+
+  '@eloqnt/swc-plugin-extractor@4.15.3': {}
 
   '@emnapi/core@1.11.2':
     dependencies:
@@ -9106,10 +9076,6 @@ snapshots:
 
   neo-async@2.6.2: {}
 
-  next-intl-swc-plugin-extractor@4.14.10: {}
-
-  next-intl-swc-plugin-extractor@4.15.1: {}
-
   next-intl-swc-plugin-extractor@4.15.2: {}
 
   next-intl@4.16.4(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.0(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
@@ -9410,8 +9376,6 @@ snapshots:
       playwright-core: 1.65.2
 
   pngjs@7.0.0: {}
-
-  po-parser@2.2.0: {}
 
   portless@0.19.0: {}
 
