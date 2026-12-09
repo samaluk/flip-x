@@ -51,7 +51,7 @@
     "@convex-dev/presence": "0.4.1",
     "@convex-dev/rate-limiter": "0.4.3",
     "@posthog/convex": "2.4.1",
-    "@posthog/next": "1.1.0",
+    "@posthog/next": "1.1.1",
     "@sholajegede/convex-cascading-deletes": "0.1.2",
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/react": "0.1.0-beta.24",
