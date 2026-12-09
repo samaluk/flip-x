@@ -125,7 +125,7 @@ jobs:
           path: coverage
 
       - name: Fallow changed-code audit
-        uses: fallow-rs/fallow@f682a1c0fcd9f1d30638998cbadbc3ab33d439e0 # v3.54.0
+        uses: fallow-rs/fallow@8487ec685dec4d9abb3b132d1bb54e8ffb36cd6a # v3.55.0
         with:
           command: audit
           gate: all
