@@ -1,28 +1,26 @@
-import { DatabaseSchema } from "@confect/server";
 import { Presence } from "@convex-dev/presence";
 import * as Effect from "effect/Effect";
-
-/* oxlint-disable typescript/no-unsafe-type-assertion -- admin cleanup uses dynamic table/id wiring against Convex typed indexes */
+import * as Schema from "effect/Schema";
 
 import { components } from "../convex/_generated/api";
-import type { Id } from "../convex/_generated/dataModel";
 import type { MutationCtx } from "../convex/_generated/server";
 import { unsupportedRelationship, unsupportedTable } from "../shared/lib/errors/domain";
 import { ExternalComponentFailed } from "../shared/lib/errors/infrastructure";
+import { Id } from "./_generated/id";
+import tableNames from "./_generated/tableNames";
+import idempotencyKeysTable from "./_generated/tables/idempotencyKeys";
+import matchesTable from "./_generated/tables/matches";
+import playerSessionsTable from "./_generated/tables/playerSessions";
+import playersTable from "./_generated/tables/players";
+import roundEventsTable from "./_generated/tables/roundEvents";
+import roundPlayerStatesTable from "./_generated/tables/roundPlayerStates";
+import roundsTable from "./_generated/tables/rounds";
+import scoreBreakdownsTable from "./_generated/tables/scoreBreakdowns";
 import { rateLimiter, type AppRateLimitName } from "./lib/rate_limiter";
-import type { DatabaseReader, DatabaseWriter } from "./lib/types";
-import schema from "./_generated/schema";
+import type { DatabaseReader } from "./lib/types";
 
 const presence = new Presence(components.presence);
-type AppTableName =
-  | "matches"
-  | "players"
-  | "playerSessions"
-  | "rounds"
-  | "roundPlayerStates"
-  | "roundEvents"
-  | "scoreBreakdowns"
-  | "idempotencyKeys";
+type AppTableName = (typeof tableNames)[number];
 
 type CleanupDeleted = {
   idempotencyKeys: number;
@@ -37,7 +35,17 @@ type CleanupDeleted = {
   rateLimitKeysReset: number;
 };
 
-const appTableNames = new Set<string>(Object.keys(DatabaseSchema.tables(schema)));
+const appTableNames = new Set<string>(tableNames);
+const appTables = {
+  idempotencyKeys: idempotencyKeysTable,
+  matches: matchesTable,
+  playerSessions: playerSessionsTable,
+  players: playersTable,
+  roundEvents: roundEventsTable,
+  roundPlayerStates: roundPlayerStatesTable,
+  rounds: roundsTable,
+  scoreBreakdowns: scoreBreakdownsTable,
+} satisfies { [Name in AppTableName]: { readonly tableName: Name } };
 const cleanupTableCounters: Partial<Record<AppTableName, keyof CleanupDeleted>> = {
   idempotencyKeys: "idempotencyKeys",
   scoreBreakdowns: "scoreBreakdowns",
@@ -59,55 +67,17 @@ function isAppTableName(table: string): table is AppTableName {
   return appTableNames.has(table);
 }
 
-function collectDependentIdsByRound(
-  reader: DatabaseReader,
-  table: "roundPlayerStates" | "roundEvents" | "scoreBreakdowns",
-  roundId: Id<"rounds">,
-) {
-  return reader
-    .table(table)
-    .index("by_round", (query) => query.eq("roundId", roundId))
-    .collect()
-    .pipe(Effect.map((rows) => rows.map((row) => String(row._id))));
-}
-
-function collectDependentIdsByMatch(
-  reader: DatabaseReader,
-  table: "players" | "rounds",
-  matchId: string,
-) {
-  return (
-    reader
-      .table(table)
-      // oxlint-disable-next-line typescript/consistent-type-assertions
-      .index("by_match", (query) => query.eq("matchId", matchId as Id<"matches">))
-      .collect()
-      .pipe(Effect.map((rows) => rows.map((row) => String(row._id))))
-  );
-}
-
-function collectPlayerSessionIdsByPlayer(reader: DatabaseReader, playerId: string) {
-  return (
-    reader
-      .table("playerSessions")
-      // oxlint-disable-next-line typescript/consistent-type-assertions
-      .index("by_player_id", (query) => query.eq("playerId", playerId as Id<"players">))
-      .collect()
-      .pipe(Effect.map((rows) => rows.map((row) => String(row._id))))
-  );
+function documentIds<E>(rows: Effect.Effect<readonly { _id: string }[], E>) {
+  return rows.pipe(Effect.map((docs) => docs.map((doc) => doc._id)));
 }
 
 export function listMatchIds(reader: DatabaseReader): Effect.Effect<readonly string[], unknown> {
-  return reader
-    .table("matches")
-    .index("by_creation_time")
-    .collect()
-    .pipe(Effect.map((matches) => matches.map((match) => String(match._id))));
+  return documentIds(reader.table(matchesTable).index("by_creation_time").collect());
 }
 
 export function listSessionIds(reader: DatabaseReader): Effect.Effect<readonly string[], unknown> {
   return reader
-    .table("playerSessions")
+    .table(playerSessionsTable)
     .index("by_creation_time")
     .collect()
     .pipe(Effect.map((sessions) => sessions.map((session) => session.sessionId)));
@@ -125,12 +95,12 @@ export function resolveDependents(
   return resolver ? resolver(reader, args.parentId) : unsupportedRelationship();
 }
 
-function deleteAllFromTable(reader: DatabaseReader, writer: DatabaseWriter, table: AppTableName) {
+function deleteAllFromTable(reader: DatabaseReader, db: MutationCtx["db"], table: AppTableName) {
   return Effect.gen(function* () {
     console.log(`Removing all documents from table ${table}`);
-    const docs = yield* reader.table(table).index("by_creation_time").collect();
+    const docs = yield* reader.table(appTables[table]).index("by_creation_time").collect();
     for (const doc of docs) {
-      yield* writer.table(table).delete(doc._id);
+      yield* Effect.promise(() => db.delete(table, doc._id));
     }
     return docs.length;
   });
@@ -138,24 +108,25 @@ function deleteAllFromTable(reader: DatabaseReader, writer: DatabaseWriter, tabl
 
 export function deleteDocument(
   reader: DatabaseReader,
-  writer: DatabaseWriter,
+  db: MutationCtx["db"],
   args: {
     table: string;
     id?: string;
   },
 ): Effect.Effect<number, unknown> {
   return Effect.gen(function* () {
-    if (!isAppTableName(args.table)) {
-      return yield* unsupportedTable({ table: args.table, id: args.id ?? "" });
+    const { table, id } = args;
+    if (!isAppTableName(table)) {
+      return yield* unsupportedTable({ table, id: id ?? "" });
     }
 
-    if (args.id === undefined) {
-      return yield* deleteAllFromTable(reader, writer, args.table);
+    if (id === undefined) {
+      return yield* deleteAllFromTable(reader, db, table);
     }
 
-    console.log(`Removing document from table ${args.table} with id ${args.id}`);
-    // oxlint-disable-next-line typescript/consistent-type-assertions
-    yield* writer.table(args.table).delete(args.id as Id<typeof args.table>);
+    console.log(`Removing document from table ${table} with id ${id}`);
+    const documentId = Schema.decodeUnknownSync(Id(table))(id);
+    yield* Effect.promise(() => db.delete(table, documentId));
     return 1;
   });
 }
@@ -217,8 +188,7 @@ function removePresenceRooms(deps: AdminCleanupDeps, matchIds: readonly string[]
 
 function deleteAppTables(deps: AdminCleanupDeps, deleted: CleanupDeleted) {
   return Effect.gen(function* () {
-    // oxlint-disable-next-line typescript/consistent-type-assertions
-    for (const table of Object.keys(DatabaseSchema.tables(schema)) as AppTableName[]) {
+    for (const table of tableNames) {
       console.log(`Removing document from table ${table}`);
       const count = yield* deps.deleteAllFromTable(table);
       const counter = cleanupTableCounters[table];
@@ -272,20 +242,54 @@ export function runClearAllAppData(deps: AdminCleanupDeps): Effect.Effect<
   });
 }
 
+const decodeMatchId = Schema.decodeUnknownSync(Id("matches"));
+const decodePlayerId = Schema.decodeUnknownSync(Id("players"));
+const decodeRoundId = Schema.decodeUnknownSync(Id("rounds"));
+
 const dependentResolvers: Record<
   string,
   (reader: DatabaseReader, parentId: string) => Effect.Effect<readonly string[], unknown>
 > = {
-  "players:matches": (reader, parentId) => collectDependentIdsByMatch(reader, "players", parentId),
-  "rounds:matches": (reader, parentId) => collectDependentIdsByMatch(reader, "rounds", parentId),
-  "playerSessions:players": collectPlayerSessionIdsByPlayer,
+  "players:matches": (reader, parentId) =>
+    documentIds(
+      reader
+        .table(playersTable)
+        .index("by_match", (query) => query.eq("matchId", decodeMatchId(parentId)))
+        .collect(),
+    ),
+  "rounds:matches": (reader, parentId) =>
+    documentIds(
+      reader
+        .table(roundsTable)
+        .index("by_match", (query) => query.eq("matchId", decodeMatchId(parentId)))
+        .collect(),
+    ),
+  "playerSessions:players": (reader, parentId) =>
+    documentIds(
+      reader
+        .table(playerSessionsTable)
+        .index("by_player_id", (query) => query.eq("playerId", decodePlayerId(parentId)))
+        .collect(),
+    ),
   "roundPlayerStates:rounds": (reader, parentId) =>
-    // oxlint-disable-next-line typescript/consistent-type-assertions
-    collectDependentIdsByRound(reader, "roundPlayerStates", parentId as Id<"rounds">),
+    documentIds(
+      reader
+        .table(roundPlayerStatesTable)
+        .index("by_round", (query) => query.eq("roundId", decodeRoundId(parentId)))
+        .collect(),
+    ),
   "roundEvents:rounds": (reader, parentId) =>
-    // oxlint-disable-next-line typescript/consistent-type-assertions
-    collectDependentIdsByRound(reader, "roundEvents", parentId as Id<"rounds">),
+    documentIds(
+      reader
+        .table(roundEventsTable)
+        .index("by_round", (query) => query.eq("roundId", decodeRoundId(parentId)))
+        .collect(),
+    ),
   "scoreBreakdowns:rounds": (reader, parentId) =>
-    // oxlint-disable-next-line typescript/consistent-type-assertions
-    collectDependentIdsByRound(reader, "scoreBreakdowns", parentId as Id<"rounds">),
+    documentIds(
+      reader
+        .table(scoreBreakdownsTable)
+        .index("by_round", (query) => query.eq("roundId", decodeRoundId(parentId)))
+        .collect(),
+    ),
 };

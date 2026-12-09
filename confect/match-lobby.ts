@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
+import matchesTable from "./_generated/tables/matches";
 import type { Doc } from "../convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../convex/_generated/server";
 import { generateLobbyCode } from "../shared/lib/lobby-code";
@@ -31,7 +32,7 @@ function resolveUniqueLobbyCodeAttempt(
 
 export function readMatchByLobbyCode(reader: DatabaseReader, lobbyCode: string) {
   return reader
-    .table("matches")
+    .table(matchesTable)
     .index("by_lobby_code", (query) => query.eq("lobbyCode", lobbyCode))
     .first()
     .pipe(Effect.map(Option.getOrNull));

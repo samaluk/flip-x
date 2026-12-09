@@ -1,5 +1,5 @@
 import { Ref } from "@confect/core";
-import type { DatabaseSchema, DataModel } from "@confect/server";
+import type { DatabaseSchema, DataModel, Handler } from "@confect/server";
 import { RegisteredConvexFunction } from "@confect/server";
 import type { TestConvexForDataModel, TestConvexForDataModelAndIdentity } from "convex-test";
 import { convexTest } from "convex-test";
@@ -8,7 +8,8 @@ import type { Value } from "convex/values";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import convexSchema from "../../confect/_generated/convexSchema";
-import confectSchema from "../../confect/_generated/schema";
+import type confectSchema from "../../confect/_generated/schema";
+import tableNames from "../../confect/_generated/tableNames";
 import migrationsComponentSchema from "../../node_modules/@convex-dev/migrations/dist/component/schema.js";
 import presenceComponentSchema from "../../node_modules/@convex-dev/presence/dist/component/schema.js";
 import rateLimiterComponentSchema from "../../node_modules/@convex-dev/rate-limiter/dist/component/schema.js";
@@ -35,10 +36,10 @@ export type TestConfectWithoutIdentity<ConfectSchema extends DatabaseSchema.AnyW
   ) => Effect.Effect<Ref.Returns<ActionRef>, Ref.Error<ActionRef> | Schema.SchemaError>;
   run: {
     <E>(
-      handler: Effect.Effect<void, E, RegisteredConvexFunction.MutationServices<ConfectSchema>>,
+      handler: Effect.Effect<void, E, Handler.MutationServices<ConfectSchema>>,
     ): Effect.Effect<void>;
     <A, B extends Value, E>(
-      handler: Effect.Effect<A, E, RegisteredConvexFunction.MutationServices<ConfectSchema>>,
+      handler: Effect.Effect<A, E, Handler.MutationServices<ConfectSchema>>,
       returns: Schema.Codec<A, B>,
     ): Effect.Effect<A, Schema.SchemaError>;
   };
@@ -59,9 +60,9 @@ class TestConfectImplWithoutIdentity<
   ConfectSchema extends DatabaseSchema.AnyWithProps,
 > implements TestConfectWithoutIdentity<ConfectSchema> {
   constructor(
-    private schema: ConfectSchema,
+    private tableNames: readonly DatabaseSchema.TableNames<ConfectSchema>[],
     private testConvex: TestConvexForDataModel<
-      DataModel.ToConvex<DataModel.FromSchema<ConfectSchema>>
+      DataModel.ToConvexDataModel<DataModel.FromDatabaseSchema<ConfectSchema>>
     >,
   ) {}
 
@@ -87,15 +88,15 @@ class TestConfectImplWithoutIdentity<
     );
 
   readonly run: TestConfectWithoutIdentity<ConfectSchema>["run"] = (<A, B extends Value, E>(
-    handler: Effect.Effect<A, E, RegisteredConvexFunction.MutationServices<ConfectSchema>>,
+    handler: Effect.Effect<A, E, Handler.MutationServices<ConfectSchema>>,
     returns?: Schema.Codec<A, B>,
   ) => {
     const makeMutationLayer = (
-      mutationCtx: GenericMutationCtx<DataModel.ToConvex<DataModel.FromSchema<ConfectSchema>>>,
-    ): Layer.Layer<RegisteredConvexFunction.MutationServices<ConfectSchema>> =>
-      RegisteredConvexFunction.mutationLayer(this.schema, mutationCtx) as Layer.Layer<
-        RegisteredConvexFunction.MutationServices<ConfectSchema>
-      >;
+      mutationCtx: GenericMutationCtx<
+        DataModel.ToConvexDataModel<DataModel.FromDatabaseSchema<ConfectSchema>>
+      >,
+    ): Layer.Layer<Handler.MutationServices<ConfectSchema>> =>
+      RegisteredConvexFunction.mutationLayer<ConfectSchema>(this.tableNames, mutationCtx);
 
     return returns === undefined
       ? Effect.promise(() =>
@@ -133,16 +134,22 @@ class TestConfectImpl<
   private readonly testConfectImplWithoutIdentity: TestConfectImplWithoutIdentity<ConfectSchema>;
 
   constructor(
-    private schema: ConfectSchema,
+    private tableNames: readonly DatabaseSchema.TableNames<ConfectSchema>[],
     private testConvex: TestConvexForDataModelAndIdentity<
-      DataModel.ToConvex<DataModel.FromSchema<ConfectSchema>>
+      DataModel.ToConvexDataModel<DataModel.FromDatabaseSchema<ConfectSchema>>
     >,
   ) {
-    this.testConfectImplWithoutIdentity = new TestConfectImplWithoutIdentity(schema, testConvex);
+    this.testConfectImplWithoutIdentity = new TestConfectImplWithoutIdentity<ConfectSchema>(
+      tableNames,
+      testConvex,
+    );
   }
 
   readonly withIdentity = (userIdentity: Partial<UserIdentity>) =>
-    new TestConfectImplWithoutIdentity(this.schema, this.testConvex.withIdentity(userIdentity));
+    new TestConfectImplWithoutIdentity<ConfectSchema>(
+      this.tableNames,
+      this.testConvex.withIdentity(userIdentity),
+    );
 
   readonly query = <QueryRef extends Ref.AnyQuery>(queryRef: QueryRef, args: Ref.Args<QueryRef>) =>
     this.testConfectImplWithoutIdentity.query(queryRef, args);
@@ -191,7 +198,7 @@ const cascadingDeletesModules = (import.meta as ImportMetaWithGlob).glob(
 
 function registerAppComponents(
   testConvex: TestConvexForDataModelAndIdentity<
-    DataModel.ToConvex<DataModel.FromSchema<typeof confectSchema>>
+    DataModel.ToConvexDataModel<DataModel.FromDatabaseSchema<typeof confectSchema>>
   >,
 ) {
   testConvex.registerComponent("migrations", migrationsComponentSchema, migrationsModules);
@@ -207,10 +214,10 @@ function registerAppComponents(
 export const layer = () =>
   Layer.sync(TestConfect, () => {
     const testConvex = convexTest(convexSchema, appModules) as TestConvexForDataModelAndIdentity<
-      DataModel.ToConvex<DataModel.FromSchema<typeof confectSchema>>
+      DataModel.ToConvexDataModel<DataModel.FromDatabaseSchema<typeof confectSchema>>
     >;
 
     registerAppComponents(testConvex);
 
-    return new TestConfectImpl(confectSchema, testConvex);
+    return new TestConfectImpl<typeof confectSchema>(tableNames, testConvex);
   });

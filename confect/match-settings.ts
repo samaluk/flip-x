@@ -1,6 +1,7 @@
 import type { SessionId } from "convex-helpers/server/sessions";
 import * as Effect from "effect/Effect";
 
+import matchesTable from "./_generated/tables/matches";
 import type { Doc, Id } from "../convex/_generated/dataModel";
 import type { MutationCtx } from "../convex/_generated/server";
 import {
@@ -77,7 +78,7 @@ export function updateMatchSettingsForSession(
     const reader = yield* DatabaseReaderService;
     const writer = yield* DatabaseWriterService;
 
-    const rawMatch = yield* reader.table("matches").get(args.matchId);
+    const rawMatch = yield* reader.table(matchesTable).get(args.matchId);
     const match = yield* requireSetupMatchForSettings(rawMatch, args.matchId);
     const authorizedMatch = yield* requireHostAtExpectedVersion(
       reader,
@@ -97,7 +98,7 @@ export function updateMatchSettingsForSession(
       return yield* snapshotForMatchSession(ctx, args.matchId, sessionId);
     }
 
-    yield* writer.table("matches").patch(args.matchId, {
+    yield* writer.table(matchesTable).patch(args.matchId, {
       targetScore: nextSettings.targetScore,
       maxNumberCardValue: nextSettings.maxNumberCardValue,
       version: authorizedMatch.version + 1,
