@@ -1,7 +1,7 @@
 [tools]
 hk = "2.15.0"
 pitchfork = "2.38.0"
-"github:mongodb/kingfisher" = "2.21.0"
+"github:mongodb/kingfisher" = "2.22.0"
 
 [env]
 HK_MISE = "1"
