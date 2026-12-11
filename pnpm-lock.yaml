@@ -220,8 +220,8 @@ importers:
         specifier: 0.4.3
         version: 0.4.3(@standard-schema/spec@1.1.0)(convex@1.51.2(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3)
       '@posthog/convex':
-        specifier: 2.4.1
-        version: 2.4.1(@opentelemetry/api@1.9.1)(convex@1.51.2(react@19.3.1))
+        specifier: 3.0.0
+        version: 3.0.0(@opentelemetry/api@1.9.1)(convex@1.51.2(react@19.3.1))
       '@posthog/next':
         specifier: 1.1.1
         version: 1.1.1(@opentelemetry/api@1.9.1)(@types/react@19.3.3)(next@16.5.0(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2300,8 +2300,8 @@ packages:
   '@posthog/browser-common@0.16.0':
     resolution: {integrity: sha512-sfZ6VspVI4no0OXWOkuuz1nPHCkmCag3r/CgmVnsaVrQQ9i9PLsRAd9XDoCerXPBSBcfFfWUeU9n2spJ0vIOVA==}
 
-  '@posthog/convex@2.4.1':
-    resolution: {integrity: sha512-IxwfxS/1qumqtbwXvOKT6Ntq7L0GKWm/y/805qPcOC+hrszEBbqaMJVQXWyVgQ5hD1YLrRplBT/oHcE1gWQoNw==}
+  '@posthog/convex@3.0.0':
+    resolution: {integrity: sha512-zDGKTVwCY0+800owlGFY355gi1hMvRMtMbpa+MTLA3V8ze5XXVQeVRyhC+VsYPK2V0p+Hc3KGKznOqGkLx4ppA==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
       convex: ^1.39.0
@@ -4860,18 +4860,6 @@ packages:
       react:
         optional: true
 
-  posthog-node@5.68.2:
-    resolution: {integrity: sha512-i8vfineDlIc0BQaN/G0m5zgAcP88ECwYS43QsEShZGWGYvYrfddAUnFwiljfyySPUK+RrKJWFJUJGHeYkThZoQ==}
-    engines: {node: ^20.20.0 || >=22.22.0}
-    peerDependencies:
-      '@opentelemetry/api': ^1.2.0
-      rxjs: ^7.0.0
-    peerDependenciesMeta:
-      '@opentelemetry/api':
-        optional: true
-      rxjs:
-        optional: true
-
   posthog-node@6.8.3:
     resolution: {integrity: sha512-NHhnafjyapCxoisHXtMxOxEPZLpR1yg0u/9gGxYLycpOTWvKv5N6lnudnBlc9qlVQAYQptgiiAqcyUcu6vQRog==}
     engines: {node: '>=22.22.0'}
@@ -6985,13 +6973,14 @@ snapshots:
     transitivePeerDependencies:
       - preact-render-to-string
 
-  '@posthog/convex@2.4.1(@opentelemetry/api@1.9.1)(convex@1.51.2(react@19.3.1))':
+  '@posthog/convex@3.0.0(@opentelemetry/api@1.9.1)(convex@1.51.2(react@19.3.1))':
     dependencies:
-      '@posthog/core': 1.71.4
+      '@posthog/core': 1.72.0
       convex: 1.51.2(react@19.3.1)
-      posthog-node: 5.68.2(@opentelemetry/api@1.9.1)
+      posthog-node: 6.8.3(@opentelemetry/api@1.9.1)
     transitivePeerDependencies:
       - '@opentelemetry/api'
+      - '@react-email/render'
       - rxjs
 
   '@posthog/core@1.71.4':
@@ -9406,12 +9395,6 @@ snapshots:
       react: 19.3.1
     transitivePeerDependencies:
       - preact-render-to-string
-
-  posthog-node@5.68.2(@opentelemetry/api@1.9.1):
-    dependencies:
-      '@posthog/core': 1.71.4
-    optionalDependencies:
-      '@opentelemetry/api': 1.9.1
 
   posthog-node@6.8.3(@opentelemetry/api@1.9.1):
     dependencies:
