@@ -1,6 +1,8 @@
 import type { SessionId } from "convex-helpers/server/sessions";
 import * as Effect from "effect/Effect";
 
+import matchesTable from "./_generated/tables/matches";
+import playersTable from "./_generated/tables/players";
 import type { Doc, Id } from "../convex/_generated/dataModel";
 import type { MutationCtx } from "../convex/_generated/server";
 import {
@@ -76,7 +78,7 @@ function takenColorIdsExcludingViewer(
 
 function assertMatchJoinable(reader: DatabaseReader, matchId: Id<"matches">) {
   return Effect.gen(function* () {
-    const match = yield* reader.table("matches").get(matchId);
+    const match = yield* reader.table(matchesTable).get(matchId);
     if (!match || match.status === "completed") {
       return yield* matchNotFound({ matchId: String(matchId) });
     }
@@ -148,7 +150,7 @@ function joinReturningPlayerSnapshot(
     }
 
     yield* writer
-      .table("players")
+      .table(playersTable)
       .patch(existingViewerPlayerId, { displayName: playerName, colorId: playerColorId });
 
     return yield* snapshotForMatchSession(ctx, matchId, sessionId);
@@ -173,7 +175,7 @@ function joinNewPlayerSnapshot(
 
     const nextSeat =
       players.length === 0 ? 0 : Math.max(...players.map((player) => player.seatIndex)) + 1;
-    const playerId = yield* writer.table("players").insert({
+    const playerId = yield* writer.table(playersTable).insert({
       matchId,
       displayName: playerName,
       colorId: playerColorId,
@@ -220,7 +222,7 @@ export function createMatchForSession(
 
     const timestamp = Date.now();
     const lobbyCode = yield* generateUniqueLobbyCode((code) => readMatchByLobbyCode(reader, code));
-    const matchId = yield* writer.table("matches").insert({
+    const matchId = yield* writer.table(matchesTable).insert({
       status: "setup",
       lobbyCode,
       targetScore: DEFAULT_GAME_SETTINGS.targetScore,
@@ -232,7 +234,7 @@ export function createMatchForSession(
       updatedAt: timestamp,
     });
 
-    const hostPlayerId = yield* writer.table("players").insert({
+    const hostPlayerId = yield* writer.table(playersTable).insert({
       matchId,
       displayName: hostName,
       colorId: hostColorId,
@@ -242,7 +244,7 @@ export function createMatchForSession(
     });
 
     yield* setPlayerSessionWithServices(reader, writer, sessionId, hostPlayerId);
-    yield* writer.table("matches").patch(matchId, { hostPlayerId });
+    yield* writer.table(matchesTable).patch(matchId, { hostPlayerId });
 
     yield* captureAnalyticsEvents([
       buildMatchCreatedAnalyticsEvent({

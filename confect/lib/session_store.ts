@@ -3,12 +3,13 @@ import { getOneFrom } from "convex-helpers/server/relationships";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
+import playerSessionsTable from "../_generated/tables/playerSessions";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Ctx, DatabaseReader, DatabaseWriter } from "./types";
 
 function getPlayerSessionBySessionId(reader: DatabaseReader, sessionId: SessionId) {
   return reader
-    .table("playerSessions")
+    .table(playerSessionsTable)
     .index("by_session_id", (query) => query.eq("sessionId", sessionId))
     .first()
     .pipe(Effect.map(Option.getOrNull));
@@ -50,10 +51,10 @@ export function setPlayerSessionWithServices(
     const existing = yield* getPlayerSessionBySessionId(reader, sessionId);
 
     if (existing) {
-      yield* writer.table("playerSessions").patch(existing._id, { playerId });
+      yield* writer.table(playerSessionsTable).patch(existing._id, { playerId });
       return;
     }
 
-    yield* writer.table("playerSessions").insert({ sessionId, playerId });
+    yield* writer.table(playerSessionsTable).insert({ sessionId, playerId });
   });
 }

@@ -1,28 +1,35 @@
-import { GroupSpec, Spec } from "@confect/core";
-import admin from "../admin.spec";
-import matches from "../matches.spec";
-import migrations from "../migrations.spec";
-import presence from "../presence.spec";
-import rounds from "../rounds.spec";
-import settings from "../settings.spec";
-import turns from "../turns.spec";
+import { GroupSpec as GroupSpec_, Spec } from "@confect/core";
+import adminSpec from "../admin.spec";
+import matchesSpec from "../matches.spec";
+import migrationsSpec from "../migrations.spec";
+import presenceSpec from "../presence.spec";
+import roundsSpec from "../rounds.spec";
+import settingsSpec from "../settings.spec";
+import turnsSpec from "../turns.spec";
 
+/**
+ * Function contract for the application, assembled from its group specs. Use it
+ * to inspect the complete function tree without loading handler implementations
+ * or evaluating the functions' schema factories.
+ *
+ * @category models
+ */
 const spec: Spec.Spec<{
-  readonly admin: GroupSpec.NamedAt<typeof admin, "admin">;
-  readonly matches: GroupSpec.NamedAt<typeof matches, "matches">;
-  readonly migrations: GroupSpec.NamedAt<typeof migrations, "migrations">;
-  readonly presence: GroupSpec.NamedAt<typeof presence, "presence">;
-  readonly rounds: GroupSpec.NamedAt<typeof rounds, "rounds">;
-  readonly settings: GroupSpec.NamedAt<typeof settings, "settings">;
-  readonly turns: GroupSpec.NamedAt<typeof turns, "turns">;
+  readonly admin: GroupSpec_.NamedAt<typeof adminSpec, "admin">;
+  readonly matches: GroupSpec_.NamedAt<typeof matchesSpec, "matches">;
+  readonly migrations: GroupSpec_.NamedAt<typeof migrationsSpec, "migrations">;
+  readonly presence: GroupSpec_.NamedAt<typeof presenceSpec, "presence">;
+  readonly rounds: GroupSpec_.NamedAt<typeof roundsSpec, "rounds">;
+  readonly settings: GroupSpec_.NamedAt<typeof settingsSpec, "settings">;
+  readonly turns: GroupSpec_.NamedAt<typeof turnsSpec, "turns">;
 }> = Spec.fromGroups({
-  ["admin"]: admin,
-  ["matches"]: matches,
-  ["migrations"]: migrations,
-  ["presence"]: presence,
-  ["rounds"]: rounds,
-  ["settings"]: settings,
-  ["turns"]: turns,
+  ["admin"]: adminSpec,
+  ["matches"]: matchesSpec,
+  ["migrations"]: migrationsSpec,
+  ["presence"]: presenceSpec,
+  ["rounds"]: roundsSpec,
+  ["settings"]: settingsSpec,
+  ["turns"]: turnsSpec,
 }) as typeof spec;
 
 export default spec;
