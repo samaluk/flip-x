@@ -308,8 +308,8 @@ importers:
         specifier: 1.66.0
         version: 1.66.0
       '@posthog/nextjs-config':
-        specifier: 1.14.0
-        version: 1.14.0(next@16.5.1(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(posthog-js@1.458.0(@types/react@19.3.3)(react@19.3.1))(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))
+        specifier: 1.14.2
+        version: 1.14.2(next@16.5.1(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(posthog-js@1.458.0(@types/react@19.3.3)(react@19.3.1))(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34))
       '@shadcn/lint':
         specifier: 0.2.5
         version: 0.2.5(eslint@10.4.1(jiti@2.7.0)(supports-color@8.1.1))
@@ -2306,11 +2306,11 @@ packages:
     peerDependencies:
       convex: ^1.39.0
 
-  '@posthog/core@1.71.4':
-    resolution: {integrity: sha512-3Ix8zoP8aaK3w/ITAc0M2zZiFNXVtQusHy94BRhM/JPR3odV1UORy011vNNASBjvMiX+HJbI7UGIsm2VFRlFtw==}
-
   '@posthog/core@1.72.0':
     resolution: {integrity: sha512-bE2UohLar84aP2WnGyTAJi3+BWD1SAHF1VICKr9dsWB8L2JHyO2YJK8uG3WMVcGLi6Sr6fO/+XScagpCxSulrg==}
+
+  '@posthog/core@1.73.0':
+    resolution: {integrity: sha512-6yTdmJndp9E5xWzjOeuLErAFlxvEdQQGwgnmXcZKx/lAwrULKVYNLYGmVtYU1oaCQystfnP92lUdxHDANlQc0A==}
 
   '@posthog/hog-darwin-arm64@1.0.1':
     resolution: {integrity: sha512-HUPIYXZB4+3eSJtpqEhxX53y7+NH6IhW/UQ6lLDgy/GzPXDxav1kU0i8oPbslDPQgEWYN9WZVTxYLp61X/CLag==}
@@ -2371,15 +2371,15 @@ packages:
       '@vercel/functions':
         optional: true
 
-  '@posthog/nextjs-config@1.14.0':
-    resolution: {integrity: sha512-HtE1zp1irKrS5HKJD5wFG4+hABwwt3trDNqlJ1w6E63QLP+kCVXq9AGbhaLGxVHs5MhtrHH5W+f/0NzFOXEZ0Q==}
+  '@posthog/nextjs-config@1.14.2':
+    resolution: {integrity: sha512-RxVotijsVs4pmTilA6wDKIoyLFUtLMUyKu58cr1jr5DnWqPte9EsoZreSSRuOEgV4BXCe0S5kSrIO/s2dvLeLA==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
       next: '>12.1.0'
       posthog-js: '>=1.438.5'
 
-  '@posthog/plugin-utils@2.2.0':
-    resolution: {integrity: sha512-0SlZrhcfOBrP7RuRRiV8tykpAALv+7sBIYm92kke/oVxPj2cZMYntNTQ5BsLcsm8xL5kd8XxrtflbJ7h/ev85A==}
+  '@posthog/plugin-utils@2.2.1':
+    resolution: {integrity: sha512-bWLDfZr+epfl9xYOmYehCqP+r7enD/IcMmL2vpnGRfpX3Q9mBi9Zsp9SzTrhRAKWOHHV6gh3CfrtCvTMQOV7jA==}
     engines: {node: '>=22.22.0'}
 
   '@posthog/react@1.11.3':
@@ -2395,8 +2395,8 @@ packages:
   '@posthog/types@1.428.1':
     resolution: {integrity: sha512-Aq35UVDX/fUIlsfIYtau18Rn10ZCcNy9fEwkED6GfsvCjYn+VGE1EtXj/qZN+3RmBkltBxRAzNw2XTXgxuXD7Q==}
 
-  '@posthog/webpack-plugin@1.10.0':
-    resolution: {integrity: sha512-1WlrCYKvuNYP1C3RWP23jEYOWWAn9w5L0WQL/zCt/ZJ5bSeCtt/27hqe+EHJxwYehW0YFVvAX25yToSMHfUq2Q==}
+  '@posthog/webpack-plugin@1.10.2':
+    resolution: {integrity: sha512-8SZwSzDtxpNQrPgcPyKvGtNJNRBQeDcx187EeeD7aKI8SVSMeP2efPoxtAvLXE0Ipb+IVZ06Dq1UHtKDsQwtpA==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
       webpack: ^5
@@ -6979,11 +6979,11 @@ snapshots:
       - '@react-email/render'
       - rxjs
 
-  '@posthog/core@1.71.4':
+  '@posthog/core@1.72.0':
     dependencies:
       '@posthog/types': 1.428.1
 
-  '@posthog/core@1.72.0':
+  '@posthog/core@1.73.0':
     dependencies:
       '@posthog/types': 1.428.1
 
@@ -7030,10 +7030,10 @@ snapshots:
       - preact-render-to-string
       - rxjs
 
-  '@posthog/nextjs-config@1.14.0(next@16.5.1(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(posthog-js@1.458.0(@types/react@19.3.3)(react@19.3.1))(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))':
+  '@posthog/nextjs-config@1.14.2(next@16.5.1(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(posthog-js@1.458.0(@types/react@19.3.3)(react@19.3.1))(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34))':
     dependencies:
-      '@posthog/plugin-utils': 2.2.0
-      '@posthog/webpack-plugin': 1.10.0(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))
+      '@posthog/plugin-utils': 2.2.1
+      '@posthog/webpack-plugin': 1.10.2(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34))
       hog: 1.0.1
       next: 16.5.1(@babel/core@7.29.0(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       posthog-js: 1.458.0(@types/react@19.3.3)(react@19.3.1)
@@ -7041,7 +7041,7 @@ snapshots:
     transitivePeerDependencies:
       - webpack
 
-  '@posthog/plugin-utils@2.2.0':
+  '@posthog/plugin-utils@2.2.1':
     dependencies:
       cross-spawn: 7.0.6
       hog: 1.0.1
@@ -7055,12 +7055,12 @@ snapshots:
 
   '@posthog/types@1.428.1': {}
 
-  '@posthog/webpack-plugin@1.10.0(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))':
+  '@posthog/webpack-plugin@1.10.2(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34))':
     dependencies:
-      '@posthog/core': 1.71.4
-      '@posthog/plugin-utils': 2.2.0
+      '@posthog/core': 1.73.0
+      '@posthog/plugin-utils': 2.2.1
       hog: 1.0.1
-      webpack: 5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32)
+      webpack: 5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34)
 
   '@redis/bloom@6.3.0(@redis/client@6.3.0(@opentelemetry/api@1.9.1))':
     dependencies:
@@ -9735,18 +9735,18 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  terser-webpack-plugin@5.6.0(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32)(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32)):
+  terser-webpack-plugin@5.6.0(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34)(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34)):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.3.3
       terser: 5.48.0
-      webpack: 5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32)
+      webpack: 5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34)
     optionalDependencies:
       '@swc/core': 1.16.1(@swc/helpers@0.5.24)
       esbuild: 0.27.7
       lightningcss: 1.33.0
-      postcss: 8.5.32
+      postcss: 8.5.34
 
   terser@5.48.0:
     dependencies:
@@ -10043,7 +10043,7 @@ snapshots:
 
   webpack-sources@3.4.1: {}
 
-  webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32):
+  webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34):
     dependencies:
       '@types/estree': 1.0.8
       '@types/json-schema': 7.0.15
@@ -10065,7 +10065,7 @@ snapshots:
       neo-async: 2.6.2
       schema-utils: 4.3.3
       tapable: 2.3.3
-      terser-webpack-plugin: 5.6.0(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32)(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.32))
+      terser-webpack-plugin: 5.6.0(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34)(webpack@5.107.1(@swc/core@1.16.1(@swc/helpers@0.5.24))(esbuild@0.27.7)(lightningcss@1.33.0)(postcss@8.5.34))
       watchpack: 2.5.1
       webpack-sources: 3.4.1
     transitivePeerDependencies:
