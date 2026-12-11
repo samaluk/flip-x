@@ -6,8 +6,8 @@ import { retainAppErrors } from "../shared/lib/errors/domain";
 import { FunctionImpl, GroupImpl } from "./_generated/server";
 import groupSpec from "./matches.spec";
 import { MutationCtx, QueryCtx } from "./_generated/services";
-import { matchIdFromConfectWire } from "./lib/convex-id-bridge";
 import { cloneDeterministicStart } from "./lib/deterministic_start";
+import { runMatchMutation } from "./lib/match-mutation";
 import { getMatchByCode, joinByCodeForSession } from "./match-lobby";
 import { createMatchForSession, joinMatchForSession } from "./match-setup-players";
 import { updateMatchSettingsForSession } from "./match-settings";
@@ -35,32 +35,20 @@ const joinByCode = FunctionImpl.make(groupSpec, "joinByCode", (args) =>
   }).pipe(retainAppErrors),
 );
 const joinMatch = FunctionImpl.make(groupSpec, "joinMatch", (args) =>
-  Effect.gen(function* () {
-    const ctx = yield* MutationCtx;
-    return yield* joinMatchForSession(ctx, {
-      ...args,
-      matchId: matchIdFromConfectWire(args.matchId),
-    }).pipe(Effect.provide(makePostHogConvexAnalyticsLayer(ctx)));
-  }).pipe(retainAppErrors),
+  runMatchMutation(args, (ctx, input) =>
+    joinMatchForSession(ctx, input).pipe(Effect.provide(makePostHogConvexAnalyticsLayer(ctx))),
+  ),
 );
 const startMatch = FunctionImpl.make(groupSpec, "startMatch", (args) =>
-  Effect.gen(function* () {
-    const ctx = yield* MutationCtx;
-    return yield* startMatchForSession(ctx, {
-      ...args,
-      matchId: matchIdFromConfectWire(args.matchId),
-      deterministicStart: cloneDeterministicStart(args.deterministicStart),
-    });
-  }).pipe(retainAppErrors),
+  runMatchMutation(args, (ctx, input) =>
+    startMatchForSession(ctx, {
+      ...input,
+      deterministicStart: cloneDeterministicStart(input.deterministicStart),
+    }),
+  ),
 );
 const updateMatchSettings = FunctionImpl.make(groupSpec, "updateMatchSettings", (args) =>
-  Effect.gen(function* () {
-    const ctx = yield* MutationCtx;
-    return yield* updateMatchSettingsForSession(ctx, {
-      ...args,
-      matchId: matchIdFromConfectWire(args.matchId),
-    });
-  }).pipe(retainAppErrors),
+  runMatchMutation(args, updateMatchSettingsForSession),
 );
 
 export default GroupImpl.make(groupSpec).pipe(

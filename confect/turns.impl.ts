@@ -1,31 +1,21 @@
-import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { retainAppErrors } from "../shared/lib/errors/domain";
 import { FunctionImpl, GroupImpl } from "./_generated/server";
 import groupSpec from "./turns.spec";
-import { MutationCtx } from "./_generated/services";
-import { matchIdFromConfectWire, playerIdFromConfectWire } from "./lib/convex-id-bridge";
+import { playerIdFromConfectWire } from "./lib/convex-id-bridge";
+import { runMatchMutation } from "./lib/match-mutation";
 import * as turnFns from "./turns";
 
 const takeTurn = FunctionImpl.make(groupSpec, "takeTurn", (args) =>
-  Effect.gen(function* () {
-    const ctx = yield* MutationCtx;
-    return yield* turnFns.takeTurnForSession(ctx, {
-      ...args,
-      matchId: matchIdFromConfectWire(args.matchId),
-    });
-  }).pipe(retainAppErrors),
+  runMatchMutation(args, turnFns.takeTurnForSession),
 );
 const resolveAction = FunctionImpl.make(groupSpec, "resolveAction", (args) =>
-  Effect.gen(function* () {
-    const ctx = yield* MutationCtx;
-    return yield* turnFns.resolveActionForSession(ctx, {
-      ...args,
-      matchId: matchIdFromConfectWire(args.matchId),
-      targetPlayerId: playerIdFromConfectWire(args.targetPlayerId),
-    });
-  }).pipe(retainAppErrors),
+  runMatchMutation(args, (ctx, input) =>
+    turnFns.resolveActionForSession(ctx, {
+      ...input,
+      targetPlayerId: playerIdFromConfectWire(input.targetPlayerId),
+    }),
+  ),
 );
 
 export default GroupImpl.make(groupSpec).pipe(

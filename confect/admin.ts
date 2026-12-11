@@ -92,7 +92,9 @@ export function resolveDependents(
   },
 ): Effect.Effect<readonly string[], unknown> {
   const resolver = dependentResolvers[`${args.sourceTable}:${args.parentTable}`];
-  return resolver ? resolver(reader, args.parentId) : unsupportedRelationship();
+  return resolver
+    ? documentIds(resolver(reader, args.parentId).collect())
+    : unsupportedRelationship();
 }
 
 function deleteAllFromTable(reader: DatabaseReader, db: MutationCtx["db"], table: AppTableName) {
@@ -248,48 +250,35 @@ const decodeRoundId = Schema.decodeUnknownSync(Id("rounds"));
 
 const dependentResolvers: Record<
   string,
-  (reader: DatabaseReader, parentId: string) => Effect.Effect<readonly string[], unknown>
+  (
+    reader: DatabaseReader,
+    parentId: string,
+  ) => {
+    collect: () => Effect.Effect<readonly { _id: string }[], unknown>;
+  }
 > = {
   "players:matches": (reader, parentId) =>
-    documentIds(
-      reader
-        .table(playersTable)
-        .index("by_match", (query) => query.eq("matchId", decodeMatchId(parentId)))
-        .collect(),
-    ),
+    reader
+      .table(playersTable)
+      .index("by_match", (query) => query.eq("matchId", decodeMatchId(parentId))),
   "rounds:matches": (reader, parentId) =>
-    documentIds(
-      reader
-        .table(roundsTable)
-        .index("by_match", (query) => query.eq("matchId", decodeMatchId(parentId)))
-        .collect(),
-    ),
+    reader
+      .table(roundsTable)
+      .index("by_match", (query) => query.eq("matchId", decodeMatchId(parentId))),
   "playerSessions:players": (reader, parentId) =>
-    documentIds(
-      reader
-        .table(playerSessionsTable)
-        .index("by_player_id", (query) => query.eq("playerId", decodePlayerId(parentId)))
-        .collect(),
-    ),
+    reader
+      .table(playerSessionsTable)
+      .index("by_player_id", (query) => query.eq("playerId", decodePlayerId(parentId))),
   "roundPlayerStates:rounds": (reader, parentId) =>
-    documentIds(
-      reader
-        .table(roundPlayerStatesTable)
-        .index("by_round", (query) => query.eq("roundId", decodeRoundId(parentId)))
-        .collect(),
-    ),
+    reader
+      .table(roundPlayerStatesTable)
+      .index("by_round", (query) => query.eq("roundId", decodeRoundId(parentId))),
   "roundEvents:rounds": (reader, parentId) =>
-    documentIds(
-      reader
-        .table(roundEventsTable)
-        .index("by_round", (query) => query.eq("roundId", decodeRoundId(parentId)))
-        .collect(),
-    ),
+    reader
+      .table(roundEventsTable)
+      .index("by_round", (query) => query.eq("roundId", decodeRoundId(parentId))),
   "scoreBreakdowns:rounds": (reader, parentId) =>
-    documentIds(
-      reader
-        .table(scoreBreakdownsTable)
-        .index("by_round", (query) => query.eq("roundId", decodeRoundId(parentId)))
-        .collect(),
-    ),
+    reader
+      .table(scoreBreakdownsTable)
+      .index("by_round", (query) => query.eq("roundId", decodeRoundId(parentId))),
 };
