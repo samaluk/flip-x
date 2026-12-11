@@ -296,8 +296,8 @@ importers:
         specifier: 0.9.1
         version: 0.9.1(@swc/helpers@0.5.24)
       '@google/design.md':
-        specifier: 0.4.0
-        version: 0.4.0(supports-color@8.1.1)
+        specifier: 0.5.0
+        version: 0.5.0(supports-color@8.1.1)
       '@interfere/landmines':
         specifier: 0.4.0
         version: 0.4.0(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.27.7)(jiti@2.7.0)(jsdom@31.1.0(@noble/hashes@1.8.0))(playwright@1.66.0)(terser@5.48.0)(typescript@7.0.2)(yaml@2.9.0)))
@@ -1172,8 +1172,8 @@ packages:
   '@formatjs/intl-localematcher@0.8.2':
     resolution: {integrity: sha512-q05KMYGJLyqFNFtIb8NhWLF5X3aK/k0wYt7dnRFuy6aLQL+vUwQ1cg5cO4qawEiINybeCPXAWlprY2mSBjSXAQ==}
 
-  '@google/design.md@0.4.0':
-    resolution: {integrity: sha512-7aNIv6hslxIZ9igXq1abbVu+ue/ft/oFMUrAuhzpVFijGr9v+l0CkkCBQsHozucNiZHIBS43XC6l8gYDZRys9Q==}
+  '@google/design.md@0.5.0':
+    resolution: {integrity: sha512-h3cDO8dwNDVOV77lS9yV2MdQZhih42wR/u6w++ZztVuiSlRpFQUKdwamSbIfT2OldoimO+IyMxVKcDeEba5K0g==}
     engines: {node: '>=18.0.0'}
     hasBin: true
 
@@ -5556,14 +5556,14 @@ packages:
     peerDependencies:
       zod: ^3.25.0 || ^4.0.0
 
-  zod@3.25.76:
-    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
-
   zod@4.4.3:
     resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
 
   zod@4.6.6:
     resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
+
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -6273,7 +6273,7 @@ snapshots:
     dependencies:
       '@formatjs/fast-memoize': 3.1.1
 
-  '@google/design.md@0.4.0(supports-color@8.1.1)':
+  '@google/design.md@0.5.0(supports-color@8.1.1)':
     dependencies:
       citty: 0.1.6
       remark-frontmatter: 5.0.0(supports-color@8.1.1)
@@ -6283,7 +6283,7 @@ snapshots:
       unified: 11.0.5
       unist-util-visit: 5.1.0
       yaml: 2.9.0
-      zod: 3.25.76
+      zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
 
@@ -10146,10 +10146,10 @@ snapshots:
     dependencies:
       zod: 4.4.3
 
-  zod@3.25.76: {}
-
   zod@4.4.3: {}
 
   zod@4.6.6: {}
+
+  zod@4.6.7: {}
 
   zwitch@2.0.4: {}
