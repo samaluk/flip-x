@@ -57,13 +57,13 @@
     "@ui-sdk/react": "0.1.0-beta.24",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-    "convex": "1.51.1",
+    "convex": "1.51.2",
     "convex-helpers": "0.1.139",
     "effect": "4.2.1",
     "lucide-react": "1.89.0",
     "motion": "15.0.2",
     "next": "16.5.0",
-    "next-intl": "4.16.4",
+    "next-intl": "4.17.1",
     "nuqs": "2.10.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -95,8 +95,8 @@
     "@vitest/coverage-v8": "catalog:",
     "convex-test": "0.0.76",
     "eslint-plugin-i18next": "6.1.5",
-    "fallow": "3.54.0",
-    "fallow-type-aware": "3.54.0",
+    "fallow": "3.56.0",
+    "fallow-type-aware": "3.56.0",
     "jsdom": "31.0.1",
     "oxlint-tailwindcss": "1.17.3",
     "portless": "0.19.0",
@@ -115,7 +115,7 @@
   "engines": {
     "node": "26.15.0"
   },
-  "packageManager": "pnpm@12.28.0",
+  "packageManager": "pnpm@12.29.0",
   "portless": {
     "name": "flip-x",
     "script": "dev:app"
