@@ -1,6 +1,7 @@
 ---
 title: 'Fresh anonymous Convex test deployments need a PostHog token'
 severity: 'minor'
+issue: 'samaluk/flip-x#1263'
 ---
 
 ### Expected Behavior
