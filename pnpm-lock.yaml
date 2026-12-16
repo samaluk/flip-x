@@ -302,8 +302,8 @@ importers:
         specifier: 0.4.0
         version: 0.4.0(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.27.7)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.0))(playwright@1.66.0)(terser@5.48.0)(typescript@7.0.2)(yaml@2.9.0)))
       '@next/playwright':
-        specifier: 16.5.1
-        version: 16.5.1(@playwright/test@1.66.0)
+        specifier: 16.5.2
+        version: 16.5.2(@playwright/test@1.66.0)
       '@playwright/test':
         specifier: 1.66.0
         version: 1.66.0
@@ -1410,8 +1410,8 @@ packages:
   '@next/env@16.5.1':
     resolution: {integrity: sha512-D1m3eyvnEKz7i2HtYrcghprEvR5WGLI1AfVaWRmJzdWy2glqibp9r03UGhdqyR5XVKmLVvn7eABIvDDe622CgA==}
 
-  '@next/playwright@16.5.1':
-    resolution: {integrity: sha512-kWAeKdrTYBRuNPKCfSla4zi6yvAg3peZRkmr6r6ehLRkkQndWwpfuk93BoxBSMRCguINNUqB91ipqHfPe3PIsA==}
+  '@next/playwright@16.5.2':
+    resolution: {integrity: sha512-vuvTG6dyc2WOiMErSc7Q+OdNBgc0k16S0a88HytoD+nxF9DNErD+tzfZZQjDU+IWNiw1dFao8CnvFxhxkZ/vsg==}
     peerDependencies:
       '@playwright/test': '>=1.0.0'
     peerDependenciesMeta:
@@ -6468,7 +6468,7 @@ snapshots:
 
   '@next/env@16.5.1': {}
 
-  '@next/playwright@16.5.1(@playwright/test@1.66.0)':
+  '@next/playwright@16.5.2(@playwright/test@1.66.0)':
     optionalDependencies:
       '@playwright/test': 1.66.0
 
