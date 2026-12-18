@@ -15,7 +15,7 @@
     "build": "next build",
     "start": "next start",
     "check": "vp check && vp run lint:tailwind && vp run lint:landmines",
-    "lint:landmines": "vp lint . --no-ignore --config .oxlintrc.landmines.json",
+    "lint:landmines": "vp lint . --no-ignore=cli --config .oxlintrc.landmines.json",
     "lint:tailwind": "vp lint . --config .oxlintrc.tailwind.json",
     "i18n:check": "eloqnt lint",
     "design:lint": "design.md lint DESIGN.md",
