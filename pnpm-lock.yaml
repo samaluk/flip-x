@@ -202,14 +202,14 @@ importers:
   .:
     dependencies:
       '@confect/core':
-        specifier: 11.1.0
-        version: 11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)
+        specifier: 12.0.0
+        version: 12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)
       '@confect/react':
-        specifier: 11.1.0
-        version: 11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(convex@1.52.0(react@19.3.1))(effect@4.2.1)(react@19.3.1)
+        specifier: 12.0.0
+        version: 12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(convex@1.52.0(react@19.3.1))(effect@4.2.1)(react@19.3.1)
       '@confect/server':
-        specifier: 11.1.0
-        version: 11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)
+        specifier: 12.0.0
+        version: 12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)
       '@convex-dev/migrations':
         specifier: 0.3.9
         version: 0.3.9(convex-helpers@0.1.140(@standard-schema/spec@1.1.0)(convex@1.52.0(react@19.3.1))(prettier@3.8.2)(react@19.3.1)(typescript@7.0.2)(zod@4.4.3))(convex@1.52.0(react@19.3.1))
@@ -284,11 +284,11 @@ importers:
         version: 3.1.1(react@19.3.1)
     devDependencies:
       '@confect/cli':
-        specifier: 11.1.0
-        version: 11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@confect/server@11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1))(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))
+        specifier: 12.0.0
+        version: 12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@confect/server@12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1))(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))
       '@confect/test':
-        specifier: 11.1.0
-        version: 11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@confect/server@11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1))(convex-test@0.0.76(convex@1.52.0(react@19.3.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)
+        specifier: 12.0.0
+        version: 12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@confect/server@12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1))(convex-test@0.0.76(convex@1.52.0(react@19.3.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)
       '@effect/vitest':
         specifier: 4.2.1
         version: 4.2.1(effect@4.2.1)(vitest@5.1.2)
@@ -561,36 +561,36 @@ packages:
     resolution: {integrity: sha512-y7/yvZ2TPAnR9+jnc00klvNNLkJiXFFrQA/hlLCcxA9a2A4zQIOimyFQ9XfwYKiGD1fb5GY8vbKIIgO8d5Tb2A==}
     engines: {node: '>= 20.12.0'}
 
-  '@confect/cli@11.1.0':
-    resolution: {integrity: sha512-xxc2+0upy7wIYuWi1c/uif5vgUHBMFuNzTOVeB7J3sKVOYuXSTXhqbiKRouC85JXirWq2sxlpwlu6KmklGtMVQ==}
+  '@confect/cli@12.0.0':
+    resolution: {integrity: sha512-olYcXn4qi3PZDRWisxCRGz3OxgGsXqqhM4QQhh5o7En9h7tdNZr13vxASZzhooTJYx6W+I4WwkWH4a36+OM4PA==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
-      '@confect/core': ^11.1.0
-      '@confect/server': ^11.1.0
+      '@confect/core': ^12.0.0
+      '@confect/server': ^12.0.0
       effect: ~4.2.0
 
-  '@confect/core@11.1.0':
-    resolution: {integrity: sha512-NSNovHW5Sp0bmfBmpt/cadudC43vMlgDLr2nsWvwYrOsM88I8eyfwXhpYHFkfB+xdbP+cOzhk+Q+0UtgjUMFhg==}
+  '@confect/core@12.0.0':
+    resolution: {integrity: sha512-V/+CaLBKyI1Wbg0frU85lAnl37FdsK7E6eyG9sjLpHIrDCe2sMWRfrB1bcA/XDmQMDdCTLsCrpC3WM6e95F9LQ==}
     engines: {node: '>=24'}
     peerDependencies:
-      convex: ^1.32.0
+      convex: ^1.48.0
       effect: ~4.2.0
 
-  '@confect/react@11.1.0':
-    resolution: {integrity: sha512-IpBsYAcTwZO9krbG8auTe6KdWMuvK9yDNHqraFIJ3EOQdDo51yZKZf4hn7EUQwmTIGl2CJf+Dzvq/g3mfKgrug==}
+  '@confect/react@12.0.0':
+    resolution: {integrity: sha512-iIvf4ZALRZo8S3t+fg8kWGmYoOZta+sA0eCSCnuSjbu6q/XmGmWfKFyw8gBgSU22Zj3gEzXfOkrrOFf476G0NQ==}
     engines: {node: '>=24'}
     peerDependencies:
-      '@confect/core': ^11.1.0
-      convex: ^1.36.0
+      '@confect/core': ^12.0.0
+      convex: ^1.48.0
       effect: ~4.2.0
       react: ^18.0.0 || ^19.0.0
 
-  '@confect/server@11.1.0':
-    resolution: {integrity: sha512-n2hi9fn1C/FJhERu4iROTh2cUNXynUytR7SRoAb9Is1B5DEcH3KQ5gaKex3miejNmTAGmovRIJUFd268xYcY2A==}
+  '@confect/server@12.0.0':
+    resolution: {integrity: sha512-U7fa41J3fGbN9qNGsZWNfwTjrQI304EWKxrCTje3L6tNWEG4+2L/antB7BbSqLk0xc4R/NhiyhSPBnXLGshcZw==}
     engines: {node: '>=24'}
     peerDependencies:
-      '@confect/core': ^11.1.0
+      '@confect/core': ^12.0.0
       '@effect/platform-node': ~4.2.0
       convex: ^1.48.0
       effect: ~4.2.0
@@ -598,13 +598,13 @@ packages:
       '@effect/platform-node':
         optional: true
 
-  '@confect/test@11.1.0':
-    resolution: {integrity: sha512-zu+XPO12NFFjlV16vhX0oKBYHGEGqNxDQIep4rZe8aiw83A3MxkoYz/OowN5JkwvANlTuf5kSe5L6PX2AzEQPQ==}
+  '@confect/test@12.0.0':
+    resolution: {integrity: sha512-vwm8ftDoysnq482d3vD5RH49oGP/I3bW5dRCgwT6hPW5bsIZEoLw4mWC0zWlD9J6yEHLQy0r4+ob0uLjres6Lw==}
     engines: {node: '>=24'}
     peerDependencies:
-      '@confect/core': ^11.1.0
-      '@confect/server': ^11.1.0
-      convex: ^1.32.0
+      '@confect/core': ^12.0.0
+      '@confect/server': ^12.0.0
+      convex: ^1.48.0
       convex-test: '>=0.0.67 <0.1.0'
       effect: ~4.2.0
 
@@ -5795,10 +5795,10 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
-  '@confect/cli@11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@confect/server@11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1))(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))':
+  '@confect/cli@12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@confect/server@12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1))(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))':
     dependencies:
-      '@confect/core': 11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)
-      '@confect/server': 11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)
+      '@confect/core': 12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)
+      '@confect/server': 12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)
       '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))
       code-block-writer: 13.0.3
       effect: 4.2.1
@@ -5810,21 +5810,21 @@ snapshots:
       - redis
       - utf-8-validate
 
-  '@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)':
+  '@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)':
     dependencies:
       convex: 1.52.0(react@19.3.1)
       effect: 4.2.1
 
-  '@confect/react@11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(convex@1.52.0(react@19.3.1))(effect@4.2.1)(react@19.3.1)':
+  '@confect/react@12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(convex@1.52.0(react@19.3.1))(effect@4.2.1)(react@19.3.1)':
     dependencies:
-      '@confect/core': 11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)
+      '@confect/core': 12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)
       convex: 1.52.0(react@19.3.1)
       effect: 4.2.1
       react: 19.3.1
 
-  '@confect/server@11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)':
+  '@confect/server@12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)':
     dependencies:
-      '@confect/core': 11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)
+      '@confect/core': 12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)
       '@effect/ai-openai-compat': 4.2.0(effect@4.2.1)
       '@effect/ai-openrouter': 4.2.0(effect@4.2.1)
       convex: 1.52.0(react@19.3.1)
@@ -5832,10 +5832,10 @@ snapshots:
     optionalDependencies:
       '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1))
 
-  '@confect/test@11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@confect/server@11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1))(convex-test@0.0.76(convex@1.52.0(react@19.3.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)':
+  '@confect/test@12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@confect/server@12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1))(convex-test@0.0.76(convex@1.52.0(react@19.3.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)':
     dependencies:
-      '@confect/core': 11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)
-      '@confect/server': 11.1.0(@confect/core@11.1.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)
+      '@confect/core': 12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1)
+      '@confect/server': 12.0.0(@confect/core@12.0.0(convex@1.52.0(react@19.3.1))(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.3.0(@opentelemetry/api@1.9.1)))(convex@1.52.0(react@19.3.1))(effect@4.2.1)
       convex: 1.52.0(react@19.3.1)
       convex-test: 0.0.76(convex@1.52.0(react@19.3.1))
       effect: 4.2.1
