@@ -1,5 +1,5 @@
 /* oxlint-disable landmines/no-test-doubles -- TODO(landmines): replace 2 existing test doubles with real dependencies. */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vite-plus/test";
 
 import { GameErrorContent } from "./game-error-content";
@@ -62,7 +62,7 @@ describe("GameErrorContent", () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it("captures the exception in PostHog when the key is set", async () => {
+  it("captures the exception in PostHog when the key is set", () => {
     const error = new Error("Server render failed");
 
     render(
@@ -71,16 +71,14 @@ describe("GameErrorContent", () => {
       ),
     );
 
-    await waitFor(() => {
-      expect(captureException).toHaveBeenCalledWith(error, {
-        locale: "en",
-        matchId: "match-456",
-        route: "/[locale]/game/[matchId]",
-      });
+    expect(captureException).toHaveBeenCalledWith(error, {
+      locale: "en",
+      matchId: "match-456",
+      route: "/[locale]/game/[matchId]",
     });
   });
 
-  it("does not capture the exception when PostHog is not configured", async () => {
+  it("does not capture the exception when PostHog is not configured", () => {
     process.env.NEXT_PUBLIC_POSTHOG_KEY = "";
     const error = new Error("Server render failed");
 
@@ -90,8 +88,6 @@ describe("GameErrorContent", () => {
       ),
     );
 
-    await waitFor(() => {
-      expect(captureException).not.toHaveBeenCalled();
-    });
+    expect(captureException).not.toHaveBeenCalled();
   });
 });

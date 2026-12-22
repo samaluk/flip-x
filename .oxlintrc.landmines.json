@@ -23,6 +23,7 @@
       "error",
       {
         "allow": {
+          "playwright.config.ts": 1,
           "tests/unit/shared/posthog-source-maps.test.ts": 1,
           "vite.config.ts": 3,
           "vitest.convex.config.ts": 2
