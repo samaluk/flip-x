@@ -299,8 +299,8 @@ importers:
         specifier: 0.5.0
         version: 0.5.0(supports-color@8.1.1)
       '@interfere/landmines':
-        specifier: 0.4.0
-        version: 0.4.0(oxlint@1.98.0(vite-plus@1.11.1(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.27.7)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.0))(playwright@1.66.1)(terser@5.48.0)(typescript@7.1.2)(yaml@2.9.0)))
+        specifier: 0.5.0
+        version: 0.5.0(oxlint@1.98.0(vite-plus@1.11.1(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.27.7)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.0))(playwright@1.66.1)(terser@5.48.0)(typescript@7.1.2)(yaml@2.9.0)))
       '@next/playwright':
         specifier: 16.5.3
         version: 16.5.3(@playwright/test@1.66.1)
@@ -1362,8 +1362,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@interfere/landmines@0.4.0':
-    resolution: {integrity: sha512-/ylJn+5umWpQvnDJYtYQRq4ul1p3LevAf02r74tx0VBYJky61AQvfAjST6HVNXVWrMLg+PIKvg+fm0946GqfHg==}
+  '@interfere/landmines@0.5.0':
+    resolution: {integrity: sha512-amb9y7vgex3YGRqYlVTtaUWFTNf8tc1m9CXwTxvHxhTqNWbT9QDAeMMzZcsNjFOnZYHVjz7hlXhv8cujGd+qlQ==}
     engines: {node: '>=22.18.0'}
     peerDependencies:
       oxlint: '>=1.81.0'
@@ -6564,7 +6564,7 @@ snapshots:
   '@img/sharp-win32-x64@0.35.6':
     optional: true
 
-  '@interfere/landmines@0.4.0(oxlint@1.98.0(vite-plus@1.11.1(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.27.7)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.0))(playwright@1.66.1)(terser@5.48.0)(typescript@7.1.2)(yaml@2.9.0)))':
+  '@interfere/landmines@0.5.0(oxlint@1.98.0(vite-plus@1.11.1(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.27.7)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.0))(playwright@1.66.1)(terser@5.48.0)(typescript@7.1.2)(yaml@2.9.0)))':
     dependencies:
       '@babel/parser': 8.0.4
       '@babel/types': 8.0.4
