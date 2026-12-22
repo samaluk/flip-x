@@ -54,10 +54,9 @@ const webServerEnv = {
 
 export default defineConfig({
   testDir: "./e2e",
-  // E2E instant-navigation tests use the `instant` fixture in `e2e/fixtures.ts`, which
-  // passes this `use.baseURL` into `@next/playwright`'s `instant()` helper.
-  // Helpers can legitimately spend close to 90s waiting for game state changes,
-  // so the overall test budget needs to stay comfortably above that.
+  // The Landmines baseline covers this one suite timeout. The gameplay test
+  // creates and starts a match before its helper can spend up to 90s waiting
+  // for an enabled Hit button as it resolves pending action targets.
   timeout: 180_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
@@ -66,6 +65,7 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
+    // The `instant` fixture in `e2e/fixtures.ts` passes this to `@next/playwright`.
     baseURL: e2eBaseUrl,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
