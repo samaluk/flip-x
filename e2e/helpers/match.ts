@@ -14,9 +14,12 @@ export function matchIdFromGameUrl(url: string): string | null {
   return m?.[1] ?? null;
 }
 
-/** MatchSetup form on home or join-by-code flow (contains the player name field). */
+/**
+ * Accessible MatchSetup form on home or join-by-code flow (contains the player name field).
+ * The role query skips the copy React stages in a hidden node while streaming the page.
+ */
 export function matchSetupForm(page: Page) {
-  return page.locator("main:has(#playerName)");
+  return page.getByRole("main").filter({ has: page.locator("#playerName") });
 }
 
 /** Home-page match setup form once the client session and state are ready. */
