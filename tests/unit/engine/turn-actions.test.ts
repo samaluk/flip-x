@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { applyCardToPlayer } from "@/game/logic/apply-card";
-import { takeTurnAction, resolvePendingAction } from "@/game/logic/command-handler";
-import { InvalidTurn, InvalidAction, InvalidTarget } from "@/shared/lib/errors/domain";
 import { actionCard, numberCard } from "@/tests/builders/cards";
 import { activePlayerHitsDuplicateSeven } from "@/tests/builders/duplicate-seven-hit";
+import { enginePosition, rejectionOf, resolveAction, takeTurn } from "@/tests/builders/engine";
 import {
   createTurnRound,
   createActivePlayerStates,
@@ -15,7 +13,7 @@ describe("turn actions", () => {
   it("busts a player when they hit a duplicate number without Second Chance", () => {
     const { playerStates, round } = activePlayerHitsDuplicateSeven();
 
-    const resolved = takeTurnAction(testPlayers3P, round, playerStates, "p1", "hit");
+    const resolved = takeTurn(testPlayers3P, round, playerStates, "p1", "hit");
 
     expect(resolved.playerStates.p1.status).toBe("busted");
     expect(resolved.playerStates.p1.pointsAtRisk).toBe(0);
@@ -31,7 +29,7 @@ describe("turn actions", () => {
     const round = createTurnRound();
     round.drawPile = [numberCard("dup", 7)];
 
-    const resolved = takeTurnAction(testPlayers3P, round, playerStates, "p1", "hit");
+    const resolved = takeTurn(testPlayers3P, round, playerStates, "p1", "hit");
 
     expect(resolved.playerStates.p1.status).toBe("active");
     expect(resolved.playerStates.p1.bustCard).toBeNull();
@@ -43,23 +41,21 @@ describe("turn actions", () => {
     playerStates.p1.heldActionCards = [actionCard("sc-held", "second_chance")];
     playerStates.p2.heldActionCards = [actionCard("sc-p2", "second_chance")];
     const round = createTurnRound();
-    const events = [];
+    round.drawPile = [actionCard("sc-drawn", "second_chance")];
 
-    applyCardToPlayer(
-      round,
-      testPlayers3P,
-      playerStates,
-      "p1",
+    const resolved = takeTurn(testPlayers3P, round, playerStates, "p1", "hit");
+
+    expect(resolved.playerStates.p1.heldActionCards).toEqual([
+      actionCard("sc-held", "second_chance"),
+    ]);
+    expect(resolved.playerStates.p2.heldActionCards).toEqual([
+      actionCard("sc-p2", "second_chance"),
+    ]);
+    expect(resolved.playerStates.p3.heldActionCards).toEqual([
       actionCard("sc-drawn", "second_chance"),
-      "turns",
-      events,
-    );
-
-    expect(playerStates.p1.heldActionCards).toEqual([actionCard("sc-held", "second_chance")]);
-    expect(playerStates.p2.heldActionCards).toEqual([actionCard("sc-p2", "second_chance")]);
-    expect(playerStates.p3.heldActionCards).toEqual([actionCard("sc-drawn", "second_chance")]);
-    expect(round.discardPile).toEqual([]);
-    expect(events).toContainEqual(
+    ]);
+    expect(resolved.round.discardPile).toEqual([]);
+    expect(resolved.events).toContainEqual(
       expect.objectContaining({
         eventType: "second_chance_passed",
         actorPlayerId: "p1",
@@ -75,21 +71,15 @@ describe("turn actions", () => {
     playerStates.p3.status = "busted";
     const round = createTurnRound();
     const duplicateSecondChance = actionCard("sc-drawn", "second_chance");
-    const events = [];
+    round.drawPile = [duplicateSecondChance];
 
-    applyCardToPlayer(
-      round,
-      testPlayers3P,
-      playerStates,
-      "p1",
-      duplicateSecondChance,
-      "turns",
-      events,
-    );
+    const resolved = takeTurn(testPlayers3P, round, playerStates, "p1", "hit");
 
-    expect(playerStates.p1.heldActionCards).toEqual([actionCard("sc-held", "second_chance")]);
-    expect(round.discardPile).toEqual([duplicateSecondChance]);
-    expect(events).toContainEqual(
+    expect(resolved.playerStates.p1.heldActionCards).toEqual([
+      actionCard("sc-held", "second_chance"),
+    ]);
+    expect(resolved.round.discardPile).toEqual([duplicateSecondChance]);
+    expect(resolved.events).toContainEqual(
       expect.objectContaining({
         eventType: "second_chance_discarded",
         actorPlayerId: "p1",
@@ -108,9 +98,12 @@ describe("turn actions", () => {
       deferredActionCards: [],
     };
 
-    expect(() => takeTurnAction(testPlayers3P, round, playerStates, "p1", "stay")).toThrowError(
-      InvalidTurn,
-    );
+    expect(
+      rejectionOf(enginePosition(testPlayers3P, { round, playerStates }), {
+        type: "TAKE_TURN",
+        action: "stay",
+      }),
+    ).toBe("InvalidTurn");
   });
 
   it("rejects resolving an action when none is pending", () => {
@@ -118,9 +111,12 @@ describe("turn actions", () => {
     const round = createTurnRound();
     round.pendingAction = null;
 
-    expect(() => resolvePendingAction(testPlayers3P, round, playerStates, "p2")).toThrowError(
-      InvalidAction,
-    );
+    expect(
+      rejectionOf(enginePosition(testPlayers3P, { round, playerStates }), {
+        type: "RESOLVE_ACTION",
+        targetPlayerId: "p2",
+      }),
+    ).toBe("InvalidAction");
   });
 
   it("rejects resolving an action with an invalid target", () => {
@@ -133,9 +129,12 @@ describe("turn actions", () => {
       resume: "turns",
     };
 
-    expect(() => resolvePendingAction(testPlayers3P, round, playerStates, "p3")).toThrowError(
-      InvalidTarget,
-    );
+    expect(
+      rejectionOf(enginePosition(testPlayers3P, { round, playerStates }), {
+        type: "RESOLVE_ACTION",
+        targetPlayerId: "p3",
+      }),
+    ).toBe("InvalidTarget");
   });
 
   it("advances only once when the current player freezes themselves", () => {
@@ -150,7 +149,7 @@ describe("turn actions", () => {
       resume: "turns",
     };
 
-    const resolved = resolvePendingAction(testPlayers3P, round, playerStates, "p1");
+    const resolved = resolveAction(testPlayers3P, round, playerStates, "p1");
 
     expect(resolved.playerStates.p1.status).toBe("frozen");
     expect(resolved.round.activePlayerId).toBe("p2");
@@ -169,7 +168,7 @@ describe("turn actions", () => {
       resume: "turns",
     };
 
-    const resolved = resolvePendingAction(testPlayers3P, round, playerStates, "p2");
+    const resolved = resolveAction(testPlayers3P, round, playerStates, "p2");
 
     expect(resolved.playerStates.p2.status).toBe("frozen");
     expect(resolved.round.pendingAction).toBeNull();

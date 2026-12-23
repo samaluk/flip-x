@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ActionCard } from "@/game/logic/card-types";
-import { continueRound, takeTurnAction } from "@/game/logic/command-handler";
-import { resolvePendingAction } from "@/game/logic/command-handler";
 import { actionCard, numberCard } from "@/tests/builders/cards";
+import { dealRound, resolveAction, takeTurn } from "@/tests/builders/engine";
 import {
   createPlayerRoundStates,
   createRoundRuntime,
@@ -22,10 +21,11 @@ function assertThreePlayerOpeningPendingOnFirstCard(
   firstOpeningCard: ActionCard,
   expectedActionKind: ActionCard["actionKind"],
 ) {
-  const playerStates = createPlayerRoundStates();
-  const round = createRoundRuntime();
-  round.drawPile = [firstOpeningCard, numberCard("c2", 2), numberCard("c3", 3)];
-  const resolved = continueRound(testPlayers3P, round, playerStates);
+  const resolved = dealRound(testPlayers3P, [
+    firstOpeningCard,
+    numberCard("c2", 2),
+    numberCard("c3", 3),
+  ]);
   expect(resolved.round.phase).toBe("resolving_action");
   expect(resolved.round.pendingAction).toMatchObject({
     sourcePlayerId: "p1",
@@ -37,12 +37,7 @@ function assertThreePlayerOpeningPendingOnFirstCard(
 
 describe("opening deal", () => {
   it("deals the opening round and advances to player turns", () => {
-    const playerStates = createPlayerRoundStates();
-    const round = createRoundRuntime();
-
-    round.drawPile = THREE_PLAYER_OPENING_DRAW_PILE;
-
-    const resolved = continueRound(testPlayers3P, round, playerStates);
+    const resolved = dealRound(testPlayers3P, THREE_PLAYER_OPENING_DRAW_PILE);
 
     expect(resolved.round.phase).toBe("player_turns");
     expect(resolved.playerStates.p1.numberCards[0]?.numberValue).toBe(1);
@@ -50,13 +45,8 @@ describe("opening deal", () => {
     expect(resolved.playerStates.p3.numberCards[0]?.numberValue).toBe(3);
   });
 
-  it("deals every player when round 2 starts with dealer seat 1 in a three-player game", () => {
-    const playerStates = createPlayerRoundStates();
-    const round = createRoundRuntime(testPlayers3P, 2, 1);
-
-    round.drawPile = THREE_PLAYER_OPENING_DRAW_PILE;
-
-    const resolved = continueRound(testPlayers3P, round, playerStates);
+  it("deals every player when the round starts with dealer seat 1 in a three-player game", () => {
+    const resolved = dealRound(testPlayers3P, THREE_PLAYER_OPENING_DRAW_PILE, 1);
 
     expect(resolved.round.phase).toBe("player_turns");
     expect(resolved.playerStates.p2.numberCards[0]?.numberValue).toBe(1);
@@ -64,13 +54,8 @@ describe("opening deal", () => {
     expect(resolved.playerStates.p1.numberCards[0]?.numberValue).toBe(3);
   });
 
-  it("deals both players when round 2 starts with dealer seat 1 in a two-player game", () => {
-    const playerStates = createPlayerRoundStates(testPlayers2P);
-    const round = createRoundRuntime(testPlayers2P, 2, 1);
-
-    round.drawPile = [numberCard("c1", 4), numberCard("c2", 9)];
-
-    const resolved = continueRound(testPlayers2P, round, playerStates);
+  it("deals both players when the round starts with dealer seat 1 in a two-player game", () => {
+    const resolved = dealRound(testPlayers2P, [numberCard("c1", 4), numberCard("c2", 9)], 1);
 
     expect(resolved.round.phase).toBe("player_turns");
     expect(resolved.playerStates.p2.numberCards[0]?.numberValue).toBe(4);
@@ -78,17 +63,12 @@ describe("opening deal", () => {
   });
 
   it("resumes opening deal from the next undealt seat after a pending action resolves", () => {
-    const playerStates = createPlayerRoundStates(testPlayers4P);
-    const round = createRoundRuntime(testPlayers4P, 1, 0);
-
-    round.drawPile = [
+    const paused = dealRound(testPlayers4P, [
       numberCard("c1", 1),
       numberCard("c2", 2),
       actionCard("freeze-opening", "freeze"),
       numberCard("c4", 4),
-    ];
-
-    const paused = continueRound(testPlayers4P, round, playerStates);
+    ]);
 
     expect(paused.round.phase).toBe("resolving_action");
     expect(paused.round.pendingAction).toMatchObject({
@@ -97,7 +77,7 @@ describe("opening deal", () => {
       resume: "dealing",
     });
 
-    const resumed = resolvePendingAction(testPlayers4P, paused.round, paused.playerStates, "p1");
+    const resumed = resolveAction(testPlayers4P, paused.round, paused.playerStates, "p1");
 
     expect(resumed.round.phase).toBe("player_turns");
     expect(resumed.playerStates.p4.numberCards[0]?.numberValue).toBe(4);
@@ -107,17 +87,12 @@ describe("opening deal", () => {
   });
 
   it("skips a player frozen before their opening card", () => {
-    const playerStates = createPlayerRoundStates(testPlayers3P);
-    const round = createRoundRuntime(testPlayers3P, 1, 0);
-
-    round.drawPile = [
+    const paused = dealRound(testPlayers3P, [
       actionCard("freeze-opening", "freeze"),
       numberCard("p3-opening", 3),
       numberCard("left-in-deck", 9),
-    ];
-
-    const paused = continueRound(testPlayers3P, round, playerStates);
-    const resumed = resolvePendingAction(testPlayers3P, paused.round, paused.playerStates, "p2");
+    ]);
+    const resumed = resolveAction(testPlayers3P, paused.round, paused.playerStates, "p2");
 
     expect(resumed.round.phase).toBe("player_turns");
     expect(resumed.playerStates.p2.status).toBe("frozen");
@@ -137,12 +112,20 @@ describe("opening deal", () => {
 
   it("keeps an auto-targeted Flip Three pending during the opening deal", () => {
     const playerStates = createPlayerRoundStates();
-    playerStates.p2.status = "frozen";
+    playerStates.p1.status = "active";
+    playerStates.p1.heldActionCards = [actionCard("freeze-opening", "freeze")];
     playerStates.p3.status = "frozen";
     const round = createRoundRuntime();
+    round.phase = "resolving_action";
+    round.pendingAction = {
+      sourcePlayerId: "p1",
+      actionKind: "freeze",
+      eligibleTargetIds: ["p1", "p2"],
+      resume: "dealing",
+    };
     round.drawPile = [actionCard("flip3-opening", "flip_three"), numberCard("next", 2)];
 
-    const resolved = continueRound(testPlayers3P, round, playerStates);
+    const resolved = resolveAction(testPlayers3P, round, playerStates, "p2");
 
     expect(resolved.round.phase).toBe("player_turns");
     expect(resolved.round.activePlayerId).toBe("p1");
@@ -153,13 +136,7 @@ describe("opening deal", () => {
     });
     expect(resolved.round.drawPile).toEqual([numberCard("next", 2)]);
 
-    const nextDraw = takeTurnAction(
-      testPlayers3P,
-      resolved.round,
-      resolved.playerStates,
-      "p1",
-      "hit",
-    );
+    const nextDraw = takeTurn(testPlayers3P, resolved.round, resolved.playerStates, "p1", "hit");
     expect(nextDraw.round.pendingFlip3?.cardsRemaining).toBe(2);
     expect(nextDraw.playerStates.p1.numberCards).toEqual([numberCard("next", 2)]);
     expect(nextDraw.round.activePlayerId).toBe("p1");

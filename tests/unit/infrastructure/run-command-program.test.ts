@@ -71,7 +71,6 @@ function makeLayer(overrides: {
           Effect.succeed({
             match: overrides.match ?? null,
             players: [],
-            orderedPlayers: [],
             playerIdMap: new Map(),
             viewerPlayerId: null,
             latestRound: null,
@@ -191,6 +190,7 @@ describe("runGameCommandProgram", () => {
       hostPlayerId: "p1",
       dealerSeat: 0,
       currentRoundNumber: 0,
+      targetScore: 200,
     };
     const players = [
       { _id: "p1", seatIndex: 0, totalScore: 0 },
@@ -203,10 +203,6 @@ describe("runGameCommandProgram", () => {
         Effect.succeed({
           match,
           players,
-          orderedPlayers: [
-            { playerId: "p1", seatIndex: 0 },
-            { playerId: "p2", seatIndex: 1 },
-          ],
           playerIdMap: new Map([
             ["p1", "p1"],
             ["p2", "p2"],
@@ -292,6 +288,7 @@ describe("runGameCommandProgram", () => {
       hostPlayerId: "p1",
       dealerSeat: 0,
       currentRoundNumber: 0,
+      targetScore: 200,
     };
     const players = [
       { _id: "p1", seatIndex: 0, totalScore: 0 },
@@ -314,10 +311,6 @@ describe("runGameCommandProgram", () => {
               Effect.succeed({
                 match,
                 players,
-                orderedPlayers: [
-                  { playerId: "p1", seatIndex: 0 },
-                  { playerId: "p2", seatIndex: 1 },
-                ],
                 playerIdMap: new Map([
                   ["p1", "p1"],
                   ["p2", "p2"],

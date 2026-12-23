@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { CardValue } from "@/confect/card-value-schema";
+import { CardValue } from "@/game/logic/card-types";
 
 describe("Confect schema precision", () => {
   it("decodes valid card variants", async () => {

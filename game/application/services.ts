@@ -83,7 +83,7 @@ export function makeProductionCommandLayer(ctx: MutationCtx): Layer.Layer<RunGam
   });
 
   const commandResults = Layer.succeed(CommandResultStore, {
-    save: (input) => Effect.promise(() => saveCommandResult(ctx, input)).pipe(Effect.asVoid),
+    save: (input) => Effect.promise(() => saveCommandResult(ctx, input)),
   });
 
   const snapshots = Layer.succeed(MatchSnapshotStore, {

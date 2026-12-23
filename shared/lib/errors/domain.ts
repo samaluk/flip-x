@@ -11,23 +11,23 @@ export class MatchNotFound extends Schema.TaggedError<MatchNotFound>()("MatchNot
 export const matchNotFound = (fields: { matchId: string }): MatchNotFound =>
   new MatchNotFound({ ...fields, message: W.MatchNotFound });
 
-export class InvalidTurn extends Schema.TaggedError<InvalidTurn>()("InvalidTurn", {
+class InvalidTurn extends Schema.TaggedError<InvalidTurn>()("InvalidTurn", {
   message: Schema.String,
 }) {}
 
-export const invalidTurn = (): InvalidTurn => new InvalidTurn({ message: W.InvalidTurn });
+export const invalidTurn = (): AppError => new InvalidTurn({ message: W.InvalidTurn });
 
-export class InvalidAction extends Schema.TaggedError<InvalidAction>()("InvalidAction", {
+class InvalidAction extends Schema.TaggedError<InvalidAction>()("InvalidAction", {
   message: Schema.String,
 }) {}
 
-export const invalidAction = (): InvalidAction => new InvalidAction({ message: W.InvalidAction });
+export const invalidAction = (): AppError => new InvalidAction({ message: W.InvalidAction });
 
-export class InvalidTarget extends Schema.TaggedError<InvalidTarget>()("InvalidTarget", {
+class InvalidTarget extends Schema.TaggedError<InvalidTarget>()("InvalidTarget", {
   message: Schema.String,
 }) {}
 
-export const invalidTarget = (): InvalidTarget => new InvalidTarget({ message: W.InvalidTarget });
+export const invalidTarget = (): AppError => new InvalidTarget({ message: W.InvalidTarget });
 
 class InvalidHostName extends Schema.TaggedError<InvalidHostName>()("InvalidHostName", {
   message: Schema.String,

@@ -1,48 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { applyCardToPlayer } from "@/game/logic/apply-card";
-import { resolvePendingAction, takeTurnAction } from "@/game/logic/command-handler";
-import { advanceFlip3Hit } from "@/game/logic/flip-three";
-import type { RoundEvent } from "@/game/logic/events";
 import { actionCard, numberCard, modifierCard } from "@/tests/builders/cards";
 import { activePlayerHitsDuplicateSeven } from "@/tests/builders/duplicate-seven-hit";
+import { resolveAction, takeTurn } from "@/tests/builders/engine";
 import {
   createTurnRound,
   createActivePlayerStates,
   testPlayers3P,
 } from "@/tests/builders/round-runtime";
 
-type TakeTurnResolved = ReturnType<typeof takeTurnAction>;
+type TakeTurnResolved = ReturnType<typeof takeTurn>;
 
 describe("flip three", () => {
-  it("advances a pending sequence through the Flip Three module interface", () => {
-    const playerStates = createActivePlayerStates();
-    const round = createTurnRound();
-    const events: RoundEvent[] = [];
-    round.pendingFlip3 = {
-      sourcePlayerId: "p2",
-      targetPlayerId: "p1",
-      cardsRemaining: 3,
-      deferredActionCards: [],
-    };
-
-    const advanced = advanceFlip3Hit(
-      round,
-      testPlayers3P,
-      playerStates,
-      "p1",
-      numberCard("n2", 2),
-      (card) => {
-        applyCardToPlayer(round, testPlayers3P, playerStates, "p1", card, "turns", events);
-      },
-      events,
-    );
-
-    expect(advanced).toBe(true);
-    expect(round.pendingFlip3?.cardsRemaining).toBe(2);
-    expect(events.map((event) => event.eventType)).toEqual(["flip3_hit", "number_drawn"]);
-  });
-
   it("keeps the Flip Three target on turn until all required cards are drawn", () => {
     const playerStates = createActivePlayerStates();
     const round = createTurnRound();
@@ -54,10 +23,11 @@ describe("flip three", () => {
     };
     round.drawPile = [numberCard("n2", 2)];
 
-    const resolved = takeTurnAction(testPlayers3P, round, playerStates, "p1", "hit");
+    const resolved = takeTurn(testPlayers3P, round, playerStates, "p1", "hit");
 
     expect(resolved.round.activePlayerId).toBe("p1");
     expect(resolved.round.pendingFlip3?.cardsRemaining).toBe(2);
+    expect(resolved.events.map((event) => event.eventType)).toEqual(["flip3_hit", "number_drawn"]);
   });
 
   it("moves the active turn to the target after resolving a targeted Flip Three", () => {
@@ -72,7 +42,7 @@ describe("flip three", () => {
       resume: "turns",
     };
 
-    const resolved = resolvePendingAction(testPlayers3P, round, playerStates, "p2");
+    const resolved = resolveAction(testPlayers3P, round, playerStates, "p2");
 
     expect(resolved.round.pendingFlip3).toMatchObject({
       sourcePlayerId: "p1",
@@ -94,7 +64,7 @@ describe("flip three", () => {
     };
     round.drawPile = [modifierCard("m2", 2)];
 
-    const resolved = takeTurnAction(testPlayers3P, round, playerStates, "p1", "hit");
+    const resolved = takeTurn(testPlayers3P, round, playerStates, "p1", "hit");
 
     expect(resolved.round.pendingFlip3).toBeNull();
     expect(resolved.round.activePlayerId).toBe("p3");
@@ -114,7 +84,7 @@ describe("flip three", () => {
     };
     round.drawPile = [numberCard("n2", 2)];
 
-    const resolved = takeTurnAction(testPlayers3P, round, playerStates, "p3", "hit");
+    const resolved = takeTurn(testPlayers3P, round, playerStates, "p3", "hit");
 
     expect(resolved.round.pendingFlip3).toBeNull();
     expect(resolved.round.activePlayerId).toBe("p2");
@@ -131,7 +101,7 @@ describe("flip three", () => {
     };
     playerStates.p1.heldActionCards = [actionCard("queued-freeze", "freeze")];
 
-    const resolved = takeTurnAction(testPlayers3P, round, playerStates, "p1", "hit");
+    const resolved = takeTurn(testPlayers3P, round, playerStates, "p1", "hit");
 
     expect(resolved.playerStates.p1.status).toBe("busted");
     expect(resolved.round.pendingFlip3).toBeNull();
@@ -159,9 +129,10 @@ describe("flip three", () => {
     playerStates.p1.heldActionCards = [actionCard("queued-flip3", "flip_three")];
     round.drawPile = [numberCard("n7", 7)];
 
-    const resolved = takeTurnAction(testPlayers3P, round, playerStates, "p1", "hit");
+    const resolved = takeTurn(testPlayers3P, round, playerStates, "p1", "hit");
 
-    expect(resolved.round.phase).toBe("scoring");
+    expect(resolved.round).toMatchObject({ phase: "completed", endedBy: "flip7" });
+    expect(resolved.scoreBreakdowns?.p1).toMatchObject({ flip7Bonus: 15, finalRoundScore: 43 });
     expect(resolved.round.pendingFlip3).toBeNull();
     expect(resolved.playerStates.p1.heldActionCards).toHaveLength(0);
   });
@@ -199,7 +170,7 @@ describe("flip three", () => {
       };
       round.drawPile = [actionCard(id, actionKind)];
 
-      const resolved = takeTurnAction(testPlayers3P, round, playerStates, "p1", "hit");
+      const resolved = takeTurn(testPlayers3P, round, playerStates, "p1", "hit");
 
       expect(resolved.round.pendingFlip3).toBeNull();
       expect(resolved.round.pendingAction).toMatchObject({
@@ -223,7 +194,7 @@ describe("flip three", () => {
     };
     round.drawPile = [actionCard("flip3-self", "flip_three")];
 
-    const resolved = takeTurnAction(testPlayers3P, round, playerStates, "p1", "hit");
+    const resolved = takeTurn(testPlayers3P, round, playerStates, "p1", "hit");
 
     expect(resolved.round.pendingFlip3).toMatchObject({
       sourcePlayerId: "p1",

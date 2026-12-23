@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { createPlayerRoundStates, createRoundRuntime } from "@/game/logic/command-handler";
+import { createPlayerRoundStates, createRoundRuntime } from "@/tests/builders/round-runtime";
 import { buildMatchSnapshot } from "@/game/logic/view-models";
 
 describe("pure match snapshot view model contract", () => {
@@ -106,7 +106,7 @@ describe("pure match snapshot view model contract", () => {
       { playerId: "p2", seatIndex: 1 },
       { playerId: "p3", seatIndex: 2 },
     ];
-    const round = createRoundRuntime(players, 2, 1);
+    const round = createRoundRuntime({ roundNumber: 2, dealerSeat: 1 });
     const playerStates = createPlayerRoundStates(players);
 
     const snapshot = buildMatchSnapshot({

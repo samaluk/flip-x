@@ -24,55 +24,19 @@ function baseMatch(): Doc<"matches"> {
   } as Doc<"matches">;
 }
 
-function baseTransition(): GameTransition {
-  return {
-    command: "TAKE_TURN",
-    roundWrite: {
-      kind: "update",
-      roundId: "round-1" as Id<"rounds">,
-      round: {
-        phase: "player_turns",
-        roundNumber: 1,
-        dealerSeat: 0,
-        drawPile: [],
-        discardPile: [],
-        openingSeatIndex: 0,
-        turnSeatIndex: 0,
-        activePlayerId: "p1",
-        endedBy: "unknown",
-        pendingAction: null,
-        pendingFlip3: null,
-      },
-    },
-    playerStates: {},
-    events: [],
-    matchUpdateContext: {},
-  };
-}
+const nextMatch: GameTransition["match"] = {
+  status: "in_progress",
+  hostPlayerId: "p1",
+  winnerPlayerId: null,
+  dealerSeat: 1,
+  currentRoundNumber: 2,
+  targetScore: 200,
+  maxNumberCardValue: 12,
+};
 
 describe("resolveMatchPatch", () => {
-  it("increments the match version and updates timestamp", () => {
-    const patch = resolveMatchPatch(baseMatch(), baseTransition(), playerIds, 2500);
-
-    expect(patch).toEqual({
-      version: 4,
-      updatedAt: 2500,
-    });
-  });
-
-  it("applies transitional match update context when present", () => {
-    const transition: GameTransition = {
-      ...baseTransition(),
-      matchUpdateContext: {
-        nextMatchStatus: "in_progress",
-        nextCurrentRoundNumber: 2,
-        nextDealerSeat: 1,
-      },
-    };
-
-    const patch = resolveMatchPatch(baseMatch(), transition, playerIds, 2500);
-
-    expect(patch).toEqual({
+  it("increments the version and stores the engine's match state", () => {
+    expect(resolveMatchPatch(baseMatch(), nextMatch, playerIds, 2500)).toEqual({
       version: 4,
       updatedAt: 2500,
       status: "in_progress",
@@ -81,37 +45,12 @@ describe("resolveMatchPatch", () => {
     });
   });
 
-  it("prioritizes finalized matchPatch and resolves winner player ID", () => {
-    const transition: GameTransition = {
-      ...baseTransition(),
-      matchUpdateContext: {
-        nextMatchStatus: "in_progress",
-        nextCurrentRoundNumber: 2,
-        nextDealerSeat: 1,
-      },
-      finalized: {
-        round: baseTransition().roundWrite.round,
-        playerStates: {},
-        events: [],
-        scoreBreakdowns: {},
-        playerScorePatches: {},
-        matchPatch: {
-          status: "completed",
-          winnerPlayerId: "p2",
-        },
-        matchCompleted: true,
-      },
-    };
+  it("resolves the winner's document id", () => {
+    const won = { ...nextMatch, status: "completed", winnerPlayerId: "p2" } as const;
 
-    const patch = resolveMatchPatch(baseMatch(), transition, playerIds, 3000);
-
-    expect(patch).toEqual({
-      version: 4,
-      updatedAt: 3000,
+    expect(resolveMatchPatch(baseMatch(), won, playerIds, 3000)).toMatchObject({
       status: "completed",
-      currentRoundNumber: 2,
-      dealerSeat: 1,
-      winnerPlayerId: "p2-doc" as Id<"players">,
+      winnerPlayerId: "p2-doc",
     });
   });
 });

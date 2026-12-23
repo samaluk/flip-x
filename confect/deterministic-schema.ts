@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { CardValue } from "./card-value-schema";
+import { CardValue } from "../game/logic/card-types";
 
 export const DeterministicStartOptions = Schema.Struct({
   roundSeed: Schema.Struct({

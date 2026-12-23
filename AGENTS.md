@@ -26,7 +26,9 @@ Architecture references:
 - `docs/repo-layout.md` describes the repository layout.
 - Gameplay mutations flow through thin `confect/` entrypoints into
   `game/application/run-command.ts`.
-- Pure rules live in `game/logic/`.
+- Game rules are Blood code in `game/engine/rules/`, compiled to WebAssembly. See
+  `docs/adr/0001-blood-game-engine.md`.
+- `game/logic/` holds shared types, settings, event codecs and view models.
 - Convex document loading, persistence, and snapshot rebuilding live in
   `game/infrastructure/`.
 
@@ -99,7 +101,9 @@ Detailed reference: `docs/testing.md`.
 
 - `pnpm exec vp run test`: fast local default; runs Vitest `engine`, `infrastructure`,
   `contract`, `ui`, and `confect` projects.
-- `pnpm exec vp run test:engine`: pure gameplay logic tests.
+- `pnpm exec vp run test:engine`: tests of the committed engine module.
+- `pnpm exec vp run engine:test`: Blood type checks and rule invariants (needs mise and Clang 16+).
+- `pnpm exec vp run engine:build`: rebuild the committed module after changing `game/engine/rules/`.
 - `pnpm exec vp run test:infra`: infrastructure tests.
 - `pnpm exec vp run test:contract`: contract tests.
 - `pnpm exec vp run test:ui`: UI tests.
@@ -137,8 +141,8 @@ Use this planning rule to shape the implementation:
 ## Code Style
 
 - Prefer existing project patterns over new abstractions.
-- Keep pure gameplay rules in `game/logic/`; do not mix Convex persistence into
-  rule code.
+- Keep gameplay rules in `game/engine/rules/`; do not reimplement them in
+  TypeScript or mix Convex persistence into them.
 - Keep backend contract and implementation wiring aligned with Confect patterns.
 - Use Effect where the existing boundary already uses Effect; do not introduce
   Effect into plain gameplay rules without a clear architectural reason.

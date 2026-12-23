@@ -116,10 +116,6 @@ function loadAggregate(database: MemoryDatabase, viewerPlayerId: string) {
   return {
     match,
     players,
-    orderedPlayers: players.map((player) => ({
-      playerId: player._id,
-      seatIndex: player.seatIndex,
-    })),
     playerIdMap: new Map(players.map((player) => [player._id, player._id])),
     viewerPlayerId: players.some((player) => player._id === viewerPlayerId) ? viewerPlayerId : null,
     latestRound: round,

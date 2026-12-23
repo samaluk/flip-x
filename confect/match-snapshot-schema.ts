@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { ActionKind, ModifierCard, NumberCard } from "./card-value-schema";
+import { ActionKind, ModifierCard, NumberCard } from "../game/logic/card-types";
 
 const PendingActionKind = Schema.Literals(["flip_three", "freeze"]);
 

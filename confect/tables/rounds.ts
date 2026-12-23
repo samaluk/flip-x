@@ -1,7 +1,7 @@
 import { Table } from "@confect/server";
 import * as Schema from "effect/Schema";
 
-import { CardValue } from "../card-value-schema";
+import { CardValue } from "../../game/logic/card-types";
 import { Id } from "../_generated/id";
 
 export default Table.make(() =>

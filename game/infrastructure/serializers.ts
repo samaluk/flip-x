@@ -1,5 +1,5 @@
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { isActionCard, isModifierCard, isNumberCard, type Card } from "../logic/card-types";
+import { isActionCard, isModifierCard, isNumberCard } from "../logic/card-types";
 import { decodeRoundEvent, encodeRoundEvent, type RoundEvent } from "../logic/events";
 import type { PlayerRoundState, RoundRuntime } from "../logic/round-state";
 
@@ -10,8 +10,8 @@ export function serializeRoundRuntime(round: RoundRuntime, playerIdMap: PlayerId
     phase: round.phase,
     dealerSeat: round.dealerSeat,
     activePlayerId: round.activePlayerId ? playerIdMap.get(round.activePlayerId) : undefined,
-    drawPile: round.drawPile,
-    discardPile: round.discardPile,
+    drawPile: [...round.drawPile],
+    discardPile: [...round.discardPile],
     openingSeatIndex: round.openingSeatIndex,
     turnSeatIndex: round.turnSeatIndex,
     endedBy: round.endedBy,
@@ -34,7 +34,7 @@ export function serializeRoundRuntime(round: RoundRuntime, playerIdMap: PlayerId
           // oxlint-disable-next-line typescript/no-non-null-assertion
           targetPlayerId: playerIdMap.get(round.pendingFlip3.targetPlayerId)!,
           cardsRemaining: round.pendingFlip3.cardsRemaining,
-          deferredActionCards: round.pendingFlip3.deferredActionCards,
+          deferredActionCards: [...round.pendingFlip3.deferredActionCards],
         }
       : undefined,
   };
@@ -46,10 +46,8 @@ export function deserializeRoundRuntime(doc: Doc<"rounds">): RoundRuntime {
     roundNumber: doc.roundNumber,
     dealerSeat: doc.dealerSeat,
     activePlayerId: doc.activePlayerId ? String(doc.activePlayerId) : null,
-    // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unnecessary-type-assertion
-    drawPile: doc.drawPile as Card[],
-    // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unnecessary-type-assertion
-    discardPile: doc.discardPile as Card[],
+    drawPile: doc.drawPile,
+    discardPile: doc.discardPile,
     openingSeatIndex: doc.openingSeatIndex,
     turnSeatIndex: doc.turnSeatIndex,
     endedBy: doc.endedBy,
@@ -77,11 +75,11 @@ export function serializePlayerRoundState(
   playerState: PlayerRoundState,
   playerIdMap: PlayerIdMap,
 ) {
-  const { playerId, bustCard, ...rest } = playerState;
+  const { bustCard, ...rest } = serializePlayerRoundStatePatch(playerState);
   return {
     roundId,
     // oxlint-disable-next-line typescript/no-non-null-assertion
-    playerId: playerIdMap.get(playerId)!,
+    playerId: playerIdMap.get(playerState.playerId)!,
     ...rest,
     ...(bustCard ? { bustCard } : {}),
   };
@@ -90,10 +88,10 @@ export function serializePlayerRoundState(
 export function serializePlayerRoundStatePatch(playerState: PlayerRoundState) {
   return {
     status: playerState.status,
-    numberCards: playerState.numberCards,
-    modifierCards: playerState.modifierCards,
-    heldActionCards: playerState.heldActionCards,
-    receivedActionCards: playerState.receivedActionCards,
+    numberCards: [...playerState.numberCards],
+    modifierCards: [...playerState.modifierCards],
+    heldActionCards: [...playerState.heldActionCards],
+    receivedActionCards: [...playerState.receivedActionCards],
     roundScore: playerState.roundScore,
     pointsAtRisk: playerState.pointsAtRisk,
     hasFlip7: playerState.hasFlip7,

@@ -8,6 +8,7 @@ import {
   insufficientPlayers,
   invalidAction,
   invalidMatchState,
+  invalidTarget,
   invalidTurn,
   matchNotFound,
   notHost,
@@ -17,19 +18,16 @@ import {
 import { assertNever } from "../../shared/lib/utils";
 import { captureAnalyticsEvents } from "../../shared/analytics/service";
 import {
-  continueRound,
-  createPlayerRoundStates,
-  createRoundRuntime,
-  resolvePendingAction,
-  takeTurnAction,
-} from "../logic/command-handler";
+  type CommandRejected,
+  type EngineCommand,
+  type EnginePosition,
+  executeCommand,
+} from "../engine/engine";
 import type { MatchAggregate } from "../infrastructure/load-match-aggregate";
-import type { RoundEvent } from "../logic/events";
-import type { PlayerRoundState, RoundRuntime } from "../logic/round-state";
+import { settingsFromMatch } from "../logic/game-settings";
 import type { GameCommand } from "./game-command";
 import type { MatchSnapshot } from "../logic/view-models";
 import type { GameTransition } from "./game-transition";
-import { buildRoundCompletionOutcome } from "./round-completion";
 import {
   AppClock,
   CommandResultStore,
@@ -41,283 +39,97 @@ import {
 } from "./services";
 import { buildGameCommandAnalyticsEvents } from "./analytics";
 
-function finalizeIfNeeded(
-  input: {
-    match: Doc<"matches">;
-    players: Doc<"players">[];
-  },
-  transition: Omit<GameTransition, "finalized">,
-): GameTransition {
-  const finalizedRound = transition.roundWrite.round.phase === "scoring";
-
-  if (!finalizedRound) {
-    return transition;
-  }
-
-  const finalized = buildRoundCompletionOutcome({
-    round: transition.roundWrite.round,
-    playerStates: transition.playerStates,
-    players: input.players,
-    match: input.match,
-    matchUpdateContext: transition.matchUpdateContext,
-  });
-  return {
-    ...transition,
-    finalized,
-  };
-}
-
-function buildStartRoundTransition(
-  input: {
-    command: Extract<GameCommand, { type: "START_MATCH" | "START_NEXT_ROUND" }>;
-    roundNumber: number;
-    dealerSeat: number;
-    nowMillis: number;
-    match: Doc<"matches">;
-    players: Doc<"players">[];
-    matchUpdateContext: GameTransition["matchUpdateContext"];
-    maxNumberCardValue: number;
-  },
-  players: Parameters<typeof createPlayerRoundStates>[0],
-) {
-  const playerStates = createPlayerRoundStates(players);
-  const baseRound = createRoundRuntime(players, input.roundNumber, input.dealerSeat, {
-    drawPile: input.command.deterministicStart?.roundSeed.drawPile,
-    maxNumberCardValue: input.maxNumberCardValue,
-  });
-  const resolved = continueRound(players, baseRound, playerStates);
-
-  return finalizeIfNeeded(input, {
-    command: input.command.type,
-    roundWrite: {
-      kind: "create",
-      roundNumber: input.roundNumber,
-      startedAt: input.nowMillis,
-      round: resolved.round,
-    },
-    playerStates: resolved.playerStates,
-    events: resolved.events,
-    matchUpdateContext: input.matchUpdateContext,
-  });
-}
-
 export type RunGameCommandInput = {
   matchId: Id<"matches">;
   sessionId: SessionId;
   command: GameCommand;
 };
 
-type CommandHandlerContext = Pick<
-  MatchAggregate,
-  | "latestRound"
-  | "orderedPlayers"
-  | "playerIdMap"
-  | "playerStates"
-  | "players"
-  | "roundRuntime"
-  | "viewerPlayerId"
-> & {
-  match: Doc<"matches">;
-};
+const MIN_PLAYERS = 2;
 
-function requireJoinedViewer(ctx: CommandHandlerContext): Effect.Effect<Id<"players">, AppError> {
-  if (!ctx.viewerPlayerId) {
-    return playerNotJoined();
-  }
-  return Effect.succeed(ctx.viewerPlayerId);
-}
-
-function requireMatchStatus(
-  match: Doc<"matches">,
-  expectedStatus: Doc<"matches">["status"],
-): Effect.Effect<void, AppError> {
-  if (match.status !== expectedStatus) {
-    return invalidMatchState();
-  }
-  return Effect.void;
-}
-
-function handleStartMatchCommand(
-  ctx: CommandHandlerContext,
-  command: Extract<GameCommand, { type: "START_MATCH" }>,
-  nowMillis: number,
-): Effect.Effect<GameTransition, AppError> {
-  return Effect.gen(function* () {
-    yield* requireMatchStatus(ctx.match, "setup");
-    const viewerPlayerId = yield* requireJoinedViewer(ctx);
-    if (ctx.match.hostPlayerId !== viewerPlayerId) {
-      return yield* notHost();
-    }
-    if (ctx.players.length < 2) {
-      return yield* insufficientPlayers({ minPlayers: 2 });
-    }
-
-    return buildStartRoundTransition(
-      {
-        command,
-        roundNumber: 1,
-        dealerSeat: ctx.match.dealerSeat,
-        nowMillis,
-        match: ctx.match,
-        players: ctx.players,
-        matchUpdateContext: {
-          nextMatchStatus: "in_progress",
-          nextCurrentRoundNumber: 1,
-        },
-        maxNumberCardValue: ctx.match.maxNumberCardValue ?? 12,
-      },
-      ctx.orderedPlayers,
-    );
-  });
-}
-
-function handleStartNextRoundCommand(
-  ctx: CommandHandlerContext,
-  command: Extract<GameCommand, { type: "START_NEXT_ROUND" }>,
-  nowMillis: number,
-): Effect.Effect<GameTransition, AppError> {
-  return Effect.gen(function* () {
-    yield* requireMatchStatus(ctx.match, "in_progress");
-    yield* requireJoinedViewer(ctx);
-
-    const nextDealerSeat = (ctx.match.dealerSeat + 1) % ctx.players.length;
-    return buildStartRoundTransition(
-      {
-        command,
-        roundNumber: ctx.match.currentRoundNumber + 1,
-        dealerSeat: nextDealerSeat,
-        nowMillis,
-        match: ctx.match,
-        players: ctx.players,
-        matchUpdateContext: {
-          nextCurrentRoundNumber: ctx.match.currentRoundNumber + 1,
-          nextDealerSeat,
-        },
-        maxNumberCardValue: ctx.match.maxNumberCardValue ?? 12,
-      },
-      ctx.orderedPlayers,
-    );
-  });
-}
-
-type ActiveRoundViewer = {
-  latestRound: Doc<"rounds">;
-  roundRuntime: RoundRuntime;
-  viewerPlayerId: Id<"players">;
-};
-
-function requireActiveRoundAndViewer(
-  ctx: CommandHandlerContext,
-  matchId: Id<"matches">,
-): Effect.Effect<ActiveRoundViewer, AppError> {
-  return Effect.gen(function* () {
-    if (!ctx.latestRound || !ctx.roundRuntime) {
-      return yield* matchNotFound({ matchId: String(matchId) });
-    }
-    const viewerPlayerId = yield* requireJoinedViewer(ctx);
-    return {
-      latestRound: ctx.latestRound,
-      roundRuntime: ctx.roundRuntime,
-      viewerPlayerId,
-    };
-  });
-}
-
-type CommandResolution = {
-  round: RoundRuntime;
-  playerStates: Record<string, PlayerRoundState>;
-  events: RoundEvent[];
-};
-
-function buildRoundUpdateTransition(
-  ctx: CommandHandlerContext,
-  roundId: Id<"rounds">,
-  commandType: GameCommand["type"],
-  resolved: CommandResolution,
-): GameTransition {
-  return finalizeIfNeeded(ctx, {
-    command: commandType,
-    roundWrite: {
-      kind: "update",
-      roundId,
-      round: resolved.round,
-    },
-    playerStates: resolved.playerStates,
-    events: resolved.events,
-    matchUpdateContext: {},
-  });
-}
-
-function handleTakeTurnCommand(
-  ctx: CommandHandlerContext,
-  matchId: Id<"matches">,
-  command: Extract<GameCommand, { type: "TAKE_TURN" }>,
-): Effect.Effect<GameTransition, AppError> {
-  return Effect.gen(function* () {
-    const { latestRound, roundRuntime, viewerPlayerId } = yield* requireActiveRoundAndViewer(
-      ctx,
-      matchId,
-    );
-    if (roundRuntime.activePlayerId !== String(viewerPlayerId)) {
-      return yield* invalidTurn();
-    }
-
-    const resolved = takeTurnAction(
-      ctx.orderedPlayers,
-      roundRuntime,
-      ctx.playerStates,
-      String(viewerPlayerId),
-      command.action,
-    );
-    return buildRoundUpdateTransition(ctx, latestRound._id, command.type, resolved);
-  });
-}
-
-function handleResolveActionCommand(
-  ctx: CommandHandlerContext,
-  matchId: Id<"matches">,
-  command: Extract<GameCommand, { type: "RESOLVE_ACTION" }>,
-): Effect.Effect<GameTransition, AppError> {
-  return Effect.gen(function* () {
-    const { latestRound, roundRuntime, viewerPlayerId } = yield* requireActiveRoundAndViewer(
-      ctx,
-      matchId,
-    );
-    if (
-      !roundRuntime.pendingAction ||
-      roundRuntime.pendingAction.sourcePlayerId !== String(viewerPlayerId)
-    ) {
-      return yield* invalidAction();
-    }
-
-    const resolved = resolvePendingAction(
-      ctx.orderedPlayers,
-      roundRuntime,
-      ctx.playerStates,
-      command.targetPlayerId,
-    );
-    return buildRoundUpdateTransition(ctx, latestRound._id, command.type, resolved);
-  });
-}
-
-function resolveCommandToTransition(
-  input: RunGameCommandInput,
-  nowMillis: number,
-  ctx: CommandHandlerContext,
-): Effect.Effect<GameTransition, AppError> {
-  const cmd = input.command;
-  switch (cmd.type) {
-    case "START_MATCH":
-      return handleStartMatchCommand(ctx, cmd, nowMillis);
-    case "START_NEXT_ROUND":
-      return handleStartNextRoundCommand(ctx, cmd, nowMillis);
-    case "TAKE_TURN":
-      return handleTakeTurnCommand(ctx, input.matchId, cmd);
-    case "RESOLVE_ACTION":
-      return handleResolveActionCommand(ctx, input.matchId, cmd);
+function toAppError(reason: CommandRejected["reason"], matchId: Id<"matches">): AppError {
+  switch (reason) {
+    case "MatchNotFound":
+      return matchNotFound({ matchId: String(matchId) });
+    case "PlayerNotJoined":
+      return playerNotJoined();
+    case "NotHost":
+      return notHost();
+    case "InsufficientPlayers":
+      return insufficientPlayers({ minPlayers: MIN_PLAYERS });
+    case "InvalidMatchState":
+      return invalidMatchState();
+    case "InvalidTurn":
+      return invalidTurn();
+    case "InvalidAction":
+      return invalidAction();
+    case "InvalidTarget":
+      return invalidTarget();
     default:
-      return assertNever(cmd);
+      return assertNever(reason);
   }
+}
+
+function toEngineCommand(command: GameCommand): EngineCommand {
+  switch (command.type) {
+    case "START_MATCH":
+    case "START_NEXT_ROUND":
+      return { type: command.type, drawPile: command.deterministicStart?.roundSeed.drawPile };
+    case "TAKE_TURN":
+      return { type: command.type, action: command.action };
+    case "RESOLVE_ACTION":
+      return { type: command.type, targetPlayerId: command.targetPlayerId };
+    default:
+      return assertNever(command);
+  }
+}
+
+function toEnginePosition(match: Doc<"matches">, aggregate: MatchAggregate): EnginePosition {
+  return {
+    match: {
+      status: match.status,
+      hostPlayerId: match.hostPlayerId ?? null,
+      winnerPlayerId: match.winnerPlayerId ?? null,
+      dealerSeat: match.dealerSeat,
+      currentRoundNumber: match.currentRoundNumber,
+      ...settingsFromMatch(match),
+    },
+    players: aggregate.players.map((player) => ({
+      playerId: String(player._id),
+      seatIndex: player.seatIndex,
+      totalScore: player.totalScore,
+    })),
+    viewerPlayerId: aggregate.viewerPlayerId,
+    playerStates: aggregate.playerStates,
+    round: aggregate.roundRuntime,
+  };
+}
+
+function roundWriteFor(
+  command: GameCommand,
+  latestRound: Doc<"rounds"> | null,
+  nowMillis: number,
+): GameTransition["roundWrite"] {
+  const startsRound = command.type === "START_MATCH" || command.type === "START_NEXT_ROUND";
+  return latestRound && !startsRound
+    ? { kind: "update", roundId: latestRound._id }
+    : { kind: "create", startedAt: nowMillis };
+}
+
+function transitionMatch(
+  input: RunGameCommandInput,
+  match: Doc<"matches">,
+  aggregate: MatchAggregate,
+  nowMillis: number,
+): Effect.Effect<GameTransition, AppError> {
+  return executeCommand(toEnginePosition(match, aggregate), toEngineCommand(input.command)).pipe(
+    Effect.mapError((rejection) => toAppError(rejection.reason, input.matchId)),
+    Effect.map((outcome) => ({
+      ...outcome,
+      command: input.command.type,
+      roundWrite: roundWriteFor(input.command, aggregate.latestRound, nowMillis),
+    })),
+  );
 }
 
 export function runGameCommand(
@@ -348,16 +160,7 @@ export function runGameCommandProgram(
     }
 
     const aggregate = yield* aggregateStore.load(input.matchId, input.sessionId);
-    const {
-      latestRound,
-      match,
-      orderedPlayers,
-      playerIdMap,
-      playerStates,
-      players,
-      roundRuntime,
-      viewerPlayerId,
-    } = aggregate;
+    const { match, playerIdMap } = aggregate;
 
     if (!match) {
       return yield* matchNotFound({ matchId: String(input.matchId) });
@@ -370,20 +173,10 @@ export function runGameCommandProgram(
       });
     }
 
-    const transition = yield* resolveCommandToTransition(input, nowMillis, {
-      latestRound,
-      match,
-      orderedPlayers,
-      playerIdMap,
-      playerStates,
-      players,
-      roundRuntime,
-      viewerPlayerId,
-    });
+    const transition = yield* transitionMatch(input, match, aggregate, nowMillis);
 
     yield* commandResultStore.save({
       match,
-      players,
       playerIdMap,
       transition,
       nowMillis,

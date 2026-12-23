@@ -4,7 +4,8 @@ This app follows a domain-first layout inspired by [The Vertical Codebase](https
 
 ## `game/` — flip-x product vertical
 
-- `game/logic/` — Pure gameplay core shared by the UI and backend (scoring, turn resolution, card types, view models).
+- `game/engine/` — The game rules. `rules/` is Blood source, `_generated/wasm.ts` is the compiled module, and `engine.ts` is its typed interface ([ADR 1](adr/0001-blood-game-engine.md)).
+- `game/logic/` — Types, settings, event codecs and view models shared by the UI and backend.
 - `game/application/` — Command orchestration for gameplay mutations. `run-command.ts` is the single execution path for `START_MATCH`, `START_NEXT_ROUND`, `TAKE_TURN`, and `RESOLVE_ACTION`.
 - `game/infrastructure/` — Backend-facing persistence helpers for loading aggregates, saving command results, and building snapshots from Convex documents.
 - `game/cards/` — Card rendering (frames, palettes, per-type content).
@@ -23,7 +24,7 @@ Routes under `app/[locale]/` stay thin and compose from `game/` and `shared/`.
 
 ## `convex/` — Backend
 
-Convex stays at the repo root for a single deployment root. Backend modules import shared rules from `game/logic/` via relative paths.
+Convex stays at the repo root for a single deployment root. Backend modules import `game/` code via relative paths.
 
 ## `confect/` — Authored backend surface
 
@@ -46,7 +47,7 @@ That split keeps Convex and Confect concerns at the edge while the game command 
 The gameplay backend now follows a three-layer shape:
 
 1. `confect/` entrypoints accept requests and translate them into a `GameCommand`.
-2. `game/application/run-command.ts` loads state, enforces invariants and authorization, dispatches to pure game logic, finalizes rounds when needed, and coordinates persistence.
+2. `game/application/run-command.ts` loads state, checks idempotency and versions, sends the command to `game/engine/engine.ts`, and coordinates persistence.
 3. `game/infrastructure/` reads and writes Convex documents:
    - `load-match-aggregate.ts` loads the match, players, latest round, player states, and viewer identity.
    - `save-command-result.ts` persists rounds, player states, events, score breakdowns, and match completion state.
