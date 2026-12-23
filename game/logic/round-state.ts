@@ -1,40 +1,61 @@
-import type { ActionCard, ActionKind, Card, ModifierCard, NumberCard } from "./card-types";
+import * as Schema from "effect/Schema";
 
-export type PlayerRoundStatus = "waiting" | "active" | "stayed" | "busted" | "frozen" | "completed";
+import { ActionCard, CardValue, ModifierCard, NumberCard } from "./card-types";
 
-export type RoundPhase = "dealing" | "player_turns" | "resolving_action" | "scoring" | "completed";
+const PendingAction = Schema.Struct({
+  sourcePlayerId: Schema.String,
+  actionKind: Schema.Literals(["flip_three", "freeze"]),
+  eligibleTargetIds: Schema.Array(Schema.String),
+  resume: Schema.Literals(["dealing", "turns"]),
+});
+export type PendingAction = (typeof PendingAction)["Type"];
 
-export type OrderedPlayer = {
-  playerId: string;
-  seatIndex: number;
-};
+const PendingFlip3 = Schema.Struct({
+  sourcePlayerId: Schema.String,
+  targetPlayerId: Schema.String,
+  cardsRemaining: Schema.Number,
+  deferredActionCards: Schema.Array(ActionCard),
+});
 
-export type PendingAction = {
-  sourcePlayerId: string;
-  actionKind: Exclude<ActionKind, "second_chance">;
-  eligibleTargetIds: readonly string[];
-  resume: "dealing" | "turns";
-};
+export const PlayerRoundState = Schema.Struct({
+  playerId: Schema.String,
+  status: Schema.Literals(["waiting", "active", "stayed", "busted", "frozen", "completed"]),
+  numberCards: Schema.Array(NumberCard),
+  modifierCards: Schema.Array(ModifierCard),
+  heldActionCards: Schema.Array(ActionCard),
+  receivedActionCards: Schema.Array(ActionCard),
+  roundScore: Schema.Number,
+  pointsAtRisk: Schema.Number,
+  hasFlip7: Schema.Boolean,
+  bustCard: Schema.NullOr(NumberCard),
+});
+export type PlayerRoundState = (typeof PlayerRoundState)["Type"];
 
-export type PendingFlip3 = {
-  sourcePlayerId: string;
-  targetPlayerId: string;
-  cardsRemaining: number;
-  deferredActionCards: ActionCard[];
-};
+export const RoundRuntime = Schema.Struct({
+  phase: Schema.Literals(["dealing", "player_turns", "resolving_action", "scoring", "completed"]),
+  roundNumber: Schema.Number,
+  dealerSeat: Schema.Number,
+  drawPile: Schema.Array(CardValue),
+  discardPile: Schema.Array(CardValue),
+  openingSeatIndex: Schema.Number,
+  turnSeatIndex: Schema.Number,
+  activePlayerId: Schema.NullOr(Schema.String),
+  endedBy: Schema.Literals(["all_inactive", "flip7", "unknown"]),
+  pendingAction: Schema.NullOr(PendingAction),
+  pendingFlip3: Schema.NullOr(PendingFlip3),
+  setAsideCardIds: Schema.Array(Schema.String),
+});
+export type RoundRuntime = (typeof RoundRuntime)["Type"];
 
-export type PlayerRoundState = {
-  playerId: string;
-  status: PlayerRoundStatus;
-  numberCards: NumberCard[];
-  modifierCards: ModifierCard[];
-  heldActionCards: ActionCard[];
-  receivedActionCards: ActionCard[];
-  roundScore: number;
-  pointsAtRisk: number;
-  hasFlip7: boolean;
-  bustCard: NumberCard | null;
-};
+export const ScoreBreakdown = Schema.Struct({
+  numberCardTotal: Schema.Number,
+  multiplierApplied: Schema.Boolean,
+  multipliedTotal: Schema.Number,
+  additiveModifierTotal: Schema.Number,
+  flip7Bonus: Schema.Number,
+  finalRoundScore: Schema.Number,
+});
+export type ScoreBreakdown = (typeof ScoreBreakdown)["Type"];
 
 export function createDefaultPlayerRoundState(playerId: string): PlayerRoundState {
   return {
@@ -48,60 +69,5 @@ export function createDefaultPlayerRoundState(playerId: string): PlayerRoundStat
     pointsAtRisk: 0,
     hasFlip7: false,
     bustCard: null,
-  };
-}
-
-export type RoundRuntime = {
-  phase: RoundPhase;
-  roundNumber: number;
-  dealerSeat: number;
-  drawPile: Card[];
-  discardPile: Card[];
-  openingSeatIndex: number;
-  turnSeatIndex: number;
-  activePlayerId: string | null;
-  endedBy: "all_inactive" | "flip7" | "unknown";
-  pendingAction: PendingAction | null;
-  pendingFlip3: PendingFlip3 | null;
-};
-
-function clonePlayerState(playerState: PlayerRoundState): PlayerRoundState {
-  return {
-    ...playerState,
-    numberCards: [...playerState.numberCards],
-    modifierCards: [...playerState.modifierCards],
-    heldActionCards: [...playerState.heldActionCards],
-    receivedActionCards: [...playerState.receivedActionCards],
-    bustCard: playerState.bustCard,
-  };
-}
-
-export function clonePlayerStates(
-  playerStates: Record<string, PlayerRoundState>,
-): Record<string, PlayerRoundState> {
-  return Object.fromEntries(
-    Object.entries(playerStates).map(([playerId, playerState]) => [
-      playerId,
-      clonePlayerState(playerState),
-    ]),
-  );
-}
-
-export function clonePendingFlip3(pendingFlip3: PendingFlip3 | null) {
-  return pendingFlip3
-    ? {
-        ...pendingFlip3,
-        deferredActionCards: [...pendingFlip3.deferredActionCards],
-      }
-    : null;
-}
-
-export function cloneRoundRuntime(roundInput: RoundRuntime): RoundRuntime {
-  return {
-    ...roundInput,
-    drawPile: [...roundInput.drawPile],
-    discardPile: [...roundInput.discardPile],
-    pendingAction: roundInput.pendingAction ? { ...roundInput.pendingAction } : null,
-    pendingFlip3: clonePendingFlip3(roundInput.pendingFlip3),
   };
 }

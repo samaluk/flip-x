@@ -1,0 +1,313 @@
+namespace flipx
+
+const SECOND_CHANCE: Face = .Action(.SecondChance)
+const FLIP_THREE_DRAWS: i64 = 3
+
+priv fn finish_all_inactive(mut t: Table) {
+    t.round.phase = .Scoring
+    t.round.ended_by = .AllInactive
+    t.round.active = .None
+}
+
+/// The next player due an opening card, counted in seats after the dealer.
+pub fn Table.next_to_deal(t: Table) -> Option<i64> {
+    for offset in 0..t.seats.len().to_i64() {
+        let player = position_of_seat(t.seats, t.round.dealer_seat + offset)
+        if t.hands[player].status == .Waiting { return .Some(offset) }
+    }
+    .None
+}
+
+/// The seat after the last one dealt in. `opening_seat` reaches it when turns begin.
+priv fn opening_end(t: Table) -> i64 {
+    let dealt_in = t.round.dealer_seat
+    for h in t.hands {
+        if h.status != .Absent { dealt_in += 1 }
+    }
+    dealt_in
+}
+
+priv fn is_out_of_cards(t: Table) -> bool { t.round.draw.is_empty() && t.round.discard.is_empty() }
+
+/// Reshuffles the discard pile once the draw pile is empty. Cards in front of players stay there.
+priv fn draw_card(mut t: Table) -> Card fails { Rejection } {
+    if t.round.draw.is_empty() {
+        t.round.draw = std.mem.take(mut t.round.discard)
+        shuffle(mut t.round.draw, mut t.random)
+    }
+    t.round.draw.remove(0) catch { NotFound { .. } => fail .DeckExhausted }
+}
+
+priv fn take_held(mut t: Table, player: u64, kind: ActionKind) -> Option<Card> {
+    let .Some(at) = t.hands[player].held_position(kind) else { return .None }
+    (try t.hands[player].held.remove(at)).ok()
+}
+
+priv fn assign_target_action(mut t: Table, source: u64, kind: ActionKind, target: u64) {
+    if take_held(mut t, source, kind) is .Some(card) { t.hands[target].received.push(move card) }
+    if kind == .Freeze {
+        t.hands[target].status = .Frozen
+        t.hands[target].refresh_points()
+        t.events.push(Event { what: .FreezeApplied, actor: source, target: .Some(target) })
+        return
+    }
+    t.hands[target].status = .Active
+    t.events.push(Event { what: .FlipThreeTargeted(FLIP_THREE_DRAWS), actor: source, target: .Some(target) })
+    t.round.flip3 = .Some(FlipThree { source, target, remaining: FLIP_THREE_DRAWS, deferred: [] })
+    t.round.phase = .PlayerTurns
+    t.focus(target)
+}
+
+priv fn eligible_targets(t: Table) -> Vec<u64> {
+    [p for p in 0..t.hands.len() if t.hands[p].status is .Active | .Waiting]
+}
+
+/// A single eligible target is assigned at once. Several targets pause play for a choice.
+priv fn offer_target_action(mut t: Table, source: u64, kind: ActionKind) {
+    let eligible = eligible_targets(t)
+    if eligible.is_empty() { return }
+    if eligible.len() == 1 {
+        assign_target_action(mut t, source, kind, eligible[0])
+        return
+    }
+    let resume: Resume = if t.round.opening_seat < opening_end(t) { .Dealing } else { .Turns }
+    t.round.phase = .ResolvingAction
+    t.round.pending = .Some(Pending { source, kind, eligible, resume })
+    t.events.push(Event { what: .PendingAction(kind), actor: source, target: .None })
+}
+
+priv fn receive_number(mut t: Table, player: u64, move card: Card, value: i64) {
+    if t.hands[player].holds_number(value) {
+        if take_held(mut t, player, .SecondChance) is .Some(second_chance) {
+            t.round.discard.push(move second_chance)
+            t.round.discard.push(move card)
+            t.record(player, .SecondChanceUsed(value))
+            t.hands[player].refresh_points()
+            return
+        }
+        t.hands[player].status = .Busted
+        t.hands[player].round_score = 0
+        t.hands[player].points_at_risk = 0
+        t.hands[player].bust_card = .Some(card.clone())
+        t.round.discard.push(move card)
+        t.record(player, .DuplicateBust(value))
+        return
+    }
+    t.hands[player].numbers.push(move card)
+    t.hands[player].has_flip7 = t.hands[player].numbers.len() >= FLIP7_CARDS
+    t.hands[player].refresh_points()
+    t.record(player, .NumberDrawn(value))
+    if t.hands[player].has_flip7 {
+        t.round.ended_by = .Flip7
+        t.round.phase = .Scoring
+        t.round.active = .Some(player)
+        t.record(player, .Flip7)
+    }
+}
+
+priv fn receive_second_chance(mut t: Table, player: u64, move card: Card) {
+    if t.hands[player].held_position(.SecondChance).is_none() {
+        t.hands[player].held.push(move card)
+        t.record(player, .SecondChanceHeld)
+        return
+    }
+    for other in t.active_players() {
+        if other != player && t.hands[other].held_position(.SecondChance).is_none() {
+            t.hands[other].held.push(move card)
+            t.events.push(Event { what: .SecondChancePassed, actor: player, target: .Some(other) })
+            return
+        }
+    }
+    t.round.discard.push(move card)
+    t.events.push(Event { what: .SecondChanceDiscarded, actor: player, target: .None })
+}
+
+priv fn receive_target_action(mut t: Table, player: u64, move card: Card, kind: ActionKind) {
+    if t.is_flipping_three(player) {
+        let .Some(flip3) = std.mem.take(mut t.round.flip3) else { return }
+        t.hands[player].held.push(card.clone())
+        flip3.deferred.push(move card)
+        t.round.flip3 = .Some(move flip3)
+        t.record(player, .DeferredAction(kind))
+        return
+    }
+    t.hands[player].held.push(move card)
+    offer_target_action(mut t, player, kind)
+}
+
+priv fn receive_card(mut t: Table, player: u64, move card: Card) {
+    let face = card.face
+    match face {
+        .Number(value) => receive_number(mut t, player, move card, value),
+        .Modifier(value) => {
+            t.hands[player].modifiers.push(move card)
+            t.hands[player].refresh_points()
+            t.record(player, .ModifierDrawn(value))
+        }
+        .Action(.SecondChance) => receive_second_chance(mut t, player, move card),
+        .Action(kind) => receive_target_action(mut t, player, move card, kind),
+    }
+}
+
+priv fn return_turn_to_source(mut t: Table, flip3: FlipThree) {
+    t.round.turn_seat = t.seats[flip3.source].seat_index
+}
+
+priv fn discard_deferred(mut t: Table, player: u64, deferred: Vec<Card>) {
+    for card in deferred {
+        let .Some(at) = t.hands[player].held.find_index({ held => held.id == card.id }) else { continue }
+        if (try t.hands[player].held.remove(at)).ok() is .Some(held) { t.round.discard.push(move held) }
+    }
+}
+
+priv fn flip_three_draw(mut t: Table, player: u64, move card: Card) {
+    t.record(player, .Flip3Hit(card.face))
+    receive_card(mut t, player, move card)
+
+    let .Some(flip3) = std.mem.take(mut t.round.flip3) else { return }
+    if t.round.phase != .PlayerTurns || !t.is_active(player) {
+        return_turn_to_source(mut t, flip3)
+        discard_deferred(mut t, player, flip3.deferred)
+        return
+    }
+    flip3.remaining -= 1
+    t.round.flip3 = .Some(move flip3)
+}
+
+priv fn complete_flip_three(mut t: Table) {
+    let .Some(flip3) = std.mem.take(mut t.round.flip3) else { return }
+    return_turn_to_source(mut t, flip3)
+    t.record(flip3.target, .Flip3Completed)
+    for card in flip3.deferred { t.round.set_aside.push(card.id.clone()) }
+}
+
+/// The first Freeze or Flip Three still in a hand, in seat order and then draw order.
+pub fn Table.set_aside_action(t: Table) -> Option<(u64, ActionKind)> {
+    for player in 0..t.hands.len() {
+        for card in t.hands[player].held {
+            if card.face is .Action(kind) {
+                if kind != .SecondChance { return .Some((player, kind)) }
+            }
+        }
+    }
+    .None
+}
+
+priv fn holder_of(t: Table, card_id: str) -> Option<(u64, ActionKind)> {
+    for player in 0..t.hands.len() {
+        for card in t.hands[player].held {
+            if card.id == card_id {
+                if card.face is .Action(kind) { return .Some((player, kind)) }
+            }
+        }
+    }
+    .None
+}
+
+/// Rounds stored before the order was recorded fall back to seat order.
+priv fn next_set_aside(mut t: Table) -> Option<(u64, ActionKind)> {
+    while (try t.round.set_aside.remove(0)).ok() is .Some(card_id) {
+        if holder_of(t, card_id) is .Some(action) { return .Some(action) }
+    }
+    t.set_aside_action()
+}
+
+priv fn settle_set_aside_action(mut t: Table, player: u64, kind: ActionKind) {
+    if t.is_active(player) {
+        offer_target_action(mut t, player, kind)
+        return
+    }
+    if take_held(mut t, player, kind) is .Some(card) { t.round.discard.push(move card) }
+}
+
+priv fn deal_opening_card(mut t: Table, offset: i64) fails { Rejection } {
+    t.round.opening_seat = t.round.dealer_seat + offset
+    let player = position_of_seat(t.seats, t.round.opening_seat)
+    t.hands[player].status = .Active
+    if is_out_of_cards(t) { return }
+    let card = draw_card(mut t)?
+    t.round.phase = .Dealing
+    t.record(player, .InitialDeal(card.face))
+    receive_card(mut t, player, move card)
+}
+
+priv fn pass_turn(mut t: Table) {
+    let .Some(seat) = t.next_active_seat(t.round.turn_seat) else {
+        finish_all_inactive(mut t)
+        return
+    }
+    t.round.phase = .PlayerTurns
+    t.round.turn_seat = seat
+    t.round.active = .Some(position_of_seat(t.seats, seat))
+}
+
+/// Plays on until someone must decide: set-aside actions first, then the opening deal, then a turn.
+pub fn play_on(mut t: Table) fails { Rejection } {
+    loop {
+        if t.round.phase == .Scoring || t.round.pending.is_some() { return }
+        if t.round.flip3 is .Some(flip3) {
+            if flip3.remaining > 0 && !is_out_of_cards(t) { return }
+            complete_flip_three(mut t)
+        } else if next_set_aside(mut t) is .Some(action) {
+            settle_set_aside_action(mut t, action.0, action.1)
+        } else if t.next_to_deal() is .Some(offset) {
+            deal_opening_card(mut t, offset)?
+        } else {
+            break
+        }
+    }
+    let turns_begin = t.round.opening_seat < opening_end(t)
+    if turns_begin {
+        t.round.opening_seat = opening_end(t)
+        t.round.turn_seat = t.round.dealer_seat - 1
+    }
+    pass_turn(mut t)
+}
+
+priv fn hit(mut t: Table, player: u64) fails { Rejection } {
+    let card = draw_card(mut t)?
+    if t.is_flipping_three(player) {
+        flip_three_draw(mut t, player, move card)
+    } else {
+        t.record(player, .Hit(card.face))
+        receive_card(mut t, player, move card)
+    }
+}
+
+priv fn stay(mut t: Table, player: u64) {
+    t.hands[player].status = .Stayed
+    t.hands[player].round_score = t.hands[player].points_at_risk
+    t.record(player, .Stay)
+}
+
+@derive(std.Json, Copy, Eq, Show)
+pub enum TurnAction {
+    @std.Json(rename_all: "snake_case") Hit,
+    Stay,
+}
+
+pub fn Table.take_turn(mut t: Table, player: u64, action: TurnAction) fails { Rejection } {
+    let on_turn = t.round.phase == .PlayerTurns && t.round.active == .Some(player) && t.hands[player].status != .Absent
+    if !on_turn { fail .InvalidTurn }
+    match action {
+        .Hit => hit(mut t, player)?,
+        .Stay => {
+            if t.is_flipping_three(player) { fail .InvalidTurn }
+            stay(mut t, player)
+        }
+    }
+    play_on(mut t)?
+}
+
+pub fn Table.resolve_action(mut t: Table, source: u64, target: Option<u64>) fails { Rejection } {
+    let .Some(pending) = t.round.pending.clone() else { fail .InvalidAction }
+    if pending.source != source { fail .InvalidAction }
+    let .Some(player) = target else { fail .InvalidTarget }
+    if !pending.eligible.contains(player) { fail .InvalidTarget }
+
+    t.round.pending = .None
+    t.round.phase = .PlayerTurns
+    if pending.resume == .Dealing { t.round.opening_seat = opening_end(t) - 1 }
+    assign_target_action(mut t, source, pending.kind, player)
+    play_on(mut t)?
+}

@@ -33,9 +33,9 @@ If a player ends the round with only plus modifiers and no number cards, the plu
 
 A round ends when there are no active players left because everyone has stayed, frozen, or busted; or immediately when someone flips 7. At round end, busted players score zero. All non-busted players score their number cards plus modifiers, following the scoring order above. Then all cards in front of players, including unused Second Chance cards, go to the discard pile.
 
-The deck handling is slightly unusual. You do not fully reshuffle all cards every round. Cards used in a completed round go to a discard pile. The unused draw deck continues into later rounds. When the draw deck runs out, shuffle the discard pile to form a new draw deck. If the deck runs out mid-round, only shuffle cards already in the discard pile; cards currently in front of players remain unavailable. If both the draw pile and discard pile are empty when a draw is required, that is an invalid domain state and should surface as an error rather than silently scoring or inventing cards.
+The deck handling is slightly unusual. You do not fully reshuffle all cards every round. Cards used in a completed round go to a discard pile. The unused draw deck continues into later rounds. When the draw deck runs out, shuffle the discard pile to form a new draw deck. If the deck runs out mid-round, only shuffle cards already in the discard pile; cards currently in front of players remain unavailable. If both piles are empty, every card is in front of a player. Then a hit is rejected with an error and the player can still stay, a Flip Three ends early as if completed, and players the opening deal has not reached join the round without a card. No cards are invented.
 
-The game ends only after a round in which at least one player has 200+ total points. If one player has the highest score, they win. If multiple players are tied for the highest score at 200+, only those tied contender players continue playing additional rounds until there is one unique winner.
+The game ends only after a round in which at least one player has 200+ total points. If one player has the highest score, they win. If multiple players are tied for the highest score at 200+, all players continue playing additional rounds until there is one unique winner.
 
 Important implementation edge cases:
 
@@ -47,7 +47,7 @@ If a Flip Three is assigned to another player, turn order resumes from the playe
 
 If an action card appears during the opening deal, it resolves immediately. A Freeze can eliminate a player before they receive a starting number card.
 
-If a player receives Flip Three during the opening deal and gives it to someone who has not yet received their initial card, that target begins the manual Flip Three sequence immediately. If they survive, they are not automatically forced to receive another “initial” card later; when reached, they should be asked hit or stay.
+If a player receives Flip Three during the opening deal and gives it to someone who has not yet received their initial card, that target begins the manual Flip Three sequence immediately. If they survive, they are not automatically forced to receive another “initial” card later; when reached, they should be asked hit or stay. The dealer then finishes the opening deal for the remaining players.
 
 If the only active player draws Freeze or Flip Three, they must assign it to themselves.
 

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { APP_ERROR_WIRE_CODE, translateConvexError } from "@/shared/lib/errors/app-error-wire-code";
 import {
+  deckExhausted,
   insufficientPlayers,
   invalidAction,
   InvalidConfirmation,
@@ -45,6 +46,7 @@ describe("AppError wire codes and Errors.* messages", () => {
     invalidTurn(),
     invalidAction(),
     invalidTarget(),
+    deckExhausted(),
     invalidHostName(),
     lobbyCodeUnavailable(),
     lobbyNotFound(),

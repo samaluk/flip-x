@@ -14,6 +14,7 @@ import {
 } from "@/game/application/services";
 import { MatchNotFound, StaleGameState } from "@/shared/lib/errors/domain";
 import type { Id } from "@/convex/_generated/dataModel";
+import { numberCard } from "@/tests/builders/cards";
 
 type RunGameCommandInput = Parameters<typeof runGameCommandProgram>[0];
 
@@ -71,7 +72,6 @@ function makeLayer(overrides: {
           Effect.succeed({
             match: overrides.match ?? null,
             players: [],
-            orderedPlayers: [],
             playerIdMap: new Map(),
             viewerPlayerId: null,
             latestRound: null,
@@ -179,7 +179,7 @@ describe("runGameCommandProgram", () => {
         idempotencyKey: "success-key",
         deterministicStart: {
           roundSeed: {
-            drawPile: [],
+            drawPile: [numberCard("open-1", 1), numberCard("open-2", 2)],
           },
         },
       },
@@ -191,6 +191,7 @@ describe("runGameCommandProgram", () => {
       hostPlayerId: "p1",
       dealerSeat: 0,
       currentRoundNumber: 0,
+      targetScore: 200,
     };
     const players = [
       { _id: "p1", seatIndex: 0, totalScore: 0 },
@@ -203,10 +204,6 @@ describe("runGameCommandProgram", () => {
         Effect.succeed({
           match,
           players,
-          orderedPlayers: [
-            { playerId: "p1", seatIndex: 0 },
-            { playerId: "p2", seatIndex: 1 },
-          ],
           playerIdMap: new Map([
             ["p1", "p1"],
             ["p2", "p2"],
@@ -292,6 +289,7 @@ describe("runGameCommandProgram", () => {
       hostPlayerId: "p1",
       dealerSeat: 0,
       currentRoundNumber: 0,
+      targetScore: 200,
     };
     const players = [
       { _id: "p1", seatIndex: 0, totalScore: 0 },
@@ -305,7 +303,9 @@ describe("runGameCommandProgram", () => {
           type: "START_MATCH",
           expectedVersion: 1,
           idempotencyKey: "analytics-failure-key",
-          deterministicStart: { roundSeed: { drawPile: [] } },
+          deterministicStart: {
+            roundSeed: { drawPile: [numberCard("open-1", 1), numberCard("open-2", 2)] },
+          },
         },
       }).pipe(
         Effect.provide(
@@ -314,10 +314,6 @@ describe("runGameCommandProgram", () => {
               Effect.succeed({
                 match,
                 players,
-                orderedPlayers: [
-                  { playerId: "p1", seatIndex: 0 },
-                  { playerId: "p2", seatIndex: 1 },
-                ],
                 playerIdMap: new Map([
                   ["p1", "p1"],
                   ["p2", "p2"],

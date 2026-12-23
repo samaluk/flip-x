@@ -1,0 +1,200 @@
+namespace flipx
+
+const MIN_PLAYERS: u64 = 2
+
+@derive(std.Json, Copy, Eq, Show)
+pub enum MatchStatus {
+    @std.Json(rename_all: "snake_case") Setup,
+    InProgress,
+    Completed,
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Match {
+    @std.Json(rename_all: "camelCase") pub status: MatchStatus,
+    pub host_player_id: Option<str>,
+    pub winner_player_id: Option<str>,
+    pub dealer_seat: i64,
+    pub current_round_number: i64,
+    pub target_score: i64,
+    pub max_number_card_value: i64,
+}
+
+/// Starting commands take a stacked deck in place of the shuffled or carried-over one.
+@derive(Eq, Show)
+pub enum Command {
+    StartMatch(Option<Vec<Card>>),
+    StartNextRound(Option<Vec<Card>>),
+    TakeTurn(TurnAction),
+    ResolveAction(Option<u64>),
+}
+
+@derive(Eq, Show)
+pub struct Position {
+    pub game: Match,
+    pub seats: Vec<Seat>,
+    pub viewer: Option<u64>,
+    pub hands: Vec<Hand>,
+    pub round: Option<Round>,
+    pub random: u64,
+}
+
+@derive(Eq, Show)
+pub struct Outcome {
+    pub game: Match,
+    pub table: Table,
+    pub breakdowns: Option<Vec<Breakdown>>,
+}
+
+priv struct Decks { draw: Vec<Card>, discard: Vec<Card> }
+
+/// Clears the table after a round. The unused draw pile stays in play.
+priv fn carry_over(move round: Round, move hands: Vec<Hand>) -> Decks {
+    let discard = round.discard
+    for h in move hands {
+        discard.append_move(h.numbers)
+        discard.append_move(h.modifiers)
+        discard.append_move(h.held)
+        discard.append_move(h.received)
+    }
+    Decks { draw: round.draw, discard }
+}
+
+priv fn deal_round(move seats: Vec<Seat>, number: i64, dealer: i64, move decks: Decks, random: u64) -> Table fails { Rejection } {
+    let first = position_of_seat(seats, dealer)
+    let first_seat = seats[first].seat_index
+    let hands: Vec<Hand> = [Hand.empty(.Waiting) for _ in 0..seats.len()]
+    let table = Table {
+        seats,
+        hands,
+        round: Round {
+            phase: .Dealing,
+            number,
+            dealer_seat: dealer,
+            draw: decks.draw,
+            discard: decks.discard,
+            opening_seat: first_seat,
+            turn_seat: first_seat,
+            active: .Some(first),
+            ended_by: .Unknown,
+            pending: .None,
+            flip3: .None,
+            set_aside: [],
+        },
+        events: [],
+        random,
+    }
+    play_on(mut table)?
+    table
+}
+
+priv fn close_round(mut t: Table) -> Vec<Breakdown> {
+    t.round.pending = .None
+    t.round.flip3 = .None
+    t.round.set_aside = []
+    t.round.phase = .Completed
+    let breakdowns: Vec<Breakdown> = []
+    for player in 0..t.hands.len() {
+        let breakdown = t.hands[player].breakdown()
+        breakdowns.push(breakdown)
+        let status = t.hands[player].status
+        if status == .Absent { continue }
+        let score = if status == .Busted { 0 } else { breakdown.final_round_score }
+        t.hands[player].round_score = score
+        t.hands[player].points_at_risk = score
+        t.hands[player].status = .Completed
+        t.seats[player].total_score += score
+        if status != .Busted { t.record(player, .RoundScored(score)) }
+    }
+    breakdowns
+}
+
+/// The only player on the highest score at or above the target. A tie has no winner.
+pub fn unique_winner(seats: Vec<Seat>, target_score: i64) -> Option<u64> {
+    let best: Option<u64> = .None
+    let tied = false
+    for player in 0..seats.len() {
+        let score = seats[player].total_score
+        if score < target_score { continue }
+        let lead = if best is .Some(leader) { score.cmp(seats[leader].total_score) } else { Ordering.Greater }
+        if lead == .Greater {
+            best = .Some(player)
+            tied = false
+        } else if lead == .Equal {
+            tied = true
+        }
+    }
+    if tied { .None } else { best }
+}
+
+priv fn conclude(move game: Match, move table: Table) -> Outcome {
+    if table.round.phase != .Scoring { return Outcome { game, table, breakdowns: .None } }
+    let breakdowns = close_round(mut table)
+    if unique_winner(table.seats, game.target_score) is .Some(winner) {
+        game.status = .Completed
+        game.winner_player_id = .Some(table.seats[winner].player_id.clone())
+    }
+    Outcome { game, table, breakdowns: .Some(move breakdowns) }
+}
+
+priv fn start_match(move at: Position, move stacked: Option<Vec<Card>>) -> Outcome fails { Rejection } {
+    let game = at.game
+    let seats = at.seats
+    let random = at.random
+    if game.status != .Setup { fail .InvalidMatchState }
+    let .Some(viewer) = at.viewer else { fail .PlayerNotJoined }
+    if game.host_player_id != .Some(seats[viewer].player_id.clone()) { fail .NotHost }
+    if seats.len() < MIN_PLAYERS { fail .InsufficientPlayers }
+
+    game.status = .InProgress
+    game.current_round_number = 1
+    let draw: Vec<Card> = []
+    if stacked is .Some(cards) {
+        draw = cards.clone()
+    } else {
+        draw = ordered_deck(game.max_number_card_value)
+        shuffle(mut draw, mut random)
+    }
+    let table = deal_round(move seats, 1, game.dealer_seat, Decks { draw, discard: [] }, random)?
+    conclude(move game, move table)
+}
+
+priv fn start_next_round(move at: Position, move stacked: Option<Vec<Card>>) -> Outcome fails { Rejection } {
+    let game = at.game
+    let seats = at.seats
+    if game.status != .InProgress { fail .InvalidMatchState }
+    if at.viewer.is_none() { fail .PlayerNotJoined }
+    let .Some(previous) = at.round else { fail .MatchNotFound }
+    if previous.phase != .Completed { fail .InvalidMatchState }
+
+    game.dealer_seat = (game.dealer_seat + 1) % seats.len().to_i64()
+    game.current_round_number += 1
+    let decks = if stacked is .Some(cards) {
+        Decks { draw: cards.clone(), discard: [] }
+    } else {
+        carry_over(previous, at.hands)
+    }
+    let table = deal_round(move seats, game.current_round_number, game.dealer_seat, move decks, at.random)?
+    conclude(move game, move table)
+}
+
+pub fn execute(move at: Position, move command: Command) -> Outcome fails { Rejection } {
+    match move command {
+        .StartMatch(stacked) => return start_match(move at, move stacked)?
+        .StartNextRound(stacked) => return start_next_round(move at, move stacked)?
+        .TakeTurn(action) => play(move at, .TakeTurn(action))?
+        .ResolveAction(target) => play(move at, .ResolveAction(target))?
+    }
+}
+
+priv fn play(move at: Position, command: Command) -> Outcome fails { Rejection } {
+    let .Some(round) = at.round else { fail .MatchNotFound }
+    let .Some(player) = at.viewer else { fail .PlayerNotJoined }
+    let table = Table { seats: at.seats, hands: at.hands, round, events: [], random: at.random }
+    match command {
+        .TakeTurn(action) => table.take_turn(player, action)?,
+        .ResolveAction(target) => table.resolve_action(player, target)?,
+        _ => {}
+    }
+    conclude(at.game, move table)
+}

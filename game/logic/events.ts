@@ -1,10 +1,4 @@
-import {
-  isModifierCard,
-  isNumberCard,
-  type ActionKind,
-  type Card,
-  type ModifierCard,
-} from "./card-types";
+import type { ActionKind, ModifierCard } from "./card-types";
 
 export type EventBase<TEventType extends string> = {
   eventType: TEventType;
@@ -220,18 +214,4 @@ export function decodeRoundEvent(event: PersistedRoundEvent): RoundEvent {
       }
       throw new Error(`Unknown round event type: ${event.eventType}`);
   }
-}
-
-export function cardEventPayload(card: Card): CardEventPayload {
-  if (isNumberCard(card)) {
-    return { cardKind: "number", numberValue: card.numberValue };
-  }
-  if (isModifierCard(card)) {
-    return { cardKind: "modifier", modifierValue: card.modifierValue };
-  }
-  return { cardKind: "action", actionKind: card.actionKind };
-}
-
-export function addEvent(events: RoundEvent[], event: RoundEvent) {
-  events.push(event);
 }

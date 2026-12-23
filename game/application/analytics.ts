@@ -85,13 +85,13 @@ export function buildGameCommandAnalyticsEvents(
     },
   ];
 
-  if (input.transition.finalized) {
+  if (input.transition.scoreBreakdowns) {
     events.push({
       distinctId: String(input.sessionId),
       event: ANALYTICS_EVENTS.roundCompleted,
       properties: {
         ...baseProperties,
-        roundNumber: input.transition.roundWrite.round.roundNumber,
+        roundNumber: input.transition.round.roundNumber,
       },
     });
   }

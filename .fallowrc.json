@@ -52,7 +52,7 @@
     "stale-suppressions": "error"
   },
   "duplicates": {
-    "ignore": ["convex/_generated/**", "confect/_generated/**"],
+    "ignore": ["convex/_generated/**", "confect/_generated/**", "game/engine/_generated/**"],
     "mode": "semantic",
     "near": true,
     "minLines": 8,
@@ -105,6 +105,10 @@
         "patterns": ["game/logic/**"]
       },
       {
+        "name": "engine",
+        "patterns": ["game/engine/**"]
+      },
+      {
         "name": "application",
         "patterns": ["game/application/**"]
       },
@@ -136,11 +140,15 @@
     "rules": [
       {
         "from": "logic",
-        "allow": ["shared", "generated"]
+        "allow": ["engine", "shared", "generated"]
+      },
+      {
+        "from": "engine",
+        "allow": ["logic", "shared", "generated"]
       },
       {
         "from": "application",
-        "allow": ["logic", "infrastructure", "shared", "adapters", "generated"]
+        "allow": ["engine", "logic", "infrastructure", "shared", "adapters", "generated"]
       },
       {
         "from": "infrastructure",
@@ -165,6 +173,7 @@
       {
         "from": "tests",
         "allow": [
+          "engine",
           "logic",
           "application",
           "infrastructure",

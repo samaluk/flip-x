@@ -23,8 +23,15 @@ These suites do not require a running Convex backend.
 - Command: `pnpm exec vp run test:engine`
 - Tool: Vitest with `node`
 - Paths: `tests/unit/engine/**`
-- Owns: pure game rules, scoring, turn resolution, Flip Three, card deck construction, deterministic RNG, and deterministic replay diagnostics.
+- Owns: the compiled engine module: scoring, turn resolution, Flip Three, deck construction and shuffling, round completion, seeded match recordings, and deterministic replay diagnostics.
 - Delete duplicate coverage when the assertion needs Convex, React, or persistence to be meaningful.
+
+### Engine Rules (Blood)
+
+- Command: `pnpm exec vp run engine:test`
+- Tool: `blood check` and `blood test` with the pinned toolchain. Needs mise and Clang 16+.
+- Paths: `game/engine/rules/*_tests.blood`
+- Owns: exhaustive and random-play invariants. Not part of `pnpm exec vp run test`.
 
 ### Infrastructure Unit
 

@@ -112,7 +112,7 @@ contract used by the app and its tests. The test config inherits the app
 mapping. The Convex config uses `${configDir}` to resolve the same contract
 from its subdirectory before Fallow inspects the mapping.
 
-Architecture boundaries cover the logic, application, infrastructure, backend,
+Architecture boundaries cover the logic, engine, application, infrastructure, backend,
 shared, UI, adapter, generated, and test zones, with `requireAllFiles` enabled.
 
 Health uses Fallow's defaults: cyclomatic `20`, cognitive `15`, CRAP `30`, and

@@ -31,6 +31,7 @@ describe("deterministic replay contract", () => {
         endedBy: "unknown",
         pendingAction: null,
         pendingFlip3: null,
+        setAsideCardIds: [],
       },
       players: [
         { playerId: "p1", displayName: "Host", seatIndex: 0, totalScore: 0, isOnline: true },

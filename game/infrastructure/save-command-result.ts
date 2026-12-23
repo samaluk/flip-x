@@ -1,9 +1,8 @@
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../convex/_generated/server";
 import type { GameTransition } from "../application/game-transition";
-import type { RoundCompletionOutcome } from "../application/round-completion";
 import type { RoundEvent } from "../logic/events";
-import type { PlayerRoundState, RoundRuntime } from "../logic/round-state";
+import type { PlayerRoundState, RoundRuntime, ScoreBreakdown } from "../logic/round-state";
 import {
   serializePlayerRoundState,
   serializePlayerRoundStatePatch,
@@ -13,7 +12,6 @@ import {
 
 export type SaveCommandResultInput = {
   match: Doc<"matches">;
-  players: Doc<"players">[];
   playerIdMap: Map<string, Id<"players">>;
   transition: GameTransition;
   nowMillis?: number;
@@ -22,16 +20,17 @@ export type SaveCommandResultInput = {
 async function createRound(
   ctx: MutationCtx,
   matchId: Id<"matches">,
-  roundWrite: Extract<GameTransition["roundWrite"], { kind: "create" }>,
+  round: RoundRuntime,
+  startedAt: number,
   playerIdMap: Map<string, Id<"players">>,
   nowMillis: number,
 ) {
   return await ctx.db.insert("rounds", {
     matchId,
-    roundNumber: roundWrite.roundNumber,
-    ...serializeRoundRuntime(roundWrite.round, playerIdMap),
-    startedAt: roundWrite.startedAt,
-    endedAt: roundWrite.round.phase === "completed" ? nowMillis : undefined,
+    roundNumber: round.roundNumber,
+    ...serializeRoundRuntime(round, playerIdMap),
+    startedAt,
+    endedAt: round.phase === "completed" ? nowMillis : undefined,
   });
 }
 
@@ -111,7 +110,7 @@ async function persistEvents(
 async function rewriteScoreBreakdowns(
   ctx: MutationCtx,
   roundId: Id<"rounds">,
-  scoreBreakdowns: RoundCompletionOutcome["scoreBreakdowns"],
+  scoreBreakdowns: Record<string, ScoreBreakdown>,
   playerIdMap: Map<string, Id<"players">>,
 ) {
   const existingBreakdowns = await ctx.db
@@ -133,96 +132,56 @@ async function rewriteScoreBreakdowns(
   }
 }
 
-async function persistRoundCompletionOutcome(ctx: MutationCtx, input: SaveCommandResultInput) {
-  const { playerIdMap, transition } = input;
-  const finalized = transition.finalized;
-
-  if (!finalized) {
-    return false;
-  }
-
-  for (const [playerId, patch] of Object.entries(finalized.playerScorePatches)) {
+async function persistPlayerTotals(
+  ctx: MutationCtx,
+  { match, players }: GameTransition,
+  playerIdMap: Map<string, Id<"players">>,
+) {
+  for (const player of players) {
     // oxlint-disable-next-line typescript/no-non-null-assertion
-    await ctx.db.patch(playerIdMap.get(playerId)!, {
-      totalScore: patch.totalScore,
-      hasWon: patch.hasWon,
+    await ctx.db.patch(playerIdMap.get(player.playerId)!, {
+      totalScore: player.totalScore,
+      hasWon: player.playerId === match.winnerPlayerId,
     });
   }
-
-  return finalized.matchCompleted;
-}
-
-function resolveLatestRoundEntities(transition: GameTransition) {
-  const finalized = transition.finalized;
-  return {
-    round: finalized?.round ?? transition.roundWrite.round,
-    playerStates: finalized?.playerStates ?? transition.playerStates,
-    events: finalized ? [...transition.events, ...finalized.events] : transition.events,
-  };
 }
 
 export function resolveMatchPatch(
   match: Doc<"matches">,
-  transition: GameTransition,
+  next: GameTransition["match"],
   playerIdMap: Map<string, Id<"players">>,
   nowMillis: number,
 ): Partial<Doc<"matches">> {
-  const matchPatch = transition.finalized?.matchPatch;
-  const nextMatchStatus = matchPatch?.status ?? transition.matchUpdateContext.nextMatchStatus;
-  const nextCurrentRoundNumber =
-    matchPatch?.currentRoundNumber ?? transition.matchUpdateContext.nextCurrentRoundNumber;
-  const nextDealerSeat = matchPatch?.dealerSeat ?? transition.matchUpdateContext.nextDealerSeat;
-  const winnerPlayerId = matchPatch?.winnerPlayerId
-    ? playerIdMap.get(matchPatch.winnerPlayerId)
-    : undefined;
-
-  const patch: Partial<Doc<"matches">> = {
+  const winnerPlayerId = next.winnerPlayerId ? playerIdMap.get(next.winnerPlayerId) : undefined;
+  return {
     version: match.version + 1,
     updatedAt: nowMillis,
+    status: next.status,
+    currentRoundNumber: next.currentRoundNumber,
+    dealerSeat: next.dealerSeat,
+    ...(winnerPlayerId ? { winnerPlayerId } : {}),
   };
-
-  if (nextMatchStatus) {
-    patch.status = nextMatchStatus;
-  }
-  if (nextCurrentRoundNumber !== undefined) {
-    patch.currentRoundNumber = nextCurrentRoundNumber;
-  }
-  if (nextDealerSeat !== undefined) {
-    patch.dealerSeat = nextDealerSeat;
-  }
-  if (winnerPlayerId) {
-    patch.winnerPlayerId = winnerPlayerId;
-  }
-
-  return patch;
 }
 
 export async function saveCommandResult(ctx: MutationCtx, input: SaveCommandResultInput) {
   const { match, playerIdMap, transition } = input;
+  const { round, roundWrite, scoreBreakdowns } = transition;
   const nowMillis = input.nowMillis ?? Date.now();
   const roundId =
-    transition.roundWrite.kind === "create"
-      ? await createRound(ctx, match._id, transition.roundWrite, playerIdMap, nowMillis)
-      : transition.roundWrite.roundId;
+    roundWrite.kind === "create"
+      ? await createRound(ctx, match._id, round, roundWrite.startedAt, playerIdMap, nowMillis)
+      : roundWrite.roundId;
 
-  const { round, playerStates, events } = resolveLatestRoundEntities(transition);
+  await persistPlayerStates(ctx, roundId, transition.playerStates, playerIdMap);
+  if (roundWrite.kind === "update") {
+    await persistRoundRuntime(ctx, roundId, round, playerIdMap, nowMillis);
+  }
+  await persistEvents(ctx, roundId, transition.events, playerIdMap, nowMillis);
 
-  await persistPlayerStates(ctx, roundId, playerStates, playerIdMap);
-  await persistRoundRuntime(ctx, roundId, round, playerIdMap, nowMillis);
-  await persistEvents(ctx, roundId, events, playerIdMap, nowMillis);
-
-  let matchCompleted = false;
-
-  if (transition.finalized) {
-    await rewriteScoreBreakdowns(ctx, roundId, transition.finalized.scoreBreakdowns, playerIdMap);
-    matchCompleted = await persistRoundCompletionOutcome(ctx, input);
+  if (scoreBreakdowns) {
+    await rewriteScoreBreakdowns(ctx, roundId, scoreBreakdowns, playerIdMap);
+    await persistPlayerTotals(ctx, transition, playerIdMap);
   }
 
-  const patch = resolveMatchPatch(match, transition, playerIdMap, nowMillis);
-  await ctx.db.patch(match._id, patch);
-
-  return {
-    roundId,
-    matchCompleted,
-  };
+  await ctx.db.patch(match._id, resolveMatchPatch(match, transition.match, playerIdMap, nowMillis));
 }

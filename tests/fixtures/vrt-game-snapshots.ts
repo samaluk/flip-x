@@ -1,5 +1,6 @@
 import type { ActionKind, ModifierCard, NumberCard } from "@/game/logic/card-types";
-import { scoreRound } from "@/game/logic/scoring";
+import { scoreHands } from "@/game/engine/engine";
+import { createDefaultPlayerRoundState } from "@/game/logic/round-state";
 import type { MatchSnapshot } from "@/game/logic/view-models";
 import type { Id } from "@/convex/_generated/dataModel";
 
@@ -67,7 +68,14 @@ function playerRow(args: PlayerArgs): MatchSnapshot["players"][number] {
     modifierCards: args.modifierCards,
     heldActionCards: args.heldActionCards,
     receivedActionCards: args.receivedActionCards ?? [],
-    scoreBreakdown: scoreRound(args.numberCards, args.modifierCards, hasFlip7),
+    scoreBreakdown: scoreHands([
+      {
+        ...createDefaultPlayerRoundState(args.playerId),
+        numberCards: args.numberCards,
+        modifierCards: args.modifierCards,
+        hasFlip7,
+      },
+    ])[args.playerId],
   };
 }
 

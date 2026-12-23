@@ -8,6 +8,7 @@ export const APP_ERROR_WIRE_CODE = {
   InvalidTurn: "INVALID_TURN",
   InvalidAction: "INVALID_ACTION",
   InvalidTarget: "INVALID_TARGET",
+  DeckExhausted: "DECK_EXHAUSTED",
   InvalidHostName: "INVALID_HOST_NAME",
   InvalidGameSettings: "INVALID_GAME_SETTINGS",
   LobbyCodeUnavailable: "LOBBY_CODE_UNAVAILABLE",

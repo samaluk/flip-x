@@ -8,7 +8,13 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   fmt: {
     sortTailwindcss: false,
-    ignorePatterns: ["*.md", "*/_generated/*", "shared/ui/**", "fallow-baselines/**"],
+    ignorePatterns: [
+      "*.md",
+      "*/_generated/*",
+      "game/engine/_generated/*",
+      "shared/ui/**",
+      "fallow-baselines/**",
+    ],
   },
   lint: {
     ignorePatterns: [
@@ -19,6 +25,7 @@ export default defineConfig({
       "build/**",
       "convex/_generated/**",
       "confect/_generated/**",
+      "game/engine/_generated/**",
       "public/**",
       "shared/ui/**",
       "tests/**",

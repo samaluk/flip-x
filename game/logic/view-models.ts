@@ -1,14 +1,13 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { ActionKind, ModifierCard, NumberCard } from "./card-types";
-import { computeScoreBreakdown, type ScoreBreakdown } from "./scoring";
+import { scoreHands } from "../engine/engine";
 import {
   createDefaultPlayerRoundState,
-  type OrderedPlayer,
   type PendingAction,
   type PlayerRoundState,
   type RoundRuntime,
+  type ScoreBreakdown,
 } from "./round-state";
-import { orderedPlayers } from "./turn-order";
 import type { RoundEvent } from "./events";
 import {
   buildGameSettingsSnapshot,
@@ -61,8 +60,8 @@ export type MatchSnapshot = {
     isOnline: boolean;
     roundStatus: PlayerRoundState["status"];
     pointsAtRisk: number;
-    numberCards: NumberCard[];
-    modifierCards: ModifierCard[];
+    numberCards: readonly NumberCard[];
+    modifierCards: readonly ModifierCard[];
     heldActionCards: Array<{ label: string; actionKind: ActionKind }>;
     receivedActionCards: Array<{ label: string; actionKind: ActionKind }>;
     scoreBreakdown: ScoreBreakdown;
@@ -103,10 +102,15 @@ export function buildMatchSnapshot(args: {
   const settings = buildGameSettingsSnapshot(
     args.settings ?? settingsFromMatch({ targetScore: args.targetScore }),
   );
-  const players = orderedPlayers(args.players).map((player) => {
-    const playerState =
-      args.playerStates[player.playerId] ?? createDefaultPlayerRoundState(player.playerId);
-
+  const hands = args.players
+    .toSorted((left, right) => left.seatIndex - right.seatIndex)
+    .map((player) => ({
+      player,
+      playerState:
+        args.playerStates[player.playerId] ?? createDefaultPlayerRoundState(player.playerId),
+    }));
+  const scoreBreakdowns = scoreHands(hands.map(({ playerState }) => playerState));
+  const players = hands.map(({ player, playerState }) => {
     return {
       playerId: player.playerId,
       displayName: player.displayName,
@@ -126,7 +130,7 @@ export function buildMatchSnapshot(args: {
         label: card.label,
         actionKind: card.actionKind,
       })),
-      scoreBreakdown: computeScoreBreakdown(playerState),
+      scoreBreakdown: scoreBreakdowns[playerState.playerId],
       bustCard: playerState.bustCard ?? null,
     };
   });
@@ -184,11 +188,4 @@ export function buildMatchSnapshot(args: {
       ? { isHost: args.hostPlayerId === args.viewerPlayerId }
       : {}),
   };
-}
-
-export function toOrderedPlayers(players: Array<{ playerId: string; seatIndex: number }>) {
-  return orderedPlayers(players).map((player) => ({
-    playerId: player.playerId,
-    seatIndex: player.seatIndex,
-  })) satisfies OrderedPlayer[];
 }

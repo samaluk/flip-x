@@ -1,7 +1,7 @@
 import { Table } from "@confect/server";
 import * as Schema from "effect/Schema";
 
-import { CardValue } from "../card-value-schema";
+import { CardValue } from "../../game/logic/card-types";
 import { Id } from "../_generated/id";
 
 export default Table.make(() =>
@@ -32,6 +32,7 @@ export default Table.make(() =>
         deferredActionCards: Schema.Array(CardValue),
       }),
     ),
+    setAsideCardIds: Schema.optional(Schema.Array(Schema.String)),
     startedAt: Schema.Number,
     endedAt: Schema.optional(Schema.Number),
   }),

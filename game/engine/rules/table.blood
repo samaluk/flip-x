@@ -1,0 +1,202 @@
+namespace flipx
+
+@derive(std.Json, Copy, Eq, Hash, Show)
+pub enum Status {
+    /// Joined after the deal, so the player sits this round out and has no stored hand.
+    @std.Json(rename_all: "snake_case") Absent,
+    Waiting,
+    Active,
+    Stayed,
+    Busted,
+    Frozen,
+    Completed,
+}
+
+@derive(std.Json, Copy, Eq, Hash, Show)
+pub enum Phase {
+    @std.Json(rename_all: "snake_case") Dealing,
+    PlayerTurns,
+    ResolvingAction,
+    Scoring,
+    Completed,
+}
+
+@derive(std.Json, Copy, Eq, Hash, Show)
+pub enum EndedBy {
+    @std.Json(rename_all: "snake_case") AllInactive,
+    Flip7,
+    Unknown,
+}
+
+@derive(std.Json, Copy, Eq, Hash, Show)
+pub enum Resume {
+    @std.Json(rename_all: "snake_case") Dealing,
+    Turns,
+}
+
+/// A player is addressed by position in seat order. `seat_index` is the stored seat number.
+@derive(Eq, Hash, Show)
+pub struct Seat {
+    pub player_id: str,
+    pub seat_index: i64,
+    pub total_score: i64,
+}
+
+@derive(Eq, Hash, Show)
+pub struct Hand {
+    pub status: Status,
+    pub numbers: Vec<Card>,
+    pub modifiers: Vec<Card>,
+    pub held: Vec<Card>,
+    pub received: Vec<Card>,
+    pub round_score: i64,
+    pub points_at_risk: i64,
+    pub has_flip7: bool,
+    pub bust_card: Option<Card>,
+}
+
+@derive(Eq, Hash, Show)
+pub struct Pending {
+    pub source: u64,
+    pub kind: ActionKind,
+    pub eligible: Vec<u64>,
+    pub resume: Resume,
+}
+
+@derive(Eq, Hash, Show)
+pub struct FlipThree {
+    pub source: u64,
+    pub target: u64,
+    pub remaining: i64,
+    pub deferred: Vec<Card>,
+}
+
+@derive(Eq, Hash, Show)
+pub struct Round {
+    pub phase: Phase,
+    pub number: i64,
+    pub dealer_seat: i64,
+    pub draw: Vec<Card>,
+    pub discard: Vec<Card>,
+    pub opening_seat: i64,
+    pub turn_seat: i64,
+    pub active: Option<u64>,
+    pub ended_by: EndedBy,
+    pub pending: Option<Pending>,
+    pub flip3: Option<FlipThree>,
+    /// Ids of action cards still to resolve after a Flip Three, in the order they were drawn.
+    pub set_aside: Vec<str>,
+}
+
+@derive(Copy, Eq, Hash, Show)
+pub enum Happening {
+    InitialDeal(Face),
+    Hit(Face),
+    Flip3Hit(Face),
+    NumberDrawn(i64),
+    ModifierDrawn(Modifier),
+    SecondChanceHeld,
+    SecondChancePassed,
+    SecondChanceDiscarded,
+    SecondChanceUsed(i64),
+    DuplicateBust(i64),
+    Flip7,
+    FreezeApplied,
+    Stay,
+    FlipThreeTargeted(i64),
+    Flip3Completed,
+    DeferredAction(ActionKind),
+    PendingAction(ActionKind),
+    RoundScored(i64),
+}
+
+@derive(Copy, Eq, Hash, Show)
+pub struct Event {
+    pub what: Happening,
+    pub actor: u64,
+    pub target: Option<u64>,
+}
+
+@derive(Eq, Hash, Show)
+pub struct Table {
+    pub seats: Vec<Seat>,
+    pub hands: Vec<Hand>,
+    pub round: Round,
+    pub events: Vec<Event>,
+    pub random: u64,
+}
+
+@derive(std.Json, Copy, Eq, Hash, Show)
+pub enum Rejection {
+    MatchNotFound,
+    PlayerNotJoined,
+    NotHost,
+    InsufficientPlayers,
+    InvalidMatchState,
+    InvalidTurn,
+    InvalidAction,
+    InvalidTarget,
+    DeckExhausted,
+}
+
+pub fn Hand.empty(status: Status) -> Hand {
+    Hand {
+        status,
+        numbers: [],
+        modifiers: [],
+        held: [],
+        received: [],
+        round_score: 0,
+        points_at_risk: 0,
+        has_flip7: false,
+        bust_card: .None,
+    }
+}
+
+pub fn Hand.holds_number(h: Hand, value: i64) -> bool {
+    for card in h.numbers {
+        if card.face == .Number(value) { return true }
+    }
+    false
+}
+
+pub fn Hand.held_position(h: Hand, kind: ActionKind) -> Option<u64> {
+    for i in 0..h.held.len() {
+        if h.held[i].face == .Action(kind) { return .Some(i) }
+    }
+    .None
+}
+
+pub fn Table.is_active(t: Table, player: u64) -> bool { t.hands[player].status == .Active }
+
+pub fn Table.active_players(t: Table) -> Vec<u64> {
+    [p for p in 0..t.hands.len() if t.is_active(p)]
+}
+
+/// Seat numbers wrap around the table in both directions.
+pub fn position_of_seat(seats: Vec<Seat>, seat: i64) -> u64 {
+    let total = seats.len().to_i64()
+    (((seat % total) + total) % total).to_u64()
+}
+
+pub fn Table.next_active_seat(t: Table, seat: i64) -> Option<i64> {
+    for offset in 1..=t.seats.len().to_i64() {
+        let player = position_of_seat(t.seats, seat + offset)
+        if t.is_active(player) { return .Some(t.seats[player].seat_index) }
+    }
+    .None
+}
+
+pub fn Table.focus(mut t: Table, player: u64) {
+    t.round.turn_seat = t.seats[player].seat_index
+    t.round.active = .Some(player)
+}
+
+/// Records an event whose actor is also its target.
+pub fn Table.record(mut t: Table, player: u64, what: Happening) {
+    t.events.push(Event { what, actor: player, target: .Some(player) })
+}
+
+pub fn Table.is_flipping_three(t: Table, player: u64) -> bool {
+    if t.round.flip3 is .Some(flip3) { flip3.target == player && flip3.remaining > 0 } else { false }
+}

@@ -1,101 +1,44 @@
-import { productionRng, type RngService } from "./rng";
+import * as Schema from "effect/Schema";
 
-export type NumberCard = {
-  id: string;
-  type: "number";
-  label: string;
-  numberValue: number;
-};
+export const ActionKind = Schema.Literals(["flip_three", "freeze", "second_chance"]);
+export type ActionKind = (typeof ActionKind)["Type"];
 
-export type ModifierValue = number | "x2";
+export const NumberCard = Schema.Struct({
+  id: Schema.String,
+  type: Schema.Literal("number"),
+  label: Schema.String,
+  numberValue: Schema.Number,
+});
+export type NumberCard = (typeof NumberCard)["Type"];
 
-export type ModifierCard = {
-  id: string;
-  type: "modifier";
-  label: string;
-  modifierValue: ModifierValue;
-};
+export const ModifierCard = Schema.Struct({
+  id: Schema.String,
+  type: Schema.Literal("modifier"),
+  label: Schema.String,
+  modifierValue: Schema.Union([
+    Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(2), Schema.isMultipleOf(2)),
+    Schema.Literal("x2"),
+  ]),
+});
+export type ModifierCard = (typeof ModifierCard)["Type"];
+export type ModifierValue = ModifierCard["modifierValue"];
 
-export type ActionKind = "flip_three" | "freeze" | "second_chance";
+export const ActionCard = Schema.Struct({
+  id: Schema.String,
+  type: Schema.Literal("action"),
+  label: Schema.String,
+  actionKind: ActionKind,
+});
+export type ActionCard = (typeof ActionCard)["Type"];
 
-export type ActionCard = {
-  id: string;
-  type: "action";
-  label: string;
-  actionKind: ActionKind;
-};
+const PlayableNumberCard = NumberCard.mapFields((fields) => ({
+  ...fields,
+  numberValue: Schema.Number.check(Schema.isInt(), Schema.isBetween({ minimum: 0, maximum: 1000 })),
+}));
+export const PlayableCard = Schema.Union([PlayableNumberCard, ModifierCard, ActionCard]);
 
-export type Card = NumberCard | ModifierCard | ActionCard;
-
-export type BuildDeckOptions = {
-  maxNumberCardValue?: number;
-};
-
-function buildModifierValues(maxNumberCardValue: number): ModifierValue[] {
-  const modifiers: ModifierValue[] = [];
-  for (let modifierValue = 2; modifierValue <= maxNumberCardValue - 2; modifierValue += 2) {
-    modifiers.push(modifierValue);
-  }
-  modifiers.push("x2");
-  return modifiers;
-}
-
-export function buildOrderedDeck(options: BuildDeckOptions = {}) {
-  const cards: Card[] = [];
-  const maxNumberCardValue = options.maxNumberCardValue ?? 12;
-
-  let sequence = 0;
-
-  const addCard = (
-    card: Omit<NumberCard, "id"> | Omit<ModifierCard, "id"> | Omit<ActionCard, "id">,
-  ) => {
-    cards.push({
-      ...card,
-      id: `${card.type}-${sequence}`,
-    });
-    sequence += 1;
-  };
-
-  addCard({ type: "number", label: "0", numberValue: 0 });
-
-  for (let numberValue = 1; numberValue <= maxNumberCardValue; numberValue += 1) {
-    for (let count = 0; count < numberValue; count += 1) {
-      addCard({
-        type: "number",
-        label: String(numberValue),
-        numberValue,
-      });
-    }
-  }
-
-  for (const actionKind of ["flip_three", "freeze", "second_chance"] as const) {
-    for (let count = 0; count < 3; count += 1) {
-      addCard({
-        type: "action",
-        label: actionKind,
-        actionKind,
-      });
-    }
-  }
-
-  for (const modifierValue of buildModifierValues(maxNumberCardValue)) {
-    addCard({
-      type: "modifier",
-      label: modifierValue === "x2" ? "x2" : `+${modifierValue}`,
-      modifierValue,
-    });
-  }
-
-  return cards;
-}
-
-function shuffleDeck(cards: readonly Card[], rng: RngService = productionRng) {
-  return rng.shuffle(cards);
-}
-
-export function createDeck(rng?: RngService, options: BuildDeckOptions = {}) {
-  return shuffleDeck(buildOrderedDeck(options), rng);
-}
+export const CardValue = Schema.Union([NumberCard, ModifierCard, ActionCard]);
+export type Card = (typeof CardValue)["Type"];
 
 export function isNumberCard(card: Card): card is NumberCard {
   return card.type === "number";

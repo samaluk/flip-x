@@ -1,7 +1,8 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { CardValue } from "@/confect/card-value-schema";
+import { DeterministicStartOptions } from "@/confect/deterministic-schema";
+import { CardValue } from "@/game/logic/card-types";
 
 describe("Confect schema precision", () => {
   it("decodes valid card variants", async () => {
@@ -50,6 +51,28 @@ describe("Confect schema precision", () => {
         label: "+3",
         modifierValue: 3,
       }),
+    ).rejects.toThrow();
+  });
+
+  it.each([1.5, -1, 1001])(
+    "rejects a stacked deck with a number card of %s",
+    async (numberValue) => {
+      await expect(
+        Schema.decodeUnknownPromise(DeterministicStartOptions)({
+          roundSeed: { drawPile: [{ id: "n", type: "number", label: "n", numberValue }] },
+        }),
+      ).rejects.toThrow();
+    },
+  );
+
+  it.each([
+    { title: "an empty stacked deck", ids: [] },
+    { title: "repeated card ids", ids: ["same", "same"] },
+  ])("rejects $title", async ({ ids }) => {
+    const drawPile = ids.map((id) => ({ id, type: "number", label: "1", numberValue: 1 }));
+
+    await expect(
+      Schema.decodeUnknownPromise(DeterministicStartOptions)({ roundSeed: { drawPile } }),
     ).rejects.toThrow();
   });
 });
