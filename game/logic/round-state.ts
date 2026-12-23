@@ -43,6 +43,7 @@ export const RoundRuntime = Schema.Struct({
   endedBy: Schema.Literals(["all_inactive", "flip7", "unknown"]),
   pendingAction: Schema.NullOr(PendingAction),
   pendingFlip3: Schema.NullOr(PendingFlip3),
+  setAsideCardIds: Schema.Array(Schema.String),
 });
 export type RoundRuntime = (typeof RoundRuntime)["Type"];
 

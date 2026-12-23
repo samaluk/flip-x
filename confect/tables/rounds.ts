@@ -32,6 +32,7 @@ export default Table.make(() =>
         deferredActionCards: Schema.Array(CardValue),
       }),
     ),
+    setAsideCardIds: Schema.optional(Schema.Array(Schema.String)),
     startedAt: Schema.Number,
     endedAt: Schema.optional(Schema.Number),
   }),

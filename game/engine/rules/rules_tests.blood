@@ -1,6 +1,7 @@
 namespace flipx
 
 const ROUND_ENDS: u8 = 0
+const STAYING: u8 = 0
 
 @derive(Eq, Hash, Show, Copy)
 priv enum Move {
@@ -18,13 +19,13 @@ priv struct Play {
 }
 
 /// Counts Flip Three draws from the event log alone.
-priv fn draws_owed_after(owed: i64, events: Vec<Event>) -> i64 {
+priv fn draws_owed_after(owed: i64, events: Vec<Event>, draw_pile_empty: bool) -> i64 {
     let left = owed
     for e in events {
         match e.what {
             .FlipThreeTargeted(_) => { left = 3 }
             .Flip3Hit(_) => { left -= 1 }
-            .Flip3Completed => if left != 0 { return -1 },
+            .Flip3Completed => if left != 0 && !draw_pile_empty { return -1 },
             _ => {}
         }
     }
@@ -82,7 +83,12 @@ priv fn round_breaks(t: Table) -> Option<str> {
             let .Some(active) = r.active else { return .Some("someone is on turn") }
             if !t.is_active(active) { return .Some("only an active player is on turn") }
             if r.pending.is_some() { return .Some("no choice is pending during turns") }
+            if r.flip3.is_none() {
+                if t.hands.any({ h => h.status == .Waiting }) { return .Some("the opening deal finishes before turns") }
+                if t.set_aside_action().is_some() { return .Some("set-aside actions resolve before turns") }
+            }
             if r.flip3 is .Some(flip3) {
+                if is_out_of_cards(t) { return .Some("a Flip Three stops when no cards are left") }
                 if flip3.target != active || flip3.remaining < 1 || flip3.remaining > 3 {
                     return .Some("the Flip Three target is on turn with draws left")
                 }
@@ -99,8 +105,8 @@ priv fn round_breaks(t: Table) -> Option<str> {
         .Scoring => {
             let flipped = t.hands.any({ h => h.has_flip7 })
             if flipped != (r.ended_by == .Flip7) { return .Some("Flip 7 ends the round") }
-            if r.ended_by == .Unknown && !r.draw.is_empty() { return .Some("a round ends for a reason") }
-            if r.ended_by == .AllInactive && !t.active_players().is_empty() { return .Some("nobody is left") }
+            let playing = t.hands.any({ h => h.status is .Active | .Waiting })
+            if !flipped && (r.ended_by != .AllInactive || playing) { return .Some("otherwise a round ends when nobody is left") }
         }
         .Completed => {}
     }
@@ -126,17 +132,18 @@ priv fn seats(count: u64) -> Vec<Seat> {
     [Seat { player_id: "p$i", seat_index: i.to_i64(), total_score: 0 } for i in 0..count]
 }
 
-priv fn open_play(players: u64, move draw: Vec<Card>) -> Play {
+priv fn open_play(players: u64, move draw: Vec<Card>) -> Play fails { Rejection } {
     let dealt_cards = draw.len()
-    let table = deal_round(seats(players), 1, 0, move draw)
-    let draws_owed = draws_owed_after(0, table.events)
+    let decks = Decks { draw: draw.clone(), discard: [] }
+    let table = deal_round(seats(players), 1, 0, move decks, 0)?
+    let draws_owed = draws_owed_after(0, table.events, table.round.draw.is_empty())
     table.events = []
     Play { table, dealt_cards, draws_owed }
 }
 
 priv fn moves(p: Play) -> Vec<Move> {
     match p.table.round.phase {
-        .PlayerTurns => if p.table.round.flip3.is_some() { [.Hit] } else { [.Hit, .Stay] },
+        .PlayerTurns => if p.table.round.flip3.is_some() { [.Hit] } else if is_out_of_cards(p.table) { [.Stay] } else { [.Hit, .Stay] },
         .ResolvingAction => {
             let .Some(pending) = p.table.round.pending else { return [] }
             [Move.Target(target) for target in pending.eligible]
@@ -159,7 +166,8 @@ priv fn advance(p: Play, m: Move) -> Option<Play> {
         .Rest => return .None,
     }
     if applied.is_err() { return .None }
-    let owed = draws_owed_after(p.draws_owed, next.table.events)
+    next.table.random = 0
+    let owed = draws_owed_after(p.draws_owed, next.table.events, next.table.round.draw.is_empty())
     next.draws_owed = if next.table.round.flip3.is_some() || owed < 0 { owed } else { 0 }
     next.table.events = []
     .Some(next)
@@ -188,7 +196,8 @@ impl verify.Model<Play, Move> for SmallDecks {
                 draw.push(Card { id: "c$i", label: "", face: FACES[rest % FACES.len()] })
                 rest /= FACES.len()
             }
-            out.push(open_play(m.players, move draw))
+            let .Ok(play) = try open_play(m.players, move draw) else { return }
+            out.push(move play)
         }
     }
     fn actions(_m: Self, s: Play, mut out: Vec<Move>) {
@@ -206,8 +215,10 @@ impl verify.Named<Move> for SmallDecks {
 
 impl verify.Temporal<Play, Move, u8, u8> for SmallDecks {
     fn holds(_m: Self, _p: u8, s: Play) -> bool { s.table.round.phase == .Scoring }
-    fn properties(_m: Self, mut props: Vec<verify.Property<u8>>, mut _fair: Vec<verify.Fairness<u8>>) {
+    fn law(_m: Self, a: Move) -> Option<u8> { if a == .Stay { .Some(STAYING) } else { .None } }
+    fn properties(_m: Self, mut props: Vec<verify.Property<u8>>, mut fair: Vec<verify.Fairness<u8>>) {
         props.push(.Eventually { pred: ROUND_ENDS })
+        fair.push(.Strong { law: STAYING })
     }
 }
 
@@ -220,21 +231,52 @@ test "every line of play over every five-card deck keeps the rules and ends" {
 
 priv const PLAYED_MOVES: u64 = 200
 
-test "random play through full decks keeps the rules and ends" (seed: u64) {
-    verify.property(.{ name: "full_decks", seed, trials: 400 }) { mut t =>
-        let players = 2 + t.pick(6)
-        let draw = ordered_deck(12 + 2 * t.pick(5).to_i64())
-        shuffle(mut draw, t.draw<u64>())
-        let play = open_play(players, move draw)
-        let kept = broken_rule(play).is_none()
-        for _ in 0..PLAYED_MOVES {
-            if !kept || play.table.round.phase == .Scoring { break }
-            let options = moves(play)
-            let chosen = if options.len() == 2 && options[0] == .Hit && t.pick(4) > 0 { 0u64 } else { t.pick(options.len()) }
-            let .Some(next) = advance(play, options[chosen]) else { return false }
-            play = next
-            kept = broken_rule(play).is_none()
+priv fn position_after(o: Outcome, viewer: u64, random: u64) -> Position {
+    Position {
+        game: o.game.clone(),
+        seats: o.table.seats.clone(),
+        viewer: .Some(viewer),
+        hands: o.table.hands.clone(),
+        round: .Some(o.table.round.clone()),
+        random,
+    }
+}
+
+test "random matches keep one deck and every rule across rounds" (seed: u64) {
+    verify.property(.{ name: "matches", seed, trials: 60 }) { mut t =>
+        let players = 2 + t.pick(5)
+        let deck_size = ordered_deck(12).len()
+        let game = Match {
+            status: .Setup, host_player_id: .Some("p0"), winner_player_id: .None, dealer_seat: 0,
+            current_round_number: 0, target_score: 200, max_number_card_value: 12,
         }
-        kept && play.table.round.phase == .Scoring
+        let opening = Position { game, seats: seats(players), viewer: .Some(0), hands: [], round: .None, random: t.draw<u64>() }
+        let .Ok(state) = try execute(move opening, .StartMatch(.None)) else { return false }
+        for _ in 0..600u64 {
+            if state.game.status == .Completed { break }
+            if state.breakdowns.is_none() {
+                let play = Play { table: state.table.clone(), dealt_cards: deck_size, draws_owed: 0 }
+                if play.table.round.flip3 is .Some(flip3) { play.draws_owed = flip3.remaining }
+                if broken_rule(play).is_some() { return false }
+            } else if cards_on_table(state.table).len() != deck_size { return false }
+
+            let random = t.draw<u64>()
+            let options = moves(Play { table: state.table.clone(), dealt_cards: deck_size, draws_owed: 0 })
+            let player = if state.table.round.pending is .Some(p) { p.source } else { state.table.round.active ?? 0 }
+            let command: Command = if state.breakdowns.is_some() {
+                .StartNextRound(.None)
+            } else {
+                let early = try execute(position_after(state, 0, random), .StartNextRound(.None))
+                if !(early is .Err(.InvalidMatchState)) { return false }
+                match options[if t.pick(3) == 0 { t.pick(options.len()) } else { 0 }] {
+                    .Target(target) => .ResolveAction(.Some(target)),
+                    .Stay => .TakeTurn(.Stay),
+                    _ => .TakeTurn(.Hit),
+                }
+            }
+            let .Ok(next) = try execute(position_after(state, player, random), move command) else { return false }
+            state = next
+        }
+        true
     }
 }

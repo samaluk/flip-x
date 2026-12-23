@@ -37,6 +37,7 @@ export function serializeRoundRuntime(round: RoundRuntime, playerIdMap: PlayerId
           deferredActionCards: [...round.pendingFlip3.deferredActionCards],
         }
       : undefined,
+    setAsideCardIds: [...round.setAsideCardIds],
   };
 }
 
@@ -67,6 +68,7 @@ export function deserializeRoundRuntime(doc: Doc<"rounds">): RoundRuntime {
           deferredActionCards: doc.pendingFlip3.deferredActionCards.filter(isActionCard),
         } satisfies NonNullable<RoundRuntime["pendingFlip3"]>)
       : null,
+    setAsideCardIds: doc.setAsideCardIds ?? [],
   };
 }
 

@@ -31,6 +31,12 @@ export const ActionCard = Schema.Struct({
 });
 export type ActionCard = (typeof ActionCard)["Type"];
 
+const PlayableNumberCard = NumberCard.mapFields((fields) => ({
+  ...fields,
+  numberValue: Schema.Number.check(Schema.isInt(), Schema.isBetween({ minimum: 0, maximum: 1000 })),
+}));
+export const PlayableCard = Schema.Union([PlayableNumberCard, ModifierCard, ActionCard]);
+
 export const CardValue = Schema.Union([NumberCard, ModifierCard, ActionCard]);
 export type Card = (typeof CardValue)["Type"];
 

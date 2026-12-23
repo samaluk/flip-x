@@ -26,6 +26,7 @@ describe("pure match snapshot view model contract", () => {
         endedBy: "unknown",
         pendingAction: null,
         pendingFlip3: null,
+        setAsideCardIds: [],
       },
       players: [
         {

@@ -72,11 +72,10 @@ priv fn next_random(mut state: u64) -> u64 {
 }
 
 /// Fisher-Yates over the top 53 bits of each draw.
-pub fn shuffle(mut cards: Vec<Card>, seed: u64) {
-    let state = seed
+pub fn shuffle(mut cards: Vec<Card>, mut random: u64) {
     let i: u64 = cards.len()
     while i > 1 {
-        let pick: u64 = ((next_random(mut state) >> 11) * i) >> 53
+        let pick: u64 = ((next_random(mut random) >> 11) * i) >> 53
         i -= 1
         cards.swap(i, pick)
     }

@@ -125,18 +125,16 @@ pub struct RoundWire {
     ended_by: flipx.EndedBy,
     pending_action: Option<PendingWire>,
     @std.Json(rename: "pendingFlip3") pending_flip3: Option<FlipThreeWire>,
+    @std.Json(rename: "setAsideCardIds") set_aside: Vec<str>,
 }
 
-@derive(std.Json)
-priv enum DeckWire {
-    @std.Json(rename_all: "camelCase") Shuffled { high: u32, low: u32 },
-    Stacked { cards: Vec<flipx.Card> },
-}
+@derive(std.Json, Copy)
+priv struct SeedWire { high: u32, low: u32 }
 
 @derive(std.Json)
 priv enum CommandWire {
-    @std.Json(rename_all: "camelCase") StartMatch { deck: DeckWire },
-    StartNextRound { deck: DeckWire },
+    @std.Json(rename_all: "camelCase") StartMatch { @std.Json(rename: "stackedDeck") stacked_deck: Option<Vec<flipx.Card>> },
+    StartNextRound { @std.Json(rename: "stackedDeck") stacked_deck: Option<Vec<flipx.Card>> },
     TakeTurn { action: flipx.TurnAction },
     ResolveAction { @std.Json(rename: "targetPlayerId") target_player_id: str },
 }
@@ -150,6 +148,7 @@ priv enum RequestWire {
         @std.Json(rename: "viewerPlayerId") viewer_player_id: Option<str>,
         hands: Vec<HandWire>,
         round: Option<RoundWire>,
+        seed: SeedWire,
     },
     Score { hands: Vec<HandWire> },
 }
@@ -265,20 +264,14 @@ priv fn read_round(seats: Vec<flipx.Seat>, move r: RoundWire) -> flipx.Round fai
         ended_by: r.ended_by,
         pending,
         flip3,
-    }
-}
-
-priv fn read_deck(move d: DeckWire) -> flipx.Deck {
-    match move d {
-        .Shuffled { high, low } => .Shuffled((high.to_u64() << 32) | low.to_u64())
-        .Stacked { cards } => .Stacked(cards)
+        set_aside: r.set_aside,
     }
 }
 
 priv fn read_command(seats: Vec<flipx.Seat>, move c: CommandWire) -> flipx.Command {
     match move c {
-        .StartMatch { deck } => .StartMatch(read_deck(move deck))
-        .StartNextRound { deck } => .StartNextRound(read_deck(move deck))
+        .StartMatch { stacked_deck } => .StartMatch(stacked_deck)
+        .StartNextRound { stacked_deck } => .StartNextRound(stacked_deck)
         .TakeTurn { action } => .TakeTurn(action)
         .ResolveAction { target_player_id } => .ResolveAction(position(seats, target_player_id))
     }
@@ -372,6 +365,7 @@ priv fn write_round(seats: Vec<flipx.Seat>, move r: flipx.Round) -> RoundWire {
         } else { .None },
         draw_pile: r.draw,
         discard_pile: r.discard,
+        set_aside: r.set_aside,
     }
 }
 
@@ -425,7 +419,7 @@ priv fn write_outcome(move o: flipx.Outcome) -> ResponseWire {
 
 priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
     match move std.json.decode_bytes<RequestWire>(request)? {
-        .Execute { command, game, players, viewer_player_id, hands, round } => {
+        .Execute { command, game, players, viewer_player_id, hands, round, seed } => {
             let seats = read_seats(move players)
             let at = flipx.Position {
                 game,
@@ -433,6 +427,7 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
                 hands: read_hands(seats, move hands)?,
                 round: if round is .Some(r) { .Some(read_round(seats, r.clone())?) } else { .None },
                 seats: seats.clone(),
+                random: (seed.high.to_u64() << 32) | seed.low.to_u64(),
             }
             match move (try flipx.execute(move at, read_command(seats, move command))) {
                 .Ok(outcome) => write_outcome(move outcome)

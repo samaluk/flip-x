@@ -41,35 +41,47 @@ A trap discards the instance, and the next call starts a fresh one.
 `saveCommandResult` over an in-memory database and digests every table after each command. Before the
 TypeScript rules were removed, the same harness ran at `c03ccfb` and on the Blood engine. All 10,600
 matches agreed on every rejection, event and stored row, and 600 shuffles agreed on card order.
-`baseline.json` and `shuffles.json` are recordings of the **TypeScript** engine. Regenerate them only
-for an intended rule change.
+`shuffles.json` still holds card orders recorded from TypeScript. `baseline.json` was recorded again
+from the Blood engine after the rule fixes below. Regenerate it only for an intended rule change.
 
 `rules_tests.blood` checks rules that were written separately from the engine. It explores every line
-of play over all 7,776 five-card decks for three players, proves that each round ends, and plays
-random full-deck games.
+of play over all 7,776 five-card decks for three players, proves that each round ends if players keep
+choosing to stay, and plays random matches that must keep one deck across rounds.
 
 Measured on an Apple Silicon laptop:
 
 | | TypeScript | Blood |
 | --- | ---: | ---: |
-| Module, raw / gzip | | 290,642 / 93,707 bytes |
+| Module, raw / gzip | | 293,219 / 95,151 bytes |
 | Decode and instantiate | | 0.5 ms |
 | One hit, four players (Node, p50) | 0.002 ms | 0.09 ms |
 | Turn mutation (local Convex, p50) | 35 ms | 40 ms |
 | Snapshot query (local Convex, p50) | 26 ms | 30 ms |
 
-## Inherited behaviour that breaks `docs/game-rules.md`
+## Rule fixes made after the port
 
-The port kept these as they were. Each needs its own decision and a new baseline.
+The TypeScript rules broke `docs/game-rules.md`, and the port first kept that behaviour. These are now
+fixed:
 
-1. A player who freezes themselves with the first card of the opening deal ends the round, because
-   nobody is active yet. The other players get no cards.
-2. When a Flip Three sets aside two action cards and the first one needs a target choice, the second
-   stays in the player's hand and never resolves.
-3. `START_NEXT_ROUND` is accepted while a round is still in play.
-4. Every round gets a fresh deck, and an empty draw pile ends the round. The rules say to carry the
-   deck over and reshuffle the discard pile.
-5. After a tie at the target, everyone plays on, not only the tied players.
+1. The opening deal always reaches every waiting player. Freezing yourself with the first card used to
+   end the round, and an opening Flip Three used to leave later players without a turn.
+2. Every action card set aside during a Flip Three resolves, in draw order, even across nested Flip
+   Threes. The second one used to be stranded when the first needed a target choice. Rounds store the
+   order in the optional `setAsideCardIds`.
+3. `START_NEXT_ROUND` is rejected with `INVALID_MATCH_STATE` while a round is in play.
+4. The draw pile carries over between rounds, and the discard pile is reshuffled when it runs out. If
+   both are empty a hit fails with `DECK_EXHAUSTED`. A Flip Three then ends early and the opening deal
+   lets the remaining players in without a card, so a round can always finish.
+
+After a tie at the target everyone keeps playing. That was always the behaviour, and the rules now
+say so.
+
+In 600 seeded matches replayed on both versions, every first difference came from one of these four
+fixes. Stored rounds need no migration. A round that stopped mid-deal finishes its deal, and a
+stranded card resolves, on the next turn.
+
+The engine works in whole numbers. Stacked decks sent to the API must now have at least one card,
+unique card ids and whole card values from 0 to 1000. The app never sends one, so stored cards with other values are not supported.
 
 ## Consequences
 

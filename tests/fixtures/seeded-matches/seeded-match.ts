@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { Cause, Effect, Exit, Layer } from "effect";
+import { Cause, Effect, Exit, Layer, Random as EffectRandom } from "effect";
 
 import type { MutationCtx } from "@/convex/_generated/server";
 import type { GameCommand } from "@/game/application/game-command";
@@ -170,7 +170,7 @@ function chooseMove(database: MemoryDatabase, random: Random): Move {
   const start: Move["command"] = {
     type: match.status === "setup" ? "START_MATCH" : "START_NEXT_ROUND",
     expectedVersion,
-    deterministicStart,
+    ...(random.chance(0.6) ? {} : { deterministicStart }),
   };
 
   if (random.chance(0.08)) {
@@ -185,7 +185,7 @@ function chooseMove(database: MemoryDatabase, random: Random): Move {
           expectedVersion,
         },
         { type: "START_MATCH", deterministicStart, expectedVersion },
-        ...(random.chance(0.1) ? [start] : []),
+        start,
       ]),
     };
   }
@@ -263,16 +263,27 @@ export async function playSeededMatch(
   setupMatch(database, random);
   const steps: SeededStep[] = [];
 
-  while (steps.length < MAX_STEPS && database.rows("matches")[0]!.status !== "completed") {
+  const isOver = () =>
+    database.rows("matches")[0]!.status === "completed" ||
+    steps.filter((step) => step.outcome === "DeckExhausted").length === 3;
+
+  while (steps.length < MAX_STEPS && !isOver()) {
     maybeSeatLatePlayer(database, random);
     const move = chooseMove(database, random);
+    const entropy = seededRandom(seed * MAX_STEPS + steps.length);
     const eventsBefore = database.rows("roundEvents").length;
     const exit = await Effect.runPromiseExit(
       runGameCommandProgram({
         matchId: "match" as never,
         sessionId: "session" as never,
         command: { ...move.command, idempotencyKey: `step-${steps.length}` },
-      }).pipe(Effect.provide(memoryLayer(database, move.viewer))),
+      }).pipe(
+        Effect.provide(memoryLayer(database, move.viewer)),
+        Effect.provideService(EffectRandom.Random, {
+          nextIntUnsafe: () => entropy.below(2 ** 32),
+          nextDoubleUnsafe: entropy.next,
+        }),
+      ),
     );
     const failure = Exit.isFailure(exit) ? (Cause.squash(exit.cause) as { _tag?: string }) : null;
     if (failure && !failure._tag) throw failure;

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { scoreHands } from "@/game/engine/engine";
 import type { PlayerRoundState } from "@/game/logic/round-state";
-import { modifierCard, numberCard } from "@/tests/builders/cards";
+import { actionCard, modifierCard, numberCard } from "@/tests/builders/cards";
 import { accept, enginePosition, rejectionOf } from "@/tests/builders/engine";
 import { playerRoundState } from "@/tests/builders/player-round-state";
-import { createTurnRound } from "@/tests/builders/round-runtime";
+import { createRoundRuntime, createTurnRound, testPlayers2P } from "@/tests/builders/round-runtime";
 
 function lastPlayerStays(
   totals: [number, number],
@@ -63,13 +63,64 @@ describe("round completion", () => {
           { playerId: "p1", seatIndex: 0 },
           { playerId: "p2", seatIndex: 1 },
         ],
-        { match: { dealerSeat: 1, currentRoundNumber: 4 } },
+        {
+          match: { dealerSeat: 1, currentRoundNumber: 4 },
+          round: createRoundRuntime({ phase: "completed" }),
+        },
       ),
       { type: "START_NEXT_ROUND", drawPile: [numberCard("a", 3), numberCard("b", 5)] },
     );
 
     expect(match).toMatchObject({ dealerSeat: 0, currentRoundNumber: 5 });
     expect(round).toMatchObject({ roundNumber: 5, activePlayerId: "p1", phase: "player_turns" });
+  });
+
+  it("carries the draw pile over and discards every hand", () => {
+    const [bust, second] = [numberCard("bust", 9), actionCard("second", "second_chance")];
+    const { round, playerStates } = accept(
+      enginePosition(testPlayers2P, {
+        round: createRoundRuntime({
+          phase: "completed",
+          drawPile: [numberCard("a", 1), numberCard("b", 2), numberCard("c", 3)],
+          discardPile: [bust],
+        }),
+        playerStates: {
+          p1: playerRoundState({
+            playerId: "p1",
+            status: "completed",
+            numberCards: [numberCard("hand", 9)],
+            bustCard: bust,
+          }),
+          p2: playerRoundState({
+            playerId: "p2",
+            status: "completed",
+            modifierCards: [modifierCard("plus", 4)],
+            heldActionCards: [second],
+            receivedActionCards: [actionCard("freeze", "freeze")],
+          }),
+        },
+      }),
+      { type: "START_NEXT_ROUND" },
+    );
+
+    expect(playerStates.p2?.numberCards).toEqual([numberCard("a", 1)]);
+    expect(playerStates.p1?.numberCards).toEqual([numberCard("b", 2)]);
+    expect(round.drawPile).toEqual([numberCard("c", 3)]);
+    expect(round.discardPile.map((card) => card.id)).toEqual([
+      "bust",
+      "hand",
+      "plus",
+      "second",
+      "freeze",
+    ]);
+  });
+
+  it("rejects starting the next round while one is in play", () => {
+    expect(
+      rejectionOf(enginePosition(testPlayers2P, { round: createTurnRound() }), {
+        type: "START_NEXT_ROUND",
+      }),
+    ).toBe("InvalidMatchState");
   });
 
   it.each([

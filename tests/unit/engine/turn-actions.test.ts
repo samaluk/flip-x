@@ -176,4 +176,28 @@ describe("turn actions", () => {
     expect(resolved.round.activePlayerId).toBe("p3");
     expect(resolved.round.turnSeatIndex).toBe(2);
   });
+
+  it("reshuffles the discard pile when the draw pile is empty", () => {
+    const round = createTurnRound();
+    round.discardPile = [numberCard("a", 4), numberCard("b", 5)];
+
+    const resolved = takeTurn(testPlayers3P, round, createActivePlayerStates(), "p1", "hit");
+
+    expect(resolved.round.discardPile).toEqual([]);
+    expect(
+      [...resolved.round.drawPile, ...(resolved.playerStates.p1?.numberCards ?? [])]
+        .map((card) => card.id)
+        .toSorted(),
+    ).toEqual(["a", "b"]);
+    expect(resolved.round.phase).toBe("player_turns");
+  });
+
+  it("rejects a draw when every card is in front of a player", () => {
+    const position = enginePosition(testPlayers3P, {
+      round: createTurnRound(),
+      playerStates: createActivePlayerStates(),
+    });
+
+    expect(rejectionOf(position, { type: "TAKE_TURN", action: "hit" })).toBe("DeckExhausted");
+  });
 });

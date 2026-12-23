@@ -37,6 +37,7 @@ const RejectionReason = Schema.Literals([
   "InvalidTurn",
   "InvalidAction",
   "InvalidTarget",
+  "DeckExhausted",
 ]);
 
 const EngineResponse = Schema.Union([
@@ -98,28 +99,16 @@ function breakdownsByPlayer(scores: (typeof PlayerScores)["Type"]) {
 
 const randomWord = Random.nextIntBetween(0, 0xffff_ffff);
 
-type EngineDeck =
-  | { stacked: { cards: readonly Card[] } }
-  | { shuffled: { high: number; low: number } };
-
-function deckFor(drawPile: readonly Card[] | undefined): Effect.Effect<EngineDeck> {
-  return drawPile
-    ? Effect.succeed({ stacked: { cards: drawPile } })
-    : Effect.all({ high: randomWord, low: randomWord }).pipe(
-        Effect.map((seed) => ({ shuffled: seed })),
-      );
-}
-
 function encodeCommand(command: EngineCommand) {
   switch (command.type) {
     case "START_MATCH":
-      return Effect.map(deckFor(command.drawPile), (deck) => ({ startMatch: { deck } }));
+      return { startMatch: { stackedDeck: command.drawPile ?? null } };
     case "START_NEXT_ROUND":
-      return Effect.map(deckFor(command.drawPile), (deck) => ({ startNextRound: { deck } }));
+      return { startNextRound: { stackedDeck: command.drawPile ?? null } };
     case "TAKE_TURN":
-      return Effect.succeed({ takeTurn: { action: command.action } });
+      return { takeTurn: { action: command.action } };
     case "RESOLVE_ACTION":
-      return Effect.succeed({ resolveAction: { targetPlayerId: command.targetPlayerId } });
+      return { resolveAction: { targetPlayerId: command.targetPlayerId } };
     default:
       return assertNever(command);
   }
@@ -134,17 +123,18 @@ export function executeCommand(
   command: EngineCommand,
 ): Effect.Effect<EngineOutcome, CommandRejected> {
   return Effect.gen(function* () {
-    const encodedCommand = yield* encodeCommand(command);
+    const seed = yield* Effect.all({ high: randomWord, low: randomWord });
     const response = yield* Effect.sync(() =>
       decodeResponse(
         callEngine({
           execute: {
-            command: encodedCommand,
+            command: encodeCommand(command),
             game: position.match,
             players: position.players,
             viewerPlayerId: position.viewerPlayerId,
             hands: Object.values(position.playerStates),
             round: position.round,
+            seed,
           },
         }),
       ),

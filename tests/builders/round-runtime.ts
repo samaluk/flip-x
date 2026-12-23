@@ -26,6 +26,7 @@ export function createRoundRuntime(overrides: Partial<RoundRuntime> = {}): Mutab
     endedBy: "unknown",
     pendingAction: null,
     pendingFlip3: null,
+    setAsideCardIds: [],
     ...overrides,
   };
 }
@@ -37,7 +38,7 @@ export function createPlayerRoundStates(players = testPlayers): MutableStates {
 }
 
 export function createTurnRound(): Mutable<RoundRuntime> {
-  return createRoundRuntime({ phase: "player_turns" });
+  return createRoundRuntime({ phase: "player_turns", openingSeatIndex: testPlayers.length });
 }
 
 export function createActivePlayerStates(players = testPlayers): MutableStates {

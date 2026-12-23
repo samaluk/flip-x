@@ -84,6 +84,8 @@ pub struct Round {
     pub ended_by: EndedBy,
     pub pending: Option<Pending>,
     pub flip3: Option<FlipThree>,
+    /// Ids of action cards still to resolve after a Flip Three, in the order they were drawn.
+    pub set_aside: Vec<str>,
 }
 
 @derive(Copy, Eq, Hash, Show)
@@ -121,6 +123,7 @@ pub struct Table {
     pub hands: Vec<Hand>,
     pub round: Round,
     pub events: Vec<Event>,
+    pub random: u64,
 }
 
 @derive(std.Json, Copy, Eq, Hash, Show)
@@ -133,6 +136,7 @@ pub enum Rejection {
     InvalidTurn,
     InvalidAction,
     InvalidTarget,
+    DeckExhausted,
 }
 
 pub fn Hand.empty(status: Status) -> Hand {

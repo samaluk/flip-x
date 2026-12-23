@@ -5,6 +5,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../convex/_generated/server";
 import {
   type AppError,
+  deckExhausted,
   insufficientPlayers,
   invalidAction,
   invalidMatchState,
@@ -65,6 +66,8 @@ function toAppError(reason: CommandRejected["reason"], matchId: Id<"matches">): 
       return invalidAction();
     case "InvalidTarget":
       return invalidTarget();
+    case "DeckExhausted":
+      return deckExhausted();
     default:
       return assertNever(reason);
   }

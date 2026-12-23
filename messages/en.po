@@ -1002,6 +1002,11 @@ msgid "That target is not allowed."
 msgstr "That target is not allowed."
 
 #: shared/lib/errors/use-app-errors.ts
+msgctxt "Errors.IqCrTE"
+msgid "No cards are left to draw. Every card is in front of a player."
+msgstr "No cards are left to draw. Every card is in front of a player."
+
+#: shared/lib/errors/use-app-errors.ts
 msgctxt "Errors.pGqwhk"
 msgid "Enter a valid host name."
 msgstr "Enter a valid host name."

@@ -14,6 +14,9 @@ export function useAppErrors() {
     [APP_ERROR_WIRE_CODE.InvalidTurn]: t("It is not your turn or the turn is invalid."),
     [APP_ERROR_WIRE_CODE.InvalidAction]: t("That action is not valid right now."),
     [APP_ERROR_WIRE_CODE.InvalidTarget]: t("That target is not allowed."),
+    [APP_ERROR_WIRE_CODE.DeckExhausted]: t(
+      "No cards are left to draw. Every card is in front of a player.",
+    ),
     [APP_ERROR_WIRE_CODE.InvalidHostName]: t("Enter a valid host name."),
     [APP_ERROR_WIRE_CODE.InvalidGameSettings]: t("Choose valid game settings."),
     [APP_ERROR_WIRE_CODE.LobbyCodeUnavailable]: t("Could not assign a lobby code. Try again."),

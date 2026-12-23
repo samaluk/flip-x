@@ -36,7 +36,7 @@ describe("engine module", () => {
     }));
     const response = callEngine({
       execute: {
-        command: { startMatch: { deck: { stacked: { cards } } } },
+        command: { startMatch: { stackedDeck: cards } },
         game: {
           status: "setup",
           hostPlayerId: "p1",
@@ -53,6 +53,7 @@ describe("engine module", () => {
         viewerPlayerId: "p1",
         hands: [],
         round: null,
+        seed: { high: 0, low: 0 },
       },
     });
 

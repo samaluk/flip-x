@@ -14,6 +14,7 @@ import {
 } from "@/game/application/services";
 import { MatchNotFound, StaleGameState } from "@/shared/lib/errors/domain";
 import type { Id } from "@/convex/_generated/dataModel";
+import { numberCard } from "@/tests/builders/cards";
 
 type RunGameCommandInput = Parameters<typeof runGameCommandProgram>[0];
 
@@ -178,7 +179,7 @@ describe("runGameCommandProgram", () => {
         idempotencyKey: "success-key",
         deterministicStart: {
           roundSeed: {
-            drawPile: [],
+            drawPile: [numberCard("open-1", 1), numberCard("open-2", 2)],
           },
         },
       },
@@ -302,7 +303,9 @@ describe("runGameCommandProgram", () => {
           type: "START_MATCH",
           expectedVersion: 1,
           idempotencyKey: "analytics-failure-key",
-          deterministicStart: { roundSeed: { drawPile: [] } },
+          deterministicStart: {
+            roundSeed: { drawPile: [numberCard("open-1", 1), numberCard("open-2", 2)] },
+          },
         },
       }).pipe(
         Effect.provide(

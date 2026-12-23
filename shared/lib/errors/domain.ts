@@ -29,6 +29,12 @@ class InvalidTarget extends Schema.TaggedError<InvalidTarget>()("InvalidTarget",
 
 export const invalidTarget = (): AppError => new InvalidTarget({ message: W.InvalidTarget });
 
+class DeckExhausted extends Schema.TaggedError<DeckExhausted>()("DeckExhausted", {
+  message: Schema.String,
+}) {}
+
+export const deckExhausted = (): AppError => new DeckExhausted({ message: W.DeckExhausted });
+
 class InvalidHostName extends Schema.TaggedError<InvalidHostName>()("InvalidHostName", {
   message: Schema.String,
 }) {}
@@ -156,6 +162,7 @@ export const AppErrorSchema = Schema.Union([
   InvalidTurn,
   InvalidAction,
   InvalidTarget,
+  DeckExhausted,
   InvalidHostName,
   InvalidGameSettings,
   LobbyCodeUnavailable,

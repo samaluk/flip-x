@@ -50,6 +50,7 @@ describe("infrastructure serializers", () => {
         cardsRemaining: 2,
         deferredActionCards: [actionCard],
       },
+      setAsideCardIds: ["a1"],
     };
 
     const serialized = serializeRoundRuntime(round, playerIds);
@@ -63,6 +64,9 @@ describe("infrastructure serializers", () => {
     } as Doc<"rounds">;
 
     expect(deserializeRoundRuntime(doc)).toEqual(round);
+    expect(deserializeRoundRuntime({ ...doc, setAsideCardIds: undefined }).setAsideCardIds).toEqual(
+      [],
+    );
   });
 
   it("round-trips player round state through persisted fields", () => {
