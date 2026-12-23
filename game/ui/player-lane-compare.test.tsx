@@ -58,10 +58,11 @@ describe("arePlayerLanePropsEqual", () => {
     expect(arePlayerLanePropsEqual(left, right)).toBe(false);
   });
 
-  it("returns true when onSelectTarget identity changes but truthiness stays the same", () => {
+  it("returns false when onSelectTarget changes", () => {
     const left = laneProps({ onSelectTarget: () => {} });
     const right = laneProps({ onSelectTarget: () => {} });
-    expect(arePlayerLanePropsEqual(left, right)).toBe(true);
+    expect(arePlayerLanePropsEqual(left, right)).toBe(false);
+    expect(arePlayerLanePropsEqual(left, { ...left })).toBe(true);
   });
 
   it("returns false when onSelectTarget truthiness flips", () => {
