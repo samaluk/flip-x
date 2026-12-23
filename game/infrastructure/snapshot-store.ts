@@ -98,6 +98,7 @@ async function buildSnapshotFromLoadedMatch(
     version: match.version,
     lobbyCode: match.lobbyCode,
     hostPlayerId: match.hostPlayerId ?? null,
+    winnerPlayerId: match.winnerPlayerId,
     targetScore: match.targetScore,
     settings: settingsFromMatch(match),
     currentRoundNumber: match.currentRoundNumber,

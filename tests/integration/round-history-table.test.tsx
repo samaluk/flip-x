@@ -113,7 +113,7 @@ describe("round history table", () => {
     expect(screen.getAllByText("+18").length).toBeGreaterThan(0);
   });
 
-  it("shows live projection copy, winner state, and target distance", () => {
+  it("does not call a live projection past the target a win", () => {
     render(
       withIntlEn(
         <RoundHistoryTable
@@ -147,7 +147,38 @@ describe("round history table", () => {
 
     expect(screen.getByText(/live/i)).toBeInTheDocument();
     expect(screen.getByText("137 to target")).toBeInTheDocument();
-    expect(screen.getByText("Winner")).toBeInTheDocument();
+    expect(screen.getByText("Target reached")).toBeInTheDocument();
+    expect(screen.queryByText("Winner")).not.toBeInTheDocument();
+  });
+
+  it("marks only the winner, in the final round, when several players pass the target", () => {
+    const score = (playerId: "p1" | "p2", totalScore: number) => ({
+      playerId,
+      roundScore: 10,
+      totalScore,
+      pointsToTarget: 0,
+      reachedTarget: true,
+    });
+    const round = (roundNumber: number, p1: number, p2: number) => ({
+      roundNumber,
+      phase: "completed" as const,
+      isCurrentRound: false,
+      scores: [score("p1", p1), score("p2", p2)],
+    });
+
+    render(
+      withIntlEn(
+        <RoundHistoryTable
+          players={players}
+          history={[round(1, 205, 205), round(2, 215, 230)]}
+          winnerPlayerId={players[1]!.playerId}
+        />,
+      ),
+    );
+
+    expect(screen.getAllByText("Winner")).toHaveLength(1);
+    expect(screen.getByRole("cell", { name: /R2\. Total 230, round \+10\. Winner/ })).toBeVisible();
+    expect(screen.getAllByText("Target reached")).toHaveLength(3);
   });
 
   it("renders a horizontal scroll container", () => {

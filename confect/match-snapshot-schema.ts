@@ -98,6 +98,7 @@ export const MatchSnapshot = Schema.Struct({
   currentRoundNumber: Schema.Number,
   dealerSeat: Schema.Number,
   viewerPlayerId: Schema.NullOr(Schema.String),
+  winnerPlayerId: Schema.optional(Schema.String),
   activePlayerId: Schema.NullOr(Schema.String),
   pendingAction: Schema.NullOr(PendingAction),
   pendingFlip3: Schema.NullOr(PendingFlip3),

@@ -322,6 +322,28 @@ function resolveCallText(
   return labels.waiting;
 }
 
+type MatchOverLabels = {
+  viewerWon: (points: string) => string;
+  playerWon: (name: string, points: string) => string;
+  over: string;
+};
+
+function findWinner(snapshot: MatchSnapshot) {
+  return snapshot.players.find((player) => player.playerId === snapshot.winnerPlayerId);
+}
+
+function matchOverText(
+  winner: HudPlayer | undefined,
+  viewerWon: boolean,
+  labels: MatchOverLabels,
+): string {
+  if (!winner) {
+    return labels.over;
+  }
+  const points = String(winner.totalScore);
+  return viewerWon ? labels.viewerWon(points) : labels.playerWon(winner.displayName, points);
+}
+
 type GameTableHudProps = {
   snapshot: MatchSnapshot;
   isPending: boolean;
@@ -338,6 +360,16 @@ function GameTableHud({
   viewerPlayer,
 }: GameTableHudProps) {
   const t = useExtracted("GameTable");
+  const winner = findWinner(snapshot);
+  const matchResult =
+    snapshot.status === "completed"
+      ? matchOverText(winner, winner?.playerId === snapshot.viewerPlayerId, {
+          viewerWon: (points) => t("You win the match with {points} points!", { points }),
+          playerWon: (name, points) =>
+            t("{name} wins the match with {points} points!", { name, points }),
+          over: t("The match is over."),
+        })
+      : null;
   const callText = resolveCallText(
     { roundStatus: snapshot.roundStatus, activeDisplayName: activePlayer?.displayName },
     {
@@ -357,7 +389,7 @@ function GameTableHud({
     >
       <MatchHeader snapshot={snapshot} isPending={isPending} activePlayer={activePlayer} />
       <div className="grid gap-3 border-bs border-border px-4 py-2.5 sm:grid-cols-2 sm:px-5">
-        <TableCall callText={callText} viewerPlayer={viewerPlayer} />
+        <TableCall callText={callText} matchResult={matchResult} viewerPlayer={viewerPlayer} />
         <LatestResolution
           latestBody={latestBody}
           latestPlayerNames={snapshot.latestEvent?.playerNames}
@@ -376,6 +408,7 @@ type MatchHeaderProps = {
 function MatchHeader({ snapshot, isPending, activePlayer }: MatchHeaderProps) {
   const t = useExtracted("GameTable");
   const matchComplete = snapshot.status === "completed";
+  const winner = findWinner(snapshot);
 
   let matchStatus: string;
   switch (snapshot.status) {
@@ -422,6 +455,12 @@ function MatchHeader({ snapshot, isPending, activePlayer }: MatchHeaderProps) {
         <Badge variant="outline" className="hidden sm:inline-flex">
           {t("Dealer position {n}", { n: String(snapshot.dealerSeat + 1) })}
         </Badge>
+        {winner ? (
+          <Badge variant="default" className="max-w-48" data-slot="match-winner">
+            <TrophyIcon className="size-3" aria-hidden />
+            <span className="truncate">{t("Winner: {name}", { name: winner.displayName })}</span>
+          </Badge>
+        ) : null}
         {activePlayer ? (
           <Badge variant="default" className="max-w-48">
             <UserRoundIcon className="size-3" aria-hidden />
@@ -443,10 +482,11 @@ function MatchHeader({ snapshot, isPending, activePlayer }: MatchHeaderProps) {
 
 type TableCallProps = {
   callText: string;
+  matchResult: string | null;
   viewerPlayer: HudPlayer | undefined;
 };
 
-function TableCall({ callText, viewerPlayer }: TableCallProps) {
+function TableCall({ callText, matchResult, viewerPlayer }: TableCallProps) {
   const t = useExtracted("GameTable");
 
   return (
@@ -454,7 +494,12 @@ function TableCall({ callText, viewerPlayer }: TableCallProps) {
       <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
         {t("Table call")}
       </div>
-      <div className="text-sm leading-snug text-foreground">{callText}</div>
+      <div className="text-sm leading-snug text-foreground">
+        <span aria-live="polite" data-slot="match-result">
+          {matchResult}
+        </span>
+        {matchResult ? null : callText}
+      </div>
       {viewerPlayer ? (
         <div className="text-xs text-muted-foreground">
           {t("You are playing as {name}", { name: viewerPlayer.displayName })}
@@ -641,7 +686,11 @@ function RoundHistorySection({ snapshot }: RoundHistorySectionProps) {
           <AccordionItem value="history">
             <AccordionTrigger size="lg">{tHistory("Score by round")}</AccordionTrigger>
             <AccordionContent>
-              <RoundHistoryTable history={snapshot.roundHistory} players={snapshot.players} />
+              <RoundHistoryTable
+                history={snapshot.roundHistory}
+                players={snapshot.players}
+                winnerPlayerId={snapshot.winnerPlayerId}
+              />
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="breakdown">

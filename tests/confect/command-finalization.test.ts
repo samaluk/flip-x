@@ -43,6 +43,8 @@ describe("Confect command runner finalization", () => {
       assertTrue(roundState.players.every((player) => player.totalScore >= 0));
       assertEquals(winningPlayers.length, 1);
       assertEquals(roundState.winnerPlayerId, winningPlayers[0]?.playerId ?? null);
+      assertEquals(finalSnapshot.winnerPlayerId, winningPlayers[0]?.playerId);
+      assertEquals(finalSnapshot.activePlayerId, null);
     }).pipe(Effect.provide(TestConfect.layer())),
   );
 });

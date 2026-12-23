@@ -337,6 +337,37 @@ export const vrtSnapshotRoundComplete: MatchSnapshot = {
   ]),
 };
 
+const MATCH_COMPLETE_TOTALS = [
+  { playerId: RILEY, totals: [84, 162, 204] },
+  { playerId: SAM, totals: [98, 195, 215] },
+  { playerId: JORDAN, totals: [12, 30, 30] },
+];
+
+/** Match over: Sam and Riley both passed the target, and Sam scored higher. */
+export const vrtSnapshotMatchComplete: MatchSnapshot = {
+  ...vrtSnapshotRoundComplete,
+  status: "completed",
+  winnerPlayerId: SAM,
+  players: vrtSnapshotRoundComplete.players.map((player) => ({
+    ...player,
+    totalScore:
+      MATCH_COMPLETE_TOTALS.find(({ playerId }) => playerId === player.playerId)?.totals.at(-1) ??
+      player.totalScore,
+  })),
+  roundHistory: [0, 1, 2].map((round) => ({
+    roundNumber: round + 1,
+    phase: "completed",
+    isCurrentRound: false,
+    scores: MATCH_COMPLETE_TOTALS.map(({ playerId, totals }) => ({
+      playerId,
+      roundScore: totals[round]! - (totals[round - 1] ?? 0),
+      totalScore: totals[round]!,
+      pointsToTarget: Math.max(200 - totals[round]!, 0),
+      reachedTarget: totals[round]! >= 200,
+    })),
+  })),
+};
+
 /** Viewer has seven unique numbers (flip 7). */
 export const vrtSnapshotFlip7Hand: MatchSnapshot = {
   ...vrtSnapshotMidRound,
