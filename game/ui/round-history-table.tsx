@@ -8,10 +8,12 @@ import { cn } from "@/shared/lib/utils";
 export type RoundHistoryTableProps = {
   history: MatchSnapshot["roundHistory"];
   players: MatchSnapshot["players"];
+  winnerPlayerId?: MatchSnapshot["winnerPlayerId"];
 };
 
-export function RoundHistoryTable({ history, players }: RoundHistoryTableProps) {
+export function RoundHistoryTable({ history, players, winnerPlayerId }: RoundHistoryTableProps) {
   const t = useExtracted("RoundHistory");
+  const finalRoundNumber = history.at(-1)?.roundNumber;
   const orderedPlayers = [...players].toSorted((left, right) => left.seatIndex - right.seatIndex);
 
   if (history.length === 0) {
@@ -98,9 +100,16 @@ export function RoundHistoryTable({ history, players }: RoundHistoryTableProps) 
                     entry.phase === "projected"
                       ? t("R{round}*", { round: String(entry.roundNumber) })
                       : t("R{round}", { round: String(entry.roundNumber) });
-                  const statusText = score.reachedTarget
-                    ? t("Winner")
-                    : t("{points} to target", { points: String(score.pointsToTarget) });
+                  const wonHere =
+                    player.playerId === winnerPlayerId && entry.roundNumber === finalRoundNumber;
+                  let statusText = t("{points} to target", {
+                    points: String(score.pointsToTarget),
+                  });
+                  if (wonHere) {
+                    statusText = t("Winner");
+                  } else if (score.reachedTarget) {
+                    statusText = t("Target reached");
+                  }
 
                   return (
                     <td
@@ -108,7 +117,7 @@ export function RoundHistoryTable({ history, players }: RoundHistoryTableProps) 
                       className={cn(
                         "border-be p-4",
                         entry.phase === "projected" && "border-dashed bg-primary/5",
-                        score.reachedTarget && "bg-primary/10",
+                        wonHere && "bg-primary/10",
                       )}
                       aria-label={t("{player}, {round}. Total {total}, round +{gain}. {status}", {
                         player: player.displayName,
@@ -135,9 +144,7 @@ export function RoundHistoryTable({ history, players }: RoundHistoryTableProps) 
                             score.reachedTarget ? "text-primary" : "text-muted-foreground",
                           )}
                         >
-                          {score.reachedTarget
-                            ? t("Winner")
-                            : t("{points} to target", { points: String(score.pointsToTarget) })}
+                          {statusText}
                         </div>
                       </div>
                     </td>

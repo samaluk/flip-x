@@ -443,6 +443,21 @@ msgid "Turn actions"
 msgstr "Acciones de turno"
 
 #: game/screens/game-table-view.tsx
+msgctxt "GameTable.6naKDD"
+msgid "You win the match with {points} points!"
+msgstr "¡Ganas la partida con {points} puntos!"
+
+#: game/screens/game-table-view.tsx
+msgctxt "GameTable.bUO4OT"
+msgid "{name} wins the match with {points} points!"
+msgstr "¡{name} gana la partida con {points} puntos!"
+
+#: game/screens/game-table-view.tsx
+msgctxt "GameTable.wTfot7"
+msgid "The match is over."
+msgstr "La partida ha terminado."
+
+#: game/screens/game-table-view.tsx
 msgctxt "GameTable.KAmBEa"
 msgid "The round is scored and ready for the next deal."
 msgstr "La ronda está puntuada y lista para la siguiente repartida."
@@ -486,6 +501,11 @@ msgstr "Ronda {round} de una carrera a {target} puntos."
 msgctxt "GameTable.AAwp4y"
 msgid "Dealer position {n}"
 msgstr "Posición de mano {n}"
+
+#: game/screens/game-table-view.tsx
+msgctxt "GameTable.3tDMEL"
+msgid "Winner: {name}"
+msgstr "Ganador: {name}"
 
 #: game/screens/game-table-view.tsx
 msgctxt "GameTable.3iKhP_"
@@ -722,14 +742,19 @@ msgid "Seat {seat}"
 msgstr "Puesto {seat}"
 
 #: game/ui/round-history-table.tsx
+msgctxt "RoundHistory.h0NFb4"
+msgid "{points} to target"
+msgstr "{points} para la meta"
+
+#: game/ui/round-history-table.tsx
 msgctxt "RoundHistory.H-vBOj"
 msgid "Winner"
 msgstr "Ganador"
 
 #: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.h0NFb4"
-msgid "{points} to target"
-msgstr "{points} para la meta"
+msgctxt "RoundHistory.eGMVxz"
+msgid "Target reached"
+msgstr "Meta alcanzada"
 
 #: game/ui/round-history-table.tsx
 msgctxt "RoundHistory.yw99BZ"

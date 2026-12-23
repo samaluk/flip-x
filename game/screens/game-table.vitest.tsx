@@ -7,6 +7,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import type { MatchSnapshot } from "@/game/logic/view-models";
 import {
   vrtSnapshotFlip7Hand,
+  vrtSnapshotMatchComplete,
   vrtSnapshotMidRound,
   vrtSnapshotPendingFreeze,
   vrtSnapshotRoundComplete,
@@ -65,6 +66,12 @@ describe("GameTable VRT", () => {
     expect(screen.getByRole("button", { name: /start next round/i })).toBeInTheDocument();
     expect(screen.getByText("Busted")).toBeInTheDocument();
     await expect(page.getByTestId("vrt-game-table")).toMatchScreenshot("game-round-complete");
+  });
+
+  test("finished match announces the winner", async () => {
+    await renderGameTable(vrtSnapshotMatchComplete);
+    await page.viewport(1440, 2400);
+    await expect(page.getByTestId("vrt-game-table")).toMatchScreenshot("game-match-complete");
   });
 
   test("viewer flip 7 hand", async () => {

@@ -443,6 +443,21 @@ msgid "Turn actions"
 msgstr "Turn actions"
 
 #: game/screens/game-table-view.tsx
+msgctxt "GameTable.6naKDD"
+msgid "You win the match with {points} points!"
+msgstr "You win the match with {points} points!"
+
+#: game/screens/game-table-view.tsx
+msgctxt "GameTable.bUO4OT"
+msgid "{name} wins the match with {points} points!"
+msgstr "{name} wins the match with {points} points!"
+
+#: game/screens/game-table-view.tsx
+msgctxt "GameTable.wTfot7"
+msgid "The match is over."
+msgstr "The match is over."
+
+#: game/screens/game-table-view.tsx
 msgctxt "GameTable.KAmBEa"
 msgid "The round is scored and ready for the next deal."
 msgstr "The round is scored and ready for the next deal."
@@ -486,6 +501,11 @@ msgstr "Round {round} of a race to {target} points."
 msgctxt "GameTable.AAwp4y"
 msgid "Dealer position {n}"
 msgstr "Dealer position {n}"
+
+#: game/screens/game-table-view.tsx
+msgctxt "GameTable.3tDMEL"
+msgid "Winner: {name}"
+msgstr "Winner: {name}"
 
 #: game/screens/game-table-view.tsx
 msgctxt "GameTable.3iKhP_"
@@ -722,14 +742,19 @@ msgid "Seat {seat}"
 msgstr "Seat {seat}"
 
 #: game/ui/round-history-table.tsx
+msgctxt "RoundHistory.h0NFb4"
+msgid "{points} to target"
+msgstr "{points} to target"
+
+#: game/ui/round-history-table.tsx
 msgctxt "RoundHistory.H-vBOj"
 msgid "Winner"
 msgstr "Winner"
 
 #: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.h0NFb4"
-msgid "{points} to target"
-msgstr "{points} to target"
+msgctxt "RoundHistory.eGMVxz"
+msgid "Target reached"
+msgstr "Target reached"
 
 #: game/ui/round-history-table.tsx
 msgctxt "RoundHistory.yw99BZ"

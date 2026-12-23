@@ -41,6 +41,7 @@ export type MatchSnapshot = {
   currentRoundNumber: number;
   dealerSeat: number;
   viewerPlayerId: Id<"players"> | null;
+  winnerPlayerId?: Id<"players">;
   activePlayerId: string | null;
   pendingAction: PendingAction | null;
   pendingFlip3: {
@@ -81,6 +82,7 @@ export function buildMatchSnapshot(args: {
   version: number;
   lobbyCode?: string;
   hostPlayerId?: Id<"players"> | null;
+  winnerPlayerId?: Id<"players">;
   targetScore: number;
   settings?: GameSettings;
   currentRoundNumber: number;
@@ -165,7 +167,8 @@ export function buildMatchSnapshot(args: {
     currentRoundNumber: args.currentRoundNumber,
     dealerSeat: args.dealerSeat,
     viewerPlayerId: args.viewerPlayerId,
-    activePlayerId: args.round?.activePlayerId ?? null,
+    activePlayerId:
+      args.round && args.round.phase !== "completed" ? args.round.activePlayerId : null,
     pendingAction: args.round?.pendingAction ?? null,
     pendingFlip3: args.round?.pendingFlip3
       ? {
@@ -183,6 +186,7 @@ export function buildMatchSnapshot(args: {
     players,
     latestEvent,
     roundHistory: args.roundHistory,
+    ...(args.winnerPlayerId ? { winnerPlayerId: args.winnerPlayerId } : {}),
     ...(args.lobbyCode ? { lobbyCode: args.lobbyCode } : {}),
     ...(args.hostPlayerId && args.viewerPlayerId
       ? { isHost: args.hostPlayerId === args.viewerPlayerId }
