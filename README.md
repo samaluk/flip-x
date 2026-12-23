@@ -7,6 +7,8 @@ mechanics are used for homage and gameplay only.
 flip-x is a shared-table web app with live turn tracking, action-card resolution, and
 automatic scoring to 200 points.
 
+**Play it at [flip-x-lake.vercel.app](https://flip-x-lake.vercel.app).**
+
 ## Stack
 
 - Next.js 16
