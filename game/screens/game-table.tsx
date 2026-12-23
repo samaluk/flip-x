@@ -1,7 +1,6 @@
 "use client";
 
 import * as Result from "effect/Result";
-import { useTransition } from "react";
 
 import refs from "@/confect/_generated/refs";
 import { GameTableView } from "@/game/screens/game-table-view";
@@ -13,6 +12,7 @@ import {
 import type { AppError } from "@/shared/lib/errors/domain";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 import { toastResultMutationFailure } from "@/shared/lib/result-mutation-toast";
+import { useSingleFlight } from "@/shared/lib/use-single-flight";
 import type { MatchSnapshot } from "@/game/logic/view-models";
 
 type TakeTurnArgs = {
@@ -72,17 +72,15 @@ export function GameTable({ snapshot }: { snapshot: MatchSnapshot }) {
   const resolveAction = useSessionConfectMutation(refs.public.turns.resolveAction);
   const startNextRound = useSessionConfectMutation(refs.public.rounds.startNextRound);
   const { gameActionFailed, translateToast: translateError } = useAppErrors();
-  const [isPending, startTransition] = useTransition();
+  const { isPending, run } = useSingleFlight();
 
   function runMutation(action: () => Promise<Result.Result<unknown, AppError>>) {
-    const result = action();
-
-    startTransition(async () => {
-      await toastResultMutationFailure(result, {
+    run(() =>
+      toastResultMutationFailure(action(), {
         missingMessage: gameActionFailed,
         translateError,
-      });
-    });
+      }),
+    );
   }
 
   function handleHit() {

@@ -57,9 +57,8 @@ export function arePlayerLanePropsEqual(left: PlayerLaneProps, right: PlayerLane
       return false;
     }
   }
-  // why: only the presence of the callback matters for rendering (a new arrow
-  // function is created on every parent render), not its identity.
-  if (Boolean(left.onSelectTarget) !== Boolean(right.onSelectTarget)) {
+  // why: the callback carries the match version, so a lane that keeps an old one sends rejected choices.
+  if (left.onSelectTarget !== right.onSelectTarget) {
     return false;
   }
   return arePlayersEqual(left.player, right.player);
