@@ -1,0 +1,83 @@
+namespace flipx
+
+@derive(std.Json, Copy, Eq, Hash, Show)
+pub enum ActionKind {
+    @std.Json(rename_all: "snake_case") FlipThree,
+    Freeze,
+    SecondChance,
+}
+
+@derive(Copy, Eq, Hash, Show)
+pub enum Modifier {
+    Plus(i64),
+    Double,
+}
+
+@derive(Copy, Eq, Hash, Show)
+pub enum Face {
+    Number(i64),
+    Modifier(Modifier),
+    Action(ActionKind),
+}
+
+@derive(Eq, Hash, Show)
+pub struct Card {
+    pub id: str,
+    pub label: str,
+    pub face: Face,
+}
+
+const COPIES_PER_ACTION: u64 = 3
+const ACTIONS: [ActionKind; 3] = [.FlipThree, .Freeze, .SecondChance]
+
+/// One `0`, then `n` copies of each number `n`, the action cards, the even modifiers and one `x2`.
+pub fn ordered_deck(max_number: i64) -> Vec<Card> {
+    let deck: Vec<Card> = []
+    deck.push(Card { id: "number-0", label: "0", face: .Number(0) })
+    for number in 1..=max_number {
+        for _ in 0..number {
+            deck.push(Card { id: "number-${deck.len()}", label: "$number", face: .Number(number) })
+        }
+    }
+    for kind in ACTIONS {
+        for _ in 0..COPIES_PER_ACTION {
+            deck.push(Card { id: "action-${deck.len()}", label: action_name(kind), face: .Action(kind) })
+        }
+    }
+    let plus: i64 = 2
+    while plus <= max_number - 2 {
+        deck.push(Card { id: "modifier-${deck.len()}", label: "+$plus", face: .Modifier(.Plus(plus)) })
+        plus += 2
+    }
+    deck.push(Card { id: "modifier-${deck.len()}", label: "x2", face: .Modifier(.Double) })
+    deck
+}
+
+pub fn action_name(kind: ActionKind) -> str {
+    match kind {
+        .FlipThree => "flip_three",
+        .Freeze => "freeze",
+        .SecondChance => "second_chance",
+    }
+}
+
+/// SplitMix64.
+@overflow(wrap)
+priv fn next_random(mut state: u64) -> u64 {
+    state += 0x9e3779b97f4a7c15
+    let z: u64 = state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+/// Fisher-Yates over the top 53 bits of each draw.
+pub fn shuffle(mut cards: Vec<Card>, seed: u64) {
+    let state = seed
+    let i: u64 = cards.len()
+    while i > 1 {
+        let pick: u64 = ((next_random(mut state) >> 11) * i) >> 53
+        i -= 1
+        cards.swap(i, pick)
+    }
+}

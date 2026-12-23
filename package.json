@@ -12,6 +12,8 @@
     "convex:dev": "convex dev",
     "convex:delete-preview": "node scripts/delete-convex-preview.mjs",
     "ci:local": "vp run confect:codegen:check && vp run design:lint && vp run check && vp run i18n:check && vp run test:coverage && vp run fallow:audit && vp run fallow:full && vp run build",
+    "engine:build": "bash scripts/engine.sh build",
+    "engine:test": "bash scripts/engine.sh test",
     "build": "next build",
     "start": "next start",
     "check": "vp check && vp run lint:tailwind && vp run lint:landmines",

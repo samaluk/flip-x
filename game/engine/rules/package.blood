@@ -1,0 +1,8 @@
+/// `flipx`: the deterministic Flip-x rules, built to `../engine-wasm.generated.ts`.
+Package {
+    name: "flipx"
+    entry: "flipx.root"
+    caps: []
+    test_deps: [Dep { name: "verify", source: .Blood }]
+    ffi: Ffi { symbols: ["flipx_*"] }
+}

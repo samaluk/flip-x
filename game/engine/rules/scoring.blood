@@ -1,0 +1,59 @@
+namespace flipx
+
+const FLIP7_CARDS: u64 = 7
+const FLIP7_BONUS: i64 = 15
+
+@derive(std.Json, Copy, Eq, Show)
+pub struct Breakdown {
+    @std.Json(rename_all: "camelCase") pub number_card_total: i64,
+    pub multiplier_applied: bool,
+    pub multiplied_total: i64,
+    pub additive_modifier_total: i64,
+    @std.Json(rename: "flip7Bonus") pub flip7_bonus: i64,
+    pub final_round_score: i64,
+}
+
+/// Doubles the numbers first, then adds the modifiers, then the Flip 7 bonus.
+priv fn score_cards(numbers: Vec<Card>, modifiers: Vec<Card>, has_flip7: bool) -> Breakdown {
+    let number_card_total: i64 = 0
+    for card in numbers {
+        if card.face is .Number(value) { number_card_total += value }
+    }
+    let multiplier_applied = false
+    let additive_modifier_total: i64 = 0
+    for card in modifiers {
+        match card.face {
+            .Modifier(.Double) => { multiplier_applied = true }
+            .Modifier(.Plus(value)) => { additive_modifier_total += value }
+            _ => {}
+        }
+    }
+    let multiplied_total = if multiplier_applied { number_card_total * 2 } else { number_card_total }
+    let flip7_bonus = if has_flip7 { FLIP7_BONUS } else { 0 }
+    Breakdown {
+        number_card_total,
+        multiplier_applied,
+        multiplied_total,
+        additive_modifier_total,
+        flip7_bonus,
+        final_round_score: multiplied_total + additive_modifier_total + flip7_bonus,
+    }
+}
+
+pub fn Hand.breakdown(h: Hand) -> Breakdown {
+    if h.bust_card is .Some(_) {
+        return Breakdown {
+            number_card_total: 0,
+            multiplier_applied: false,
+            multiplied_total: 0,
+            additive_modifier_total: 0,
+            flip7_bonus: 0,
+            final_round_score: 0,
+        }
+    }
+    score_cards(h.numbers, h.modifiers, h.has_flip7)
+}
+
+pub fn Hand.refresh_points(mut h: Hand) {
+    h.points_at_risk = score_cards(h.numbers, h.modifiers, h.has_flip7).final_round_score
+}

@@ -1,0 +1,12 @@
+namespace flipx
+
+/// Answers a JSON request. A result longer than `response` was not written: retry with that much room.
+@export("flipx_engine")
+pub fn engine(request: [u8], mut response: [u8]) -> u64 {
+    let answer = flipx.wire.respond(request)
+    let bytes: [u8] = answer
+    if bytes.len() <= response.len() { let _ = std.slice.copy_bytes(mut response, bytes) }
+    bytes.len()
+}
+
+pub fn root() -> u64 { 0 }

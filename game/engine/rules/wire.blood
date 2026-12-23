@@ -1,0 +1,458 @@
+namespace flipx.wire
+
+@derive(std.Json, Copy, Eq)
+priv enum CardType {
+    @std.Json(rename_all: "snake_case") Number,
+    Modifier,
+    Action,
+}
+
+impl std.Json for flipx.Modifier {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        match x {
+            .Plus(value) => std.Json.to_json(value, mut out, mut at),
+            .Double => std.json.put_str(mut out, mut at, "x2"),
+        }
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> flipx.Modifier fails { std.json.Bad } {
+        let start = std.json.skip_ws(bytes, at)
+        if start < bytes.len() && bytes[start] == '"' {
+            let text: str = std.Json.from_json(bytes, mut at)?
+            if text == "x2" { return .Double }
+            fail std.json.Bad { at: start, field: .None, expected: "x2", found: .Str }
+        }
+        let value: i64 = std.Json.from_json(bytes, mut at)?
+        .Plus(value)
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, _depth: u64) -> flipx.Modifier fails { std.json.Bad } {
+        std.Json.from_json(bytes, mut at)?
+    }
+    fn absent() -> flipx.Modifier fails { std.json.Bad } { missing("modifierValue")? }
+}
+
+priv fn missing<T>(what: str) -> T fails { std.json.Bad } {
+    fail std.json.Bad { at: 0, field: .None, expected: what.clone(), found: .Missing }
+}
+
+@derive(std.Json)
+priv struct CardWire {
+    @std.Json(rename_all: "camelCase") id: str,
+    @std.Json(rename: "type") kind: CardType,
+    label: str,
+    @std.Json(omit_empty: true) number_value: Option<i64>,
+    @std.Json(omit_empty: true) modifier_value: Option<flipx.Modifier>,
+    @std.Json(omit_empty: true) action_kind: Option<flipx.ActionKind>,
+}
+
+impl std.Json for flipx.Card {
+    fn to_json(x: Self, mut out: [u8], mut at: u64) {
+        let wire = CardWire {
+            id: x.id.clone(),
+            label: x.label.clone(),
+            kind: match x.face {
+                .Number(_) => .Number,
+                .Modifier(_) => .Modifier,
+                .Action(_) => .Action,
+            },
+            number_value: if x.face is .Number(value) { .Some(value) } else { .None },
+            modifier_value: if x.face is .Modifier(value) { .Some(value) } else { .None },
+            action_kind: if x.face is .Action(kind) { .Some(kind) } else { .None },
+        }
+        std.Json.to_json(wire, mut out, mut at)
+    }
+    fn from_json(bytes: [u8], mut at: u64) -> flipx.Card fails { std.json.Bad } {
+        let wire: CardWire = std.Json.from_json(bytes, mut at)?
+        let face: flipx.Face = match wire.kind {
+            .Number => .Number(wire.number_value ?? missing("numberValue")?),
+            .Modifier => .Modifier(wire.modifier_value ?? missing("modifierValue")?),
+            .Action => .Action(wire.action_kind ?? missing("actionKind")?),
+        }
+        flipx.Card { id: wire.id, label: wire.label, face }
+    }
+    fn from_json_at(bytes: [u8], mut at: u64, _depth: u64) -> flipx.Card fails { std.json.Bad } {
+        std.Json.from_json(bytes, mut at)?
+    }
+    fn absent() -> flipx.Card fails { std.json.Bad } { missing("card")? }
+}
+
+@derive(std.Json)
+pub struct PlayerWire {
+    @std.Json(rename_all: "camelCase") player_id: str,
+    seat_index: i64,
+    total_score: i64,
+}
+
+@derive(std.Json)
+pub struct HandWire {
+    @std.Json(rename_all: "camelCase") player_id: str,
+    status: flipx.Status,
+    number_cards: Vec<flipx.Card>,
+    modifier_cards: Vec<flipx.Card>,
+    held_action_cards: Vec<flipx.Card>,
+    received_action_cards: Vec<flipx.Card>,
+    round_score: i64,
+    points_at_risk: i64,
+    @std.Json(rename: "hasFlip7") has_flip7: bool,
+    bust_card: Option<flipx.Card>,
+}
+
+@derive(std.Json)
+priv struct PendingWire {
+    @std.Json(rename_all: "camelCase") source_player_id: str,
+    action_kind: flipx.ActionKind,
+    eligible_target_ids: Vec<str>,
+    resume: flipx.Resume,
+}
+
+@derive(std.Json)
+priv struct FlipThreeWire {
+    @std.Json(rename_all: "camelCase") source_player_id: str,
+    target_player_id: str,
+    cards_remaining: i64,
+    deferred_action_cards: Vec<flipx.Card>,
+}
+
+@derive(std.Json)
+pub struct RoundWire {
+    @std.Json(rename_all: "camelCase") phase: flipx.Phase,
+    round_number: i64,
+    dealer_seat: i64,
+    draw_pile: Vec<flipx.Card>,
+    discard_pile: Vec<flipx.Card>,
+    opening_seat_index: i64,
+    turn_seat_index: i64,
+    active_player_id: Option<str>,
+    ended_by: flipx.EndedBy,
+    pending_action: Option<PendingWire>,
+    @std.Json(rename: "pendingFlip3") pending_flip3: Option<FlipThreeWire>,
+}
+
+@derive(std.Json)
+priv enum DeckWire {
+    @std.Json(rename_all: "camelCase") Shuffled { high: u32, low: u32 },
+    Stacked { cards: Vec<flipx.Card> },
+}
+
+@derive(std.Json)
+priv enum CommandWire {
+    @std.Json(rename_all: "camelCase") StartMatch { deck: DeckWire },
+    StartNextRound { deck: DeckWire },
+    TakeTurn { action: flipx.TurnAction },
+    ResolveAction { @std.Json(rename: "targetPlayerId") target_player_id: str },
+}
+
+@derive(std.Json)
+priv enum RequestWire {
+    @std.Json(rename_all: "camelCase") Execute {
+        command: CommandWire,
+        game: flipx.Match,
+        players: Vec<PlayerWire>,
+        @std.Json(rename: "viewerPlayerId") viewer_player_id: Option<str>,
+        hands: Vec<HandWire>,
+        round: Option<RoundWire>,
+    },
+    Score { hands: Vec<HandWire> },
+}
+
+@derive(std.Json)
+priv struct PayloadWire {
+    @std.Json(rename_all: "camelCase", omit_empty: true) card_kind: Option<CardType>,
+    @std.Json(omit_empty: true) number_value: Option<i64>,
+    @std.Json(omit_empty: true) modifier_value: Option<flipx.Modifier>,
+    @std.Json(omit_empty: true) action_kind: Option<flipx.ActionKind>,
+    @std.Json(omit_empty: true) duplicate: Option<i64>,
+    @std.Json(omit_empty: true) cards_remaining: Option<i64>,
+    @std.Json(omit_empty: true) final_round_score: Option<i64>,
+}
+
+@derive(std.Json)
+priv struct EventWire {
+    @std.Json(rename_all: "camelCase") event_type: str,
+    actor_player_id: str,
+    target_player_id: Option<str>,
+    payload: PayloadWire,
+}
+
+@derive(std.Json)
+priv struct ScoreWire {
+    @std.Json(rename_all: "camelCase") player_id: str,
+    breakdown: flipx.Breakdown,
+}
+
+@derive(std.Json)
+priv enum ResponseWire {
+    @std.Json(rename_all: "camelCase") Accepted {
+        game: flipx.Match,
+        players: Vec<PlayerWire>,
+        hands: Vec<HandWire>,
+        round: RoundWire,
+        events: Vec<EventWire>,
+        scores: Option<Vec<ScoreWire>>,
+    },
+    Rejected { reason: flipx.Rejection },
+    Scored { scores: Vec<ScoreWire> },
+    Malformed { offset: u64, expected: str },
+}
+
+priv fn position(seats: Vec<flipx.Seat>, player_id: str) -> Option<u64> {
+    seats.find_index({ seat => seat.player_id == player_id })
+}
+
+priv fn known_position(seats: Vec<flipx.Seat>, player_id: str) -> u64 fails { std.json.Bad } {
+    position(seats, player_id) ?? missing("a seated playerId")?
+}
+
+priv fn read_seats(move players: Vec<PlayerWire>) -> Vec<flipx.Seat> {
+    let seats: Vec<flipx.Seat> = []
+    for p in move players {
+        seats.push(flipx.Seat { player_id: p.player_id, seat_index: p.seat_index, total_score: p.total_score })
+    }
+    seats.sort_by { a, b => a.seat_index.cmp(b.seat_index) }
+    seats
+}
+
+priv fn read_hand(move h: HandWire) -> flipx.Hand {
+    flipx.Hand {
+        status: h.status,
+        numbers: h.number_cards,
+        modifiers: h.modifier_cards,
+        held: h.held_action_cards,
+        received: h.received_action_cards,
+        round_score: h.round_score,
+        points_at_risk: h.points_at_risk,
+        has_flip7: h.has_flip7,
+        bust_card: h.bust_card,
+    }
+}
+
+priv fn read_hands(seats: Vec<flipx.Seat>, move wires: Vec<HandWire>) -> Vec<flipx.Hand> fails { std.json.Bad } {
+    let hands: Vec<flipx.Hand> = [flipx.Hand.empty(.Absent) for _ in 0..seats.len()]
+    for wire in move wires {
+        let player = known_position(seats, wire.player_id)?
+        hands[player] = read_hand(move wire)
+    }
+    hands
+}
+
+priv fn read_pending(seats: Vec<flipx.Seat>, p: PendingWire) -> flipx.Pending fails { std.json.Bad } {
+    let eligible: Vec<u64> = []
+    for id in p.eligible_target_ids { eligible.push(known_position(seats, id)?) }
+    flipx.Pending { source: known_position(seats, p.source_player_id)?, kind: p.action_kind, eligible, resume: p.resume }
+}
+
+priv fn read_flip3(seats: Vec<flipx.Seat>, f: FlipThreeWire) -> flipx.FlipThree fails { std.json.Bad } {
+    flipx.FlipThree {
+        source: known_position(seats, f.source_player_id)?,
+        target: known_position(seats, f.target_player_id)?,
+        remaining: f.cards_remaining,
+        deferred: f.deferred_action_cards.clone(),
+    }
+}
+
+priv fn read_round(seats: Vec<flipx.Seat>, move r: RoundWire) -> flipx.Round fails { std.json.Bad } {
+    let active: Option<u64> = if r.active_player_id is .Some(id) { .Some(known_position(seats, id)?) } else { .None }
+    let pending: Option<flipx.Pending> = if r.pending_action is .Some(p) { .Some(read_pending(seats, p)?) } else { .None }
+    let flip3: Option<flipx.FlipThree> = if r.pending_flip3 is .Some(f) { .Some(read_flip3(seats, f)?) } else { .None }
+    flipx.Round {
+        phase: r.phase,
+        number: r.round_number,
+        dealer_seat: r.dealer_seat,
+        draw: r.draw_pile,
+        discard: r.discard_pile,
+        opening_seat: r.opening_seat_index,
+        turn_seat: r.turn_seat_index,
+        active,
+        ended_by: r.ended_by,
+        pending,
+        flip3,
+    }
+}
+
+priv fn read_deck(move d: DeckWire) -> flipx.Deck {
+    match move d {
+        .Shuffled { high, low } => .Shuffled((high.to_u64() << 32) | low.to_u64())
+        .Stacked { cards } => .Stacked(cards)
+    }
+}
+
+priv fn read_command(seats: Vec<flipx.Seat>, move c: CommandWire) -> flipx.Command {
+    match move c {
+        .StartMatch { deck } => .StartMatch(read_deck(move deck))
+        .StartNextRound { deck } => .StartNextRound(read_deck(move deck))
+        .TakeTurn { action } => .TakeTurn(action)
+        .ResolveAction { target_player_id } => .ResolveAction(position(seats, target_player_id))
+    }
+}
+
+priv fn write_event(seats: Vec<flipx.Seat>, e: flipx.Event) -> EventWire {
+    let payload = PayloadWire {
+        card_kind: .None,
+        number_value: .None,
+        modifier_value: .None,
+        action_kind: .None,
+        duplicate: .None,
+        cards_remaining: .None,
+        final_round_score: .None,
+    }
+    let event_type: str = match e.what {
+        .InitialDeal(_) => "initial_deal",
+        .Hit(_) => "hit",
+        .Flip3Hit(_) => "flip3_hit",
+        .NumberDrawn(_) => "number_drawn",
+        .ModifierDrawn(_) => "modifier_drawn",
+        .SecondChanceHeld => "second_chance_held",
+        .SecondChancePassed => "second_chance_passed",
+        .SecondChanceDiscarded => "second_chance_discarded",
+        .SecondChanceUsed(_) => "second_chance_used",
+        .DuplicateBust(_) => "duplicate_bust",
+        .Flip7 => "flip7",
+        .FreezeApplied => "freeze_applied",
+        .Stay => "stay",
+        .FlipThreeTargeted(_) => "flip_three_targeted",
+        .Flip3Completed => "flip3_completed",
+        .DeferredAction(_) => "deferred_action",
+        .PendingAction(_) => "pending_action",
+        .RoundScored(_) => "round_scored",
+    }
+    match e.what {
+        .InitialDeal(face) | .Hit(face) | .Flip3Hit(face) => match face {
+            .Number(value) => {
+                payload.card_kind = .Some(.Number)
+                payload.number_value = .Some(value)
+            }
+            .Modifier(value) => {
+                payload.card_kind = .Some(.Modifier)
+                payload.modifier_value = .Some(value)
+            }
+            .Action(kind) => {
+                payload.card_kind = .Some(.Action)
+                payload.action_kind = .Some(kind)
+            }
+        }
+        .NumberDrawn(value) => { payload.number_value = .Some(value) }
+        .ModifierDrawn(value) => { payload.modifier_value = .Some(value) }
+        .SecondChanceUsed(value) | .DuplicateBust(value) => { payload.duplicate = .Some(value) }
+        .FlipThreeTargeted(count) => { payload.cards_remaining = .Some(count) }
+        .DeferredAction(kind) | .PendingAction(kind) => { payload.action_kind = .Some(kind) }
+        .RoundScored(score) => { payload.final_round_score = .Some(score) }
+        .SecondChanceHeld | .SecondChancePassed | .SecondChanceDiscarded | .Flip7 | .FreezeApplied | .Stay | .Flip3Completed => {}
+    }
+    EventWire {
+        event_type,
+        actor_player_id: seats[e.actor].player_id.clone(),
+        target_player_id: if e.target is .Some(target) { .Some(seats[target].player_id.clone()) } else { .None },
+        payload,
+    }
+}
+
+priv fn write_round(seats: Vec<flipx.Seat>, move r: flipx.Round) -> RoundWire {
+    RoundWire {
+        phase: r.phase,
+        round_number: r.number,
+        dealer_seat: r.dealer_seat,
+        active_player_id: if r.active is .Some(player) { .Some(seats[player].player_id.clone()) } else { .None },
+        ended_by: r.ended_by,
+        opening_seat_index: r.opening_seat,
+        turn_seat_index: r.turn_seat,
+        pending_action: if r.pending is .Some(p) {
+            .Some(PendingWire {
+                source_player_id: seats[p.source].player_id.clone(),
+                action_kind: p.kind,
+                eligible_target_ids: [seats[target].player_id.clone() for target in p.eligible],
+                resume: p.resume,
+            })
+        } else { .None },
+        pending_flip3: if r.flip3 is .Some(f) {
+            .Some(FlipThreeWire {
+                source_player_id: seats[f.source].player_id.clone(),
+                target_player_id: seats[f.target].player_id.clone(),
+                cards_remaining: f.remaining,
+                deferred_action_cards: f.deferred.clone(),
+            })
+        } else { .None },
+        draw_pile: r.draw,
+        discard_pile: r.discard,
+    }
+}
+
+priv fn write_hands(seats: Vec<flipx.Seat>, move hands: Vec<flipx.Hand>) -> Vec<HandWire> {
+    let wires: Vec<HandWire> = []
+    let player: u64 = 0
+    for h in move hands {
+        if h.status != .Absent {
+            wires.push(HandWire {
+                player_id: seats[player].player_id.clone(),
+                status: h.status,
+                number_cards: h.numbers,
+                modifier_cards: h.modifiers,
+                held_action_cards: h.held,
+                received_action_cards: h.received,
+                round_score: h.round_score,
+                points_at_risk: h.points_at_risk,
+                has_flip7: h.has_flip7,
+                bust_card: h.bust_card,
+            })
+        }
+        player += 1
+    }
+    wires
+}
+
+priv fn write_scores(t: flipx.Table, breakdowns: Vec<flipx.Breakdown>) -> Vec<ScoreWire> {
+    [
+        ScoreWire { player_id: t.seats[p].player_id.clone(), breakdown: breakdowns[p] }
+        for p in 0..breakdowns.len() if t.hands[p].status != .Absent
+    ]
+}
+
+priv fn write_outcome(move o: flipx.Outcome) -> ResponseWire {
+    let scores: Option<Vec<ScoreWire>> = if o.breakdowns is .Some(b) { .Some(write_scores(o.table, b)) } else { .None }
+    let t = o.table
+    let events: Vec<EventWire> = [write_event(t.seats, e) for e in t.events]
+    let players: Vec<PlayerWire> = [
+        PlayerWire { player_id: s.player_id.clone(), seat_index: s.seat_index, total_score: s.total_score }
+        for s in t.seats
+    ]
+    .Accepted {
+        game: o.game,
+        players,
+        hands: write_hands(t.seats, t.hands),
+        round: write_round(t.seats, t.round),
+        events,
+        scores,
+    }
+}
+
+priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
+    match move std.json.decode_bytes<RequestWire>(request)? {
+        .Execute { command, game, players, viewer_player_id, hands, round } => {
+            let seats = read_seats(move players)
+            let at = flipx.Position {
+                game,
+                viewer: if viewer_player_id is .Some(id) { position(seats, id) } else { .None },
+                hands: read_hands(seats, move hands)?,
+                round: if round is .Some(r) { .Some(read_round(seats, r.clone())?) } else { .None },
+                seats: seats.clone(),
+            }
+            match move (try flipx.execute(move at, read_command(seats, move command))) {
+                .Ok(outcome) => write_outcome(move outcome)
+                .Err(rejection) => .Rejected { reason: rejection }
+            }
+        }
+        .Score { hands } => {
+            let scores: Vec<ScoreWire> = []
+            for h in move hands {
+                let player_id = h.player_id.clone()
+                scores.push(ScoreWire { player_id, breakdown: read_hand(move h).breakdown() })
+            }
+            .Scored { scores }
+        }
+    }
+}
+
+pub fn respond(request: [u8]) -> str {
+    let response = try { answer(request)? } catch {
+        std.json.Bad { at, expected, .. } => ResponseWire.Malformed { offset: at, expected },
+    }
+    std.json.encode<ResponseWire>(response)
+}
