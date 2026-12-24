@@ -159,7 +159,7 @@ export function NumberCardContent({
                   "sm:text-[0.65rem]",
                 )}
               >
-                {numberNames[numberValue]}
+                {numberNames.at(numberValue) ?? numberValue}
               </span>
             </div>
           </div>

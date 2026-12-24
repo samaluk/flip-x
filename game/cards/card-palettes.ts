@@ -22,11 +22,11 @@ const NUMBER_CARD_PALETTES: readonly NumberCardPalette[] = [
   { fill: "#9a8b7a" },
 ];
 
-/** Extended decks go past the physical deck's 12, so 13 and up reuse its colors from 1. */
+/** Extended decks go past the physical deck's 12, so higher cards cycle through its colors from 1. */
 export function numberCardPalette(numberValue: number) {
   const highestPrinted = NUMBER_CARD_PALETTES.length - 1;
   return NUMBER_CARD_PALETTES[
-    numberValue > highestPrinted ? numberValue - highestPrinted : numberValue
+    numberValue > highestPrinted ? ((numberValue - 1) % highestPrinted) + 1 : numberValue
   ];
 }
 

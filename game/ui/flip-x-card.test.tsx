@@ -41,6 +41,12 @@ describe("FlipXCard", () => {
     expect(names.filter((name) => name?.includes("ZERO"))).toHaveLength(1);
   });
 
+  it("renders a card from a custom deck past the named numbers", () => {
+    render(withIntlEn(<FlipXCard kind="number" numberValue={25} label="A" />));
+
+    expect(screen.getAllByText("25").length).toBeGreaterThan(1);
+  });
+
   it("renders ×2 modifier label", () => {
     render(withIntlEn(<FlipXCard kind="modifier" modifierValue="x2" label="M" />));
 
