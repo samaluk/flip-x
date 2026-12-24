@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  "entry": ["confect/tables/**/*.ts", "shared/i18n/request.ts"],
+  "entry": ["confect/tables/**/*.ts", "shared/i18n/request.ts", "tests/tear/*.tear.ts"],
   "ignorePatterns": ["e2e/**", "scripts/**", ".eloqnt/**"],
   "ignoreFindings": ["convex/_generated/**", "confect/_generated/**"],
   "dynamicallyLoaded": ["confect/**/*.impl.ts", "confect/impl.ts", "confect/spec.ts"],
