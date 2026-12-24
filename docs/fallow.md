@@ -44,8 +44,7 @@ pnpm exec vp run fallow fix --yes
 `review` is advisory and always exits zero; `audit` is the blocking command.
 Run `pnpm exec vp run fallow agent install --without guide --without mcp --without hooks`
 after a version update to refresh the pointer-form skills, then check them with
-`pnpm exec vp run fallow agent status`. The guide, MCP and commit hooks remain owned by
-the repo's existing setup; this command updates skills only.
+`pnpm exec vp run fallow agent status`. This command updates skills only.
 
 ## CI and hooks
 
