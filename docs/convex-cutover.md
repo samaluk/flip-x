@@ -37,7 +37,8 @@ Pick a quiet moment. A move made on Convex after its export is lost.
 
 They keep their link, lobby code, scores, cards and seats. A seat belongs to the session in the
 browser's local storage, which doesn't change. Running the import again never overwrites a match that is
-already there, so nobody can lose moves made on the Worker.
+already there, so nobody can lose moves made on the Worker. If a new match already took
+one of the old lobby codes, the import says so. That old match can then only be opened by its link.
 
 - A tab that was open during the cutover still plays on Convex until it reloads. After that it shows
   the match as it was exported.

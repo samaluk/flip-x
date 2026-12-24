@@ -6,7 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useState } from "react";
 
 import { HomeClient } from "@/app/[locale]/home-client";
-import { lobbyNotFound, nameAlreadyTaken } from "@/shared/lib/errors/domain";
+import {
+  lobbyNotFound,
+  nameAlreadyTaken,
+  playerColorAlreadyTaken,
+} from "@/shared/lib/errors/domain";
 import { withIntlEn } from "@/tests/test-intl";
 
 const mockPrefetch = vi.fn();
@@ -247,6 +251,31 @@ describe("HomeClient", () => {
 
     expect(mockToast.error).toHaveBeenCalledWith("That name is already taken at this table.");
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("offers another color after someone else took the chosen one", async () => {
+    const lobby = { matchId: "match-123", lobbyCode: "GAME", status: "setup" };
+    mockFindLobby.mockResolvedValue({ ...lobby, usedColorIds: [] });
+    mockJoinByCode.mockResolvedValueOnce(Result.fail(playerColorAlreadyTaken({ colorId: "cyan" })));
+    mockJoinByCode.mockResolvedValueOnce(Result.succeed({ matchId: "match-123" }));
+    render(withIntlEn(<HomeClient />));
+    fireEvent.click(screen.getByRole("button", { name: "Join Existing Game" }));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Lobby code"), { target: { value: "GAME" } });
+    });
+
+    mockFindLobby.mockResolvedValue({ ...lobby, usedColorIds: ["cyan"] });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Join Game" }));
+      });
+    }
+
+    const [first, second] = mockJoinByCode.mock.calls.map(([request]) => request.playerColorId);
+    expect(first).toBe("cyan");
+    expect(second).not.toBe("cyan");
+    expect(mockPush).toHaveBeenCalled();
   });
 
   it("shows fallback toast error on unexpected mutation exceptions for create", async () => {

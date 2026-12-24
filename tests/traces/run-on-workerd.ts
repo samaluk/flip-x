@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { type ChildProcess, fork } from "node:child_process";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -117,6 +118,15 @@ class WorkerdTable {
     await this.#untilQuiet();
   }
 
+  async checkWhoIsOnline(trace: MatchTrace, step: number) {
+    for (const { seenBy, players } of trace.online?.filter(({ after }) => after === step) ?? []) {
+      const { view } = await this.players.get(seenBy)!.ask({ do: "observe" });
+      const shown = view!.snapshot!.players.filter(({ isOnline }) => isOnline);
+      const names = shown.map(({ displayName }) => displayName);
+      assert.deepEqual(names, players, `online for ${seenBy} after step ${step}`);
+    }
+  }
+
   async outcome(trace: MatchTrace): Promise<Outcome> {
     const views = new Map<PlayerName, PlayerView>();
     for (const [name, player] of this.players) {
@@ -217,10 +227,11 @@ export async function runOnWorkerd(trace: MatchTrace, bug?: string): Promise<Out
     );
     const seated = new Map(trace.players.map((name) => [name, players.get(name)!]));
     const table = await WorkerdTable.open(trace, server, seated);
-    for (const step of trace.steps) {
+    for (const [index, step] of trace.steps.entries()) {
       if (bug || !("analytics" in step)) {
         await table.perform(step);
       }
+      await table.checkWhoIsOnline(trace, index);
     }
     return await table.outcome(trace);
   } finally {

@@ -14,6 +14,8 @@ export type MatchTrace = {
   cards?: CardFace[];
   steps: TableStep[];
   expected: Outcome;
+  /** Who a player's page shows as online once the step at this index is done. Checked on workerd. */
+  online?: { after: number; seenBy: PlayerName; players: PlayerName[] }[];
   /** The planted bug this trace catches. The shipped room must pass it. */
   catches?: { bug: string; failure: string };
 };
@@ -251,6 +253,10 @@ export const MATCH_TRACES: MatchTrace[] = [
       ...everyone,
       wait(17_000),
       ...everyone,
+    ],
+    online: [
+      { after: 5, seenBy: "ada", players: ["ada"] },
+      { after: 13, seenBy: "ada", players: ["ada", "sam"] },
     ],
     expected: { version: 1, sent: {} },
   },

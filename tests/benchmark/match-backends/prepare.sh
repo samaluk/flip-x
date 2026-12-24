@@ -14,8 +14,15 @@ for port in 3950 3951; do
     exit 1
   fi
 done
+# Only ever clears a folder that this script made.
+marker="$work/.made-by-flip-x-benchmark"
+if [ -e "$work" ] && [ ! -e "$marker" ]; then
+  echo "$work wasn't made by this script, so it stays. Choose another BENCH_WORK." >&2
+  exit 1
+fi
 rm -rf "$work"
 mkdir -p "$work/old"
+touch "$marker"
 git archive "$original" | tar -x -C "$work/old"
 rm "$work/old/mise.toml" # an exported copy isn't a trusted mise directory
 git init -q "$work/old"

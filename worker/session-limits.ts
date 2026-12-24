@@ -5,28 +5,27 @@ import type { Env } from "./env";
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-const LIMITS = {
+const LimitedAction = Schema.Literals(["createMatch", "joinMatch", "startMatch"]);
+export type LimitedAction = (typeof LimitedAction)["Type"];
+
+const LIMITS: Record<LimitedAction, { burst: number; refillMs: number }> = {
   createMatch: { burst: 30, refillMs: HOUR / 30 },
   joinMatch: { burst: 10, refillMs: HOUR / 30 },
   startMatch: { burst: 20, refillMs: MINUTE / 20 },
 };
-export type LimitedAction = keyof typeof LIMITS;
 
 const Bucket = Schema.Struct({ tokens: Schema.Number, updatedAt: Schema.Number });
 const Permission = Schema.Struct({ isAllowed: Schema.Boolean });
 const decodeBucket = Schema.decodeUnknownSync(Bucket);
 const decodePermission = Schema.decodeUnknownSync(Permission);
-const isLimitedAction = (name: string): name is LimitedAction => name in LIMITS;
+const decodeAction = Schema.decodeUnknownSync(LimitedAction);
 
 /** One object per browser session, so its limits hold across matches. */
 export class SessionLimits implements DurableObject {
   constructor(private readonly state: DurableObjectState) {}
 
   async fetch(request: Request): Promise<Response> {
-    const action = await request.text();
-    if (!isLimitedAction(action)) {
-      return new Response(null, { status: 404 });
-    }
+    const action = decodeAction(await request.text());
     const { burst, refillMs } = LIMITS[action];
     const now = Date.now();
     const stored = await this.state.storage.get(action);

@@ -27,6 +27,10 @@ const ROOM_KEY = "room";
 const REPLY_LIFETIME_MS = 5 * 60 * 1000;
 const UNREADABLE_FRAME = 1007;
 const NO_HEARTBEAT = 4000;
+const NORMAL_CLOSURE = 1000;
+/** What a close without a code, and one without any goodbye, are reported as. Neither may be sent. */
+const NO_CODE = 1005;
+const CONNECTION_LOST = 1006;
 const LIMITED_REQUESTS = { JOIN: "joinMatch", START_MATCH: "startMatch" } as const;
 
 const RecentReply = Schema.Struct({
@@ -89,7 +93,7 @@ export class MatchRoom implements DurableObject {
   async webSocketMessage(socket: WebSocket, data: string | ArrayBuffer): Promise<void> {
     const decoded = decodeFrame(data);
     if (Result.isFailure(decoded)) {
-      socket.close(UNREADABLE_FRAME, "unreadable frame");
+      dismiss(socket, UNREADABLE_FRAME, "unreadable frame");
       return;
     }
     const frame = decoded.success;
@@ -99,26 +103,33 @@ export class MatchRoom implements DurableObject {
       return;
     }
     if (!visitor) {
-      socket.close(UNREADABLE_FRAME, "say hello first");
+      dismiss(socket, UNREADABLE_FRAME, "say hello first");
       return;
     }
     if (frame.type === "ping") {
+      const wasAway = !isPresent(visitor);
       socket.serializeAttachment({ ...visitor, lastSeenAt: Date.now() } satisfies Visitor);
-      socket.send(encodeFrame({ type: "pong" }));
-      await this.#dropSilentSockets();
+      send(socket, { type: "pong" });
+      const hasDroppedSomeone = this.#dropSilentSockets();
+      if (wasAway || hasDroppedSomeone) {
+        this.broadcast(await this.load());
+      }
       return;
     }
     const outcome = await this.perform(visitor.sessionId, frame.id, frame.request);
-    socket.send(encodeFrame({ type: "reply", id: frame.id, outcome }));
+    send(socket, { type: "reply", id: frame.id, outcome });
   }
 
-  async webSocketClose(socket: WebSocket): Promise<void> {
-    socket.serializeAttachment(null);
-    this.broadcast(await this.load());
+  /** A socket that can sleep doesn't answer a goodbye by itself, so the player would keep waiting. */
+  async webSocketClose(socket: WebSocket, code: number): Promise<void> {
+    if (code !== CONNECTION_LOST) {
+      socket.close(code === NO_CODE ? NORMAL_CLOSURE : code);
+    }
+    await this.#showDeparture(socket);
   }
 
   async webSocketError(socket: WebSocket): Promise<void> {
-    await this.webSocketClose(socket);
+    await this.#showDeparture(socket);
   }
 
   protected async load(): Promise<StoredRoom | null> {
@@ -136,7 +147,7 @@ export class MatchRoom implements DurableObject {
     id: string,
     request: MatchRequest,
   ): Promise<MatchOutcome> {
-    if (!(await this.#mayAttempt(sessionId, request))) {
+    if (!(await this.#mayAttempt(sessionId, id, request))) {
       return rejected(rateLimited());
     }
     const room = await this.load();
@@ -168,7 +179,7 @@ export class MatchRoom implements DurableObject {
     }
     const now = Date.now();
     const replies = room.replies.filter(({ expiresAt }) => expiresAt > now);
-    const earlier = replies.find((reply) => reply.sessionId === sessionId && reply.id === id);
+    const earlier = earlierReply(room, sessionId, id);
     if (earlier) {
       return { outcome: { accepted: { version: earlier.version } } };
     }
@@ -184,10 +195,20 @@ export class MatchRoom implements DurableObject {
     };
   }
 
-  async #mayAttempt(sessionId: string, { type }: MatchRequest) {
-    return type === "JOIN" || type === "START_MATCH"
-      ? await isWithinLimit(this.env, sessionId, LIMITED_REQUESTS[type])
-      : true;
+  /** A request that was already accepted costs nothing when it arrives again. */
+  async #mayAttempt(sessionId: string, id: string, { type }: MatchRequest) {
+    if (type !== "JOIN" && type !== "START_MATCH") {
+      return true;
+    }
+    return (
+      earlierReply(await this.load(), sessionId, id) !== undefined ||
+      (await isWithinLimit(this.env, sessionId, LIMITED_REQUESTS[type]))
+    );
+  }
+
+  async #showDeparture(socket: WebSocket) {
+    socket.serializeAttachment(null);
+    this.broadcast(await this.load());
   }
 
   async #import(match: unknown) {
@@ -241,18 +262,15 @@ export class MatchRoom implements DurableObject {
     }
   }
 
-  async #dropSilentSockets() {
+  #dropSilentSockets() {
     const silent = this.state.getWebSockets().filter((socket) => {
       const visitor = visitorOn(socket);
       return visitor !== null && !isPresent(visitor);
     });
     for (const socket of silent) {
-      socket.serializeAttachment(null);
-      socket.close(NO_HEARTBEAT, "no heartbeat");
+      dismiss(socket, NO_HEARTBEAT, "no heartbeat");
     }
-    if (silent.length > 0) {
-      this.broadcast(await this.load());
-    }
+    return silent.length > 0;
   }
 
   /** Shows every connected player the match as they may see it. */
@@ -274,7 +292,7 @@ export class MatchRoom implements DurableObject {
 
   #show(socket: WebSocket, room: StoredRoom | null, sessionId: string) {
     const snapshot = room && snapshotFor(room.match, sessionId, this.#onlinePlayerIds(room.match));
-    socket.send(encodeFrame({ type: "snapshot", snapshot }));
+    send(socket, { type: "snapshot", snapshot });
   }
 
   #onlinePlayerIds(match: MatchState) {
@@ -284,6 +302,24 @@ export class MatchRoom implements DurableObject {
       ),
     );
   }
+}
+
+const earlierReply = (room: StoredRoom | null, sessionId: string, id: string) =>
+  room?.replies.find(
+    (reply) => reply.sessionId === sessionId && reply.id === id && reply.expiresAt > Date.now(),
+  );
+
+/** Sending to a socket that is closing throws, which would keep the news from everyone after it. */
+function send(socket: WebSocket, frame: (typeof ServerFrame)["Type"]) {
+  if (socket.readyState === WebSocket.OPEN) {
+    socket.send(encodeFrame(frame));
+  }
+}
+
+/** Forgets the visitor first, because a closing socket is still listed among the open ones. */
+function dismiss(socket: WebSocket, code: number, reason: string) {
+  socket.serializeAttachment(null);
+  socket.close(code, reason);
 }
 
 const isPresent = ({ lastSeenAt }: Visitor) => lastSeenAt > Date.now() - PRESENCE_TIMEOUT_MS;

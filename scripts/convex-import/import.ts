@@ -32,7 +32,9 @@ const tables = Schema.decodeUnknownSync(ConvexTables)(
   ),
 );
 
-const results = { imported: 0, "already there": 0 };
+const Imported = Schema.Struct({ imported: Schema.Boolean, hasLobbyCode: Schema.Boolean });
+const decodeImported = Schema.decodeUnknownSync(Imported);
+const results = { imported: 0, "already there": 0, "reachable only by link": 0 };
 for (const row of tables.matches) {
   const match = convertMatch(tables, row);
   const response = await fetch(new URL(`/matches/${match.matchId}/import`, workerUrl), {
@@ -43,6 +45,11 @@ for (const row of tables.matches) {
   if (response.status !== 201 && response.status !== 409) {
     throw new Error(`Match ${match.matchId}: ${response.status} ${await response.text()}`);
   }
-  results[response.status === 201 ? "imported" : "already there"] += 1;
+  const { imported, hasLobbyCode } = decodeImported(await response.json());
+  results[imported ? "imported" : "already there"] += 1;
+  if (!hasLobbyCode) {
+    results["reachable only by link"] += 1;
+    console.warn(`Another match already uses ${match.lobbyCode}, the code of ${match.matchId}`);
+  }
 }
 console.log(results);

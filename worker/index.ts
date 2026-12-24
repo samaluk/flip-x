@@ -2,7 +2,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
 import { MatchState } from "../game/logic/match-state";
-import { CreatedMatch, CreateMatchBody, RequestBody } from "../game/protocol/match-http";
+import { CreatedMatch, CreateMatchBody, Lobby, RequestBody } from "../game/protocol/match-http";
 import { MatchOutcome } from "../game/protocol/match-protocol";
 import { lobbyCodeUnavailable, rateLimited } from "../shared/lib/errors/domain";
 import { generateLobbyCode } from "../shared/lib/lobby-code";
@@ -30,6 +30,8 @@ const decodeCreate = Schema.decodeUnknownResult(Schema.fromJsonString(CreateMatc
 const decodeRequest = Schema.decodeUnknownResult(Schema.fromJsonString(RequestBody));
 const decodeMatchState = Schema.decodeUnknownResult(Schema.fromJsonString(MatchState));
 const decodeOutcome = Schema.decodeUnknownSync(MatchOutcome);
+const decodeLobby = Schema.decodeUnknownSync(Schema.NullOr(Lobby));
+const encodeOutcome = Schema.encodeSync(MatchOutcome);
 const encodeCreated = Schema.encodeSync(CreatedMatch);
 const ClaimReply = Schema.Struct({ claimed: Schema.Boolean });
 const CodeOwner = Schema.Struct({ matchId: Schema.NullOr(Schema.String) });
@@ -58,7 +60,10 @@ async function claimLobbyCode(env: Env, matchId: string) {
   return null;
 }
 
-/** Copies one match from Convex, keeping its id and lobby code. Repeating it changes nothing. */
+/**
+ * Copies one match from Convex, keeping its id and lobby code. Repeating it only claims the code
+ * again. The answer says so when a newer match already has that code.
+ */
 async function importMatch(request: Request, matchId: string, env: Env) {
   if (!env.IMPORT_TOKEN || request.headers.get("authorization") !== `Bearer ${env.IMPORT_TOKEN}`) {
     return reply({ error: "not found" }, 404);
@@ -72,10 +77,8 @@ async function importMatch(request: Request, matchId: string, env: Env) {
     method: "POST",
     body,
   });
-  if (status === 201) {
-    await claim(env, match.success.lobbyCode, matchId);
-  }
-  return reply({ imported: status === 201 }, status);
+  const hasLobbyCode = await claim(env, match.success.lobbyCode, matchId);
+  return reply({ imported: status === 201, hasLobbyCode }, status);
 }
 
 async function createMatch(request: Request, env: Env) {
@@ -114,7 +117,7 @@ async function findLobby(rawCode: string, env: Env) {
     return reply(null);
   }
   const lobby = await roomFor(env, matchId).fetch("https://room/lobby");
-  return reply(await lobby.json());
+  return reply(decodeLobby(await lobby.json()));
 }
 
 async function sendRequest(request: Request, matchId: string, env: Env) {
@@ -126,7 +129,7 @@ async function sendRequest(request: Request, matchId: string, env: Env) {
     method: "POST",
     body: text,
   });
-  return reply(await response.json());
+  return reply(encodeOutcome(decodeOutcome(await response.json())));
 }
 
 function reachMatch(request: Request, matchId: string, endpoint: string, env: Env) {

@@ -45,15 +45,18 @@ async function connect(matchId: string) {
   const socket = new WebSocket(url);
   const frames: Frame[] = [];
   let closeCode = 0;
+  let wasClean = false;
   socket.addEventListener("message", ({ data }) => frames.push(JSON.parse(String(data))));
-  socket.addEventListener("close", ({ code }) => {
-    closeCode = code;
+  socket.addEventListener("close", (event) => {
+    closeCode = event.code;
+    wasClean = event.wasClean;
   });
   await new Promise((resolve) => socket.addEventListener("open", resolve));
   return {
     socket,
     frames,
     closeCode: () => closeCode,
+    wasClean: () => wasClean,
     send: (frame: unknown) =>
       socket.send(typeof frame === "string" ? frame : JSON.stringify(frame)),
     snapshot: () => frames.findLast(({ type }) => type === "snapshot")?.snapshot,
@@ -135,9 +138,45 @@ describe("match server on workerd", () => {
       /session-|drawPile/,
     );
 
-    hostSocket!.socket.close();
+    hostSocket!.socket.close(1000);
     await expect.poll(() => guestSocket!.snapshot()?.players[0]?.isOnline).toBe(false);
+    await expect.poll(() => hostSocket!.closeCode()).toBe(1000);
+    expect(hostSocket!.wasClean()).toBe(true);
     guestSocket!.socket.close();
+    await expect.poll(() => guestSocket!.closeCode()).not.toBe(0);
+    expect(guestSocket!.wasClean()).toBe(true);
+  });
+
+  it("shows a move to everyone else when one player's socket broke the protocol", async () => {
+    const { matchId } = await startMatch();
+    const [rude, watching] = await Promise.all([connect(matchId), connect(matchId)]);
+    rude!.send({ type: "hello", sessionId: host });
+    await expect.poll(() => rude!.snapshot()?.version).toBe(1);
+    watching!.send({ type: "hello", sessionId: guest });
+    rude!.send("not json");
+    await send(matchId, host, { type: "TAKE_TURN", expectedVersion: 1, action: "hit" });
+
+    await expect.poll(() => watching!.snapshot()?.version).toBe(2);
+    await expect.poll(() => rude!.closeCode()).toBe(1007);
+    watching!.socket.close();
+  });
+
+  it("shows a silent player as online again after their next heartbeat", async () => {
+    const { matchId } = await startMatch();
+    const guestSocket = await connect(matchId);
+    guestSocket.send({ type: "hello", sessionId: guest });
+    await expect.poll(() => guestSocket.snapshot()?.players[1]?.isOnline).toBe(true);
+    await server.advanceClock(26_000);
+    const hostSocket = await connect(matchId);
+    hostSocket.send({ type: "hello", sessionId: host });
+    await expect.poll(() => hostSocket.snapshot()?.players[1]?.isOnline).toBe(false);
+
+    guestSocket.send({ type: "ping" });
+
+    await expect.poll(() => hostSocket.snapshot()?.players[1]?.isOnline).toBe(true);
+    expect(guestSocket.snapshot()?.players[1]?.isOnline).toBe(true);
+    hostSocket.socket.close();
+    guestSocket.socket.close();
   });
 
   it("answers null for a match that does not exist", async () => {
@@ -158,6 +197,15 @@ describe("match server on workerd", () => {
     expect(outcomes[10]!.rejected?._tag).toBe("RateLimited");
   });
 
+  it("repeats the reply to a join however often it is sent again", async () => {
+    const { matchId } = await openMatch();
+    const join = { type: "JOIN", playerName: "Patient" } as const;
+    const first = await send(matchId, "patient-session", join, "same");
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      expect(await send(matchId, "patient-session", join, "same")).toEqual(first);
+    }
+  });
+
   it("imports a match once, only with the token, and lets its players go on", async () => {
     const table = MatchTable.started(["Host", "Guest"], stackedDeck([1, 7, 4, 5, 6]));
     const match = { ...table.state, matchId: "from-convex", lobbyCode: "WXYZ" };
@@ -172,6 +220,11 @@ describe("match server on workerd", () => {
     expect((await server.json("/lobbies/WXYZ")).body).toMatchObject({ matchId: "from-convex" });
     const hit: MatchRequest = { type: "TAKE_TURN", expectedVersion: 1, action: "hit" };
     expect(await send("from-convex", host, hit)).toEqual({ accepted: { version: 2 } });
+
+    const { lobbyCode } = await openMatch();
+    const late = { ...match, matchId: "same-code", lobbyCode };
+    const answer = await server.post("/matches/same-code/import", late, token);
+    expect(answer).toMatchObject({ status: 201, body: { imported: true, hasLobbyCode: false } });
   });
 });
 
