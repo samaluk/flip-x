@@ -3,6 +3,7 @@
 import { LinkIcon } from "lucide-react";
 import { useExtracted } from "next-intl";
 
+import { MatchCommandProvider } from "@/game/hooks/use-match-command";
 import { GameSettingsPanel } from "@/game/screens/game-settings-panel";
 import { GameTable } from "@/game/screens/game-table";
 import { LobbyCodeDisplay } from "@/game/screens/lobby-code-display";
@@ -53,22 +54,24 @@ export function GamePageContent({
   const isSetup = snapshot.status === "setup";
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-3 pbs-4 pbe-6 sm:gap-5 sm:px-5 sm:pbs-5 sm:pbe-8 lg:px-6">
-      <GamePageHeader snapshot={snapshot} matchId={matchId} onCopyInvite={onCopyInvite} />
-      {isSetup && !snapshot.viewerPlayerId ? (
-        <GameJoinForm
-          playerName={playerName}
-          selectedColorId={selectedColorId}
-          usedColorIds={usedColorIds}
-          isJoining={isJoining}
-          joinFormAction={joinFormAction}
-          onPlayerNameChange={onPlayerNameChange}
-          onColorChange={onColorChange}
-        />
-      ) : null}
-      {isSetup ? <GameSettingsPanel snapshot={snapshot} /> : null}
-      <GameTable snapshot={snapshot} />
-    </main>
+    <MatchCommandProvider key={matchId} version={snapshot.version}>
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-3 pbs-4 pbe-6 sm:gap-5 sm:px-5 sm:pbs-5 sm:pbe-8 lg:px-6">
+        <GamePageHeader snapshot={snapshot} matchId={matchId} onCopyInvite={onCopyInvite} />
+        {isSetup && !snapshot.viewerPlayerId ? (
+          <GameJoinForm
+            playerName={playerName}
+            selectedColorId={selectedColorId}
+            usedColorIds={usedColorIds}
+            isJoining={isJoining}
+            joinFormAction={joinFormAction}
+            onPlayerNameChange={onPlayerNameChange}
+            onColorChange={onColorChange}
+          />
+        ) : null}
+        {isSetup ? <GameSettingsPanel snapshot={snapshot} /> : null}
+        <GameTable snapshot={snapshot} />
+      </main>
+    </MatchCommandProvider>
   );
 }
 

@@ -266,6 +266,46 @@ msgctxt "Cards.acgVM-"
 msgid "TWELVE"
 msgstr "DOCE"
 
+#: game/cards/number-content.tsx
+msgctxt "Cards.uw_bnO"
+msgid "THIRTEEN"
+msgstr "TRECE"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.V4Cn3L"
+msgid "FOURTEEN"
+msgstr "CATORCE"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.VUx22I"
+msgid "FIFTEEN"
+msgstr "QUINCE"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.VvhbHv"
+msgid "SIXTEEN"
+msgstr "DIECISÉIS"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.lnFMfq"
+msgid "SEVENTEEN"
+msgstr "DIECISIETE"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.nRGIw3"
+msgid "EIGHTEEN"
+msgstr "DIECIOCHO"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.IRpFs1"
+msgid "NINETEEN"
+msgstr "DIECINUEVE"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.A9SywT"
+msgid "TWENTY"
+msgstr "VEINTE"
+
 #: game/hooks/use-game-page-join.ts
 msgctxt "Game.e_6mlg"
 msgid "Please enter your name."
@@ -1097,9 +1137,9 @@ msgid "This action is not allowed in the current match state."
 msgstr "Esta acción no está permitida en el estado actual de la partida."
 
 #: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.Ta2xFQ"
-msgid "The game changed. Refresh and try again."
-msgstr "La partida cambió. Actualiza e inténtalo de nuevo."
+msgctxt "Errors.vQlGum"
+msgid "The game changed, so your table was updated."
+msgstr "La partida cambió, así que tu mesa se actualizó."
 
 #: shared/lib/errors/use-app-errors.ts
 msgctxt "Errors.tfukwC"

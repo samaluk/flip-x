@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { MatchCommandProvider } from "@/game/hooks/use-match-command";
 import { StartGameButton } from "@/game/screens/start-game-button";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -24,7 +25,13 @@ describe("StartGameButton", () => {
     });
     startMatch.mockReturnValue(pendingStart);
 
-    render(withIntlEn(<StartGameButton matchId="match-1" version={3} isHost playerCount={2} />));
+    render(
+      withIntlEn(
+        <MatchCommandProvider version={3}>
+          <StartGameButton matchId="match-1" version={3} isHost playerCount={2} />
+        </MatchCommandProvider>,
+      ),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /start game/i }));
 

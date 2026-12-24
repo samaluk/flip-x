@@ -5,6 +5,7 @@ import { useExtracted } from "next-intl";
 import { type ReactElement, useMemo } from "react";
 
 import { FlipXCard } from "@/game/ui/flip-x-card";
+import { actionCardKeys } from "@/game/ui/player-lane-animations";
 import type { LaneRoundStatus, SnapshotPlayer } from "@/game/ui/player-lane-compare";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/shared/lib/utils";
@@ -222,8 +223,10 @@ export function PlayerLaneCardStack({
   disableCardFlip3d,
   actionSourcePending,
 }: PlayerLaneCardStackProps) {
-  const cardElements = useMemo<ReactElement[]>(
-    () => [
+  const cardElements = useMemo<ReactElement[]>(() => {
+    const heldKeys = actionCardKeys(`${player.playerId}-held`, player.heldActionCards);
+    const receivedKeys = actionCardKeys(`${player.playerId}-received`, player.receivedActionCards);
+    return [
       ...player.modifierCards.map((card) => (
         <FlipXCard
           key={card.id}
@@ -262,8 +265,8 @@ export function PlayerLaneCardStack({
             />,
           ]
         : []),
-      ...player.heldActionCards.map((card) => {
-        const key = `${player.playerId}-${card.actionKind}-${card.label}`;
+      ...player.heldActionCards.map((card, index) => {
+        const key = heldKeys[index];
         return (
           <FlipXCard
             key={key}
@@ -278,11 +281,10 @@ export function PlayerLaneCardStack({
           />
         );
       }),
-      ...player.receivedActionCards.map((card) => {
-        const key = `${player.playerId}-received-${card.actionKind}-${card.label}`;
+      ...player.receivedActionCards.map((card, index) => {
         return (
           <FlipXCard
-            key={key}
+            key={receivedKeys[index]}
             kind="action"
             actionKind={card.actionKind}
             label={card.label}
@@ -293,21 +295,20 @@ export function PlayerLaneCardStack({
           />
         );
       }),
-    ],
-    [
-      actionSourcePending,
-      cardStateAnimation,
-      compact,
-      dealingIdSet,
-      disableCardFlip3d,
-      player.bustCard,
-      player.heldActionCards,
-      player.modifierCards,
-      player.numberCards,
-      player.playerId,
-      player.receivedActionCards,
-    ],
-  );
+    ];
+  }, [
+    actionSourcePending,
+    cardStateAnimation,
+    compact,
+    dealingIdSet,
+    disableCardFlip3d,
+    player.bustCard,
+    player.heldActionCards,
+    player.modifierCards,
+    player.numberCards,
+    player.playerId,
+    player.receivedActionCards,
+  ]);
 
   const cardRow = (
     <div

@@ -67,6 +67,14 @@ These suites do not require a running Convex backend.
 - Owns: component behavior, controls, player lane rendering, score/history rendering, and lobby code copy.
 - Delete duplicate coverage when it tests game rules instead of rendered behavior.
 
+### Shared-table interleavings (Tear)
+
+- Commands: see [Exploring interleavings](#exploring-interleavings-with-tear). Needs [Bun](https://bun.sh) on `PATH`.
+- Tool: [Tear](https://github.com/anomalyco/tear), pinned in `devDependencies`
+- Paths: `tests/tear/**`. Minimized traces run in Vitest from `tests/integration/shared-table.test.tsx`.
+- Owns: the order of clicks, deliveries, renders, disconnects and repeated commands across players at one table.
+- Delete duplicate coverage when it checks a game rule. Those belong to the Blood suites.
+
 ### Convex Backend Smoke
 
 - Command: `pnpm exec vp run test:backend`
@@ -144,6 +152,47 @@ PREVIEW_DEPLOYMENT_NAME=pr-123 node scripts/delete-convex-preview.mjs
 ```
 
 Convex also expires unused preview deployments automatically (5 days on Free/Starter, 14 days on higher plans). The workflow removes them immediately when the PR ends.
+
+## Exploring interleavings with Tear
+
+`tests/tear` seats two or three players in one process. Each has the real game page, React and Convex
+client. They share the real Confect functions on `convex-test`. Only the network between them is a
+stand-in, `tests/tear/sync-backend.ts`, which speaks the Convex sync protocol and holds every message
+until the test delivers it. React's rendering is held the same way.
+
+```bash
+pnpm exec vp test run --project ui tests/integration/shared-table.test.tsx   # minimized traces, about 3 s
+pnpm exec vp run test:tear                                                   # 25 fixed-seed trials per test, about 30 s
+pnpm exec vp run test:tear:explore --seed 42                                 # 10 minutes; change the seed each run
+```
+
+A failure prints its shortest steps and a `replay:` command. Run it with `pnpm exec`, and add `--twice`
+to compare two replays or `--record <dir>` to step through one with `tear view <dir>`. Then add the
+steps to `shared-table.test.tsx`, because a token stops working once the offered choices change.
+
+`test:tear:at` runs today's model against the app at another commit, in a throwaway export. These
+rediscover the failures fixed in #1339, and the ones found after it:
+
+```bash
+pnpm exec vp run test:tear:at d826bd1^ --test interleaved-table --runs 100   # clicked twice before the reply
+pnpm exec vp run test:tear:at d826bd1^ --test settled-table --runs 100       # same target twice, stale version
+pnpm exec vp run test:tear:at 40b621f --keep-going --runs 100                # everything found after #1339
+```
+
+What Tear decides, and so replays exactly: clicks, when each message reaches the server or a player,
+dropped connections, repeated commands, renders, the clock and random values.
+
+What it doesn't decide:
+
+- **Convex itself.** Mutations run one at a time, so conflicts, retries, query invalidation and
+  scheduling inside a real deployment aren't explored. Request deduplication and message order within
+  one connection are modeled on the client's protocol, not observed.
+- **The browser.** Pages run in jsdom. Players share one copy of React, so one `paint` renders all of them.
+- **Time.** The clock doesn't advance, so heartbeats, inactivity timeouts and the five-minute
+  idempotency window never expire.
+
+`e2e/shared-table.spec.ts` covers part of that gap. It holds and loses replies between two real browsers
+and a local Convex backend, but the backend's own timing isn't controlled, so it can't be replayed.
 
 ## Typical Commands
 

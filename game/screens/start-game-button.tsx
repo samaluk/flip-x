@@ -6,10 +6,9 @@ import { useExtracted } from "next-intl";
 import { useActionState } from "react";
 
 import refs from "@/confect/_generated/refs";
+import { useMatchCommand } from "@/game/hooks/use-match-command";
 import { Button } from "@/shared/ui/button";
 import { useSessionConfectMutation } from "@/shared/lib/confect-hooks";
-import { toastResultMutationFailure } from "@/shared/lib/result-mutation-toast";
-import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 
 export interface StartGameButtonProps {
   matchId: string;
@@ -21,18 +20,16 @@ export interface StartGameButtonProps {
 export function StartGameButton({ matchId, version, isHost, playerCount }: StartGameButtonProps) {
   const startMatch = useSessionConfectMutation(refs.public.matches.startMatch);
   const t = useExtracted("StartGameButton");
-  const { translateToast: translateError } = useAppErrors();
+  const { isPending, send } = useMatchCommand();
   const [, startGame, isSubmitting] = useActionState(async () => {
-    await toastResultMutationFailure(
-      startMatch({
-        matchId,
-        expectedVersion: version,
-        idempotencyKey: crypto.randomUUID(),
-      }),
-      {
-        missingMessage: t("Could not start the game."),
-        translateError,
-      },
+    await send(
+      () =>
+        startMatch({
+          matchId,
+          expectedVersion: version,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      t("Could not start the game."),
     );
     return null;
   }, null);
@@ -48,7 +45,7 @@ export function StartGameButton({ matchId, version, isHost, playerCount }: Start
         whileTap={{ scale: 0.97 }}
         transition={{ type: "spring", stiffness: 300, damping: 20 }}
       >
-        <Button type="submit" disabled={isSubmitting || playerCount < 2} size="pill">
+        <Button type="submit" disabled={isPending || isSubmitting || playerCount < 2} size="pill">
           <PlayIcon className="size-4" />
           {isSubmitting ? t("Starting...") : t("Start Game")}
         </Button>

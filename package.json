@@ -28,6 +28,9 @@
     "test:ui": "vp test run --project ui",
     "test:confect": "vp test run --project confect",
     "test:coverage": "vp test run --coverage --project engine --project infrastructure --project contract --project ui --project confect",
+    "test:tear": "tear test tests/tear/shared-table.tear.ts --conditions development --runs 25",
+    "test:tear:explore": "tear test tests/tear/shared-table.tear.ts --conditions development --runs 1000000 --time 10m --progress",
+    "test:tear:at": "bash scripts/tear-at.sh",
     "test:backend": "bash scripts/convex-preview-test.sh vp test run --config vitest.convex.config.ts",
     "test:e2e": "bash scripts/convex-preview-test.sh playwright test",
     "playwright:install": "playwright install chromium",
@@ -75,6 +78,7 @@
     "usehooks-ts": "3.1.1"
   },
   "devDependencies": {
+    "@anomaly/tear": "0.4.0",
     "@confect/cli": "12.0.0",
     "@confect/test": "12.0.0",
     "@effect/vitest": "4.2.1",

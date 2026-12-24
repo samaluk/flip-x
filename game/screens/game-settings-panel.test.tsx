@@ -2,6 +2,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { MatchCommandProvider } from "@/game/hooks/use-match-command";
+import type { MatchSnapshot } from "@/game/logic/view-models";
 import { GameSettingsPanel } from "@/game/screens/game-settings-panel";
 import { buildTestMatchSnapshot } from "@/tests/builders/match-snapshot";
 import { withIntlEn } from "@/tests/test-intl";
@@ -25,6 +27,16 @@ function setupSnapshot(isHost: boolean) {
   });
 }
 
+function renderPanel(snapshot: MatchSnapshot) {
+  return render(
+    withIntlEn(
+      <MatchCommandProvider version={snapshot.version}>
+        <GameSettingsPanel snapshot={snapshot} />
+      </MatchCommandProvider>,
+    ),
+  );
+}
+
 describe("GameSettingsPanel", () => {
   beforeEach(() => {
     updateMatchSettings.mockReset();
@@ -32,7 +44,7 @@ describe("GameSettingsPanel", () => {
   });
 
   it("renders read-only settings for non-host players", () => {
-    render(withIntlEn(<GameSettingsPanel snapshot={setupSnapshot(false)} />));
+    renderPanel(setupSnapshot(false));
 
     expect(screen.getByText("Game settings")).toBeInTheDocument();
     expect(screen.getByText("Points to win")).toBeInTheDocument();
@@ -43,7 +55,7 @@ describe("GameSettingsPanel", () => {
   });
 
   it("locks the summary without rendering editor controls after setup", () => {
-    render(withIntlEn(<GameSettingsPanel snapshot={buildTestMatchSnapshot()} />));
+    renderPanel(buildTestMatchSnapshot());
 
     expect(screen.getByText("Locked")).toBeInTheDocument();
     expect(screen.getByText("0-12")).toBeInTheDocument();
@@ -52,7 +64,7 @@ describe("GameSettingsPanel", () => {
   });
 
   it("lets the host apply a preset immediately", async () => {
-    render(withIntlEn(<GameSettingsPanel snapshot={setupSnapshot(true)} />));
+    renderPanel(setupSnapshot(true));
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /extended/i }));
@@ -70,7 +82,7 @@ describe("GameSettingsPanel", () => {
   });
 
   it("lets the host change an advanced setting", async () => {
-    render(withIntlEn(<GameSettingsPanel snapshot={setupSnapshot(true)} />));
+    renderPanel(setupSnapshot(true));
 
     fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
     await act(async () => {
@@ -91,7 +103,7 @@ describe("GameSettingsPanel", () => {
     });
     updateMatchSettings.mockReturnValue(pendingUpdate);
 
-    render(withIntlEn(<GameSettingsPanel snapshot={setupSnapshot(true)} />));
+    renderPanel(setupSnapshot(true));
 
     const extendedButton = screen.getByRole("button", { name: /extended/i });
     fireEvent.click(extendedButton);
