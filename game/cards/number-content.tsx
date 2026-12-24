@@ -5,7 +5,7 @@ import { useId } from "react";
 
 import { CardFrame } from "@/game/cards/card-frame";
 import { cardTw } from "@/game/cards/card-responsive";
-import { CARD_NAVY, NUMBER_CARD_PALETTES } from "@/game/cards/card-palettes";
+import { CARD_NAVY, numberCardPalette } from "@/game/cards/card-palettes";
 
 const NUMBER_FRAME: Readonly<{ border: string; background: string }> = {
   border: CARD_NAVY,
@@ -96,52 +96,31 @@ export function NumberCardContent({
   const t = useExtracted("Cards");
   const uid = useId().replace(/:/g, "");
   const gradSuffix = uid;
-  const palette = NUMBER_CARD_PALETTES[numberValue];
+  const palette = numberCardPalette(numberValue);
 
-  let numberName: string;
-  switch (numberValue) {
-    case 0:
-      numberName = t("ZERO");
-      break;
-    case 1:
-      numberName = t("ONE");
-      break;
-    case 2:
-      numberName = t("TWO");
-      break;
-    case 3:
-      numberName = t("THREE");
-      break;
-    case 4:
-      numberName = t("FOUR");
-      break;
-    case 5:
-      numberName = t("FIVE");
-      break;
-    case 6:
-      numberName = t("SIX");
-      break;
-    case 7:
-      numberName = t("SEVEN");
-      break;
-    case 8:
-      numberName = t("EIGHT");
-      break;
-    case 9:
-      numberName = t("NINE");
-      break;
-    case 10:
-      numberName = t("TEN");
-      break;
-    case 11:
-      numberName = t("ELEVEN");
-      break;
-    case 12:
-      numberName = t("TWELVE");
-      break;
-    default:
-      numberName = t("ZERO");
-  }
+  const numberNames = [
+    t("ZERO"),
+    t("ONE"),
+    t("TWO"),
+    t("THREE"),
+    t("FOUR"),
+    t("FIVE"),
+    t("SIX"),
+    t("SEVEN"),
+    t("EIGHT"),
+    t("NINE"),
+    t("TEN"),
+    t("ELEVEN"),
+    t("TWELVE"),
+    t("THIRTEEN"),
+    t("FOURTEEN"),
+    t("FIFTEEN"),
+    t("SIXTEEN"),
+    t("SEVENTEEN"),
+    t("EIGHTEEN"),
+    t("NINETEEN"),
+    t("TWENTY"),
+  ];
 
   return (
     <CardFrame
@@ -180,7 +159,7 @@ export function NumberCardContent({
                   "sm:text-[0.65rem]",
                 )}
               >
-                {numberName}
+                {numberNames[numberValue]}
               </span>
             </div>
           </div>

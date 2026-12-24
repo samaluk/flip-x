@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { MAX_NUMBER_CARD_OPTIONS } from "@/game/logic/game-settings";
+
 import { FlipXCard } from "./flip-x-card";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -23,6 +25,20 @@ describe("FlipXCard", () => {
     expect(screen.getAllByText("7").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/number/i)).toBeInTheDocument();
     expect(screen.getByText(/no\. a/i)).toBeInTheDocument();
+  });
+
+  it("renders every number an extended deck can deal under its own name", () => {
+    const names = Array.from({ length: Math.max(...MAX_NUMBER_CARD_OPTIONS) + 1 }, (_, value) => {
+      const { container, unmount } = render(
+        withIntlEn(<FlipXCard kind="number" numberValue={value} label="A" />),
+      );
+      const face = container.textContent;
+      unmount();
+      return face;
+    });
+
+    expect(names.at(-1)).toContain("TWENTY");
+    expect(names.filter((name) => name?.includes("ZERO"))).toHaveLength(1);
   });
 
   it("renders ×2 modifier label", () => {

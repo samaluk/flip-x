@@ -266,6 +266,46 @@ msgctxt "Cards.acgVM-"
 msgid "TWELVE"
 msgstr "TWELVE"
 
+#: game/cards/number-content.tsx
+msgctxt "Cards.uw_bnO"
+msgid "THIRTEEN"
+msgstr "THIRTEEN"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.V4Cn3L"
+msgid "FOURTEEN"
+msgstr "FOURTEEN"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.VUx22I"
+msgid "FIFTEEN"
+msgstr "FIFTEEN"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.VvhbHv"
+msgid "SIXTEEN"
+msgstr "SIXTEEN"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.lnFMfq"
+msgid "SEVENTEEN"
+msgstr "SEVENTEEN"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.nRGIw3"
+msgid "EIGHTEEN"
+msgstr "EIGHTEEN"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.IRpFs1"
+msgid "NINETEEN"
+msgstr "NINETEEN"
+
+#: game/cards/number-content.tsx
+msgctxt "Cards.A9SywT"
+msgid "TWENTY"
+msgstr "TWENTY"
+
 #: game/hooks/use-game-page-join.ts
 msgctxt "Game.e_6mlg"
 msgid "Please enter your name."
