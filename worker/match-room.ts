@@ -66,6 +66,9 @@ export class MatchRoom implements DurableObject {
 
   async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
+    if (pathname === "/import") {
+      return await this.#import(await request.json());
+    }
     if (request.headers.get("upgrade") === "websocket") {
       return this.#openSocket();
     }
@@ -185,6 +188,14 @@ export class MatchRoom implements DurableObject {
     return type === "JOIN" || type === "START_MATCH"
       ? await isWithinLimit(this.env, sessionId, LIMITED_REQUESTS[type])
       : true;
+  }
+
+  async #import(match: unknown) {
+    if (await this.load()) {
+      return new Response("This match already exists", { status: 409 });
+    }
+    await this.save(decodeRoom({ match, replies: [] }));
+    return new Response(null, { status: 201 });
   }
 
   #openSocket() {

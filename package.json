@@ -50,7 +50,8 @@
     "react-doctor": "react-doctor --verbose",
     "react-doctor:staged": "react-doctor --staged --yes --no-score --blocking warning --project flip-x",
     "react-doctor:changed": "react-doctor --scope changed --base origin/master --yes --no-score --blocking warning --project flip-x",
-    "react-doctor:full": "react-doctor --scope full --yes --no-score --blocking warning --project flip-x"
+    "react-doctor:full": "react-doctor --scope full --yes --no-score --blocking warning --project flip-x",
+    "import:convex": "bun scripts/convex-import/import.ts"
   },
   "dependencies": {
     "@posthog/next": "1.3.0",

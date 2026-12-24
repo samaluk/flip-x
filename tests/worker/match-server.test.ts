@@ -3,14 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { MatchRequest } from "@/game/protocol/match-protocol";
 import { stackedDeck } from "@/tests/builders/cards";
-import { sessionOf } from "@/tests/builders/match-table";
+import { MatchTable, sessionOf } from "@/tests/builders/match-table";
 
 import { type CreatedMatch, type Answer, Workerd } from "./workerd";
 
 let server: Workerd;
 
 beforeAll(async () => {
-  server = await Workerd.start();
+  server = await Workerd.start({ IMPORT_TOKEN: "secret" });
 }, 60_000);
 afterAll(() => server.stop());
 
@@ -157,10 +157,26 @@ describe("match server on workerd", () => {
     expect(outcomes.slice(0, 10).every((outcome) => "accepted" in outcome)).toBe(true);
     expect(outcomes[10]!.rejected?._tag).toBe("RateLimited");
   });
+
+  it("imports a match once, only with the token, and lets its players go on", async () => {
+    const table = MatchTable.started(["Host", "Guest"], stackedDeck([1, 7, 4, 5, 6]));
+    const match = { ...table.state, matchId: "from-convex", lobbyCode: "WXYZ" };
+    const route = "/matches/from-convex/import";
+    const token = { authorization: "Bearer secret" };
+
+    expect((await server.post(route, match)).status).toBe(404);
+    expect((await server.post(route, { ...match, version: "1" }, token)).status).toBe(400);
+    expect((await server.post(route, match, token)).status).toBe(201);
+    expect((await server.post(route, match, token)).status).toBe(409);
+
+    expect((await server.json("/lobbies/WXYZ")).body).toMatchObject({ matchId: "from-convex" });
+    const hit: MatchRequest = { type: "TAKE_TURN", expectedVersion: 1, action: "hit" };
+    expect(await send("from-convex", host, hit)).toEqual({ accepted: { version: 2 } });
+  });
 });
 
 describe("a production match server", () => {
-  it("refuses stacked decks and reports to PostHog without delaying play", async () => {
+  it("refuses stacked decks, hides the import endpoint and reports to PostHog without delaying play", async () => {
     const production = await Workerd.start({
       ALLOW_STACKED_DECKS: "",
       POSTHOG_PROJECT_TOKEN: "phc_test",
@@ -177,6 +193,9 @@ describe("a production match server", () => {
       });
 
       expect(stacked.rejected?._tag).toBe("InvalidAction");
+      const guessed = { authorization: "Bearer undefined" };
+      const imported = await production.post(`/matches/${matchId}/import`, {}, guessed);
+      expect(imported.status).toBe(404);
       expect((await production.outbound.at(0)).url).toBe("http://posthog.test/batch/");
       expect(JSON.parse((await production.outbound.at(1)).body)).toMatchObject({
         api_key: "phc_test",

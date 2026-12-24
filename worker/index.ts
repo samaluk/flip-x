@@ -1,6 +1,7 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
+import { MatchState } from "../game/logic/match-state";
 import { CreatedMatch, CreateMatchBody, RequestBody } from "../game/protocol/match-http";
 import { MatchOutcome } from "../game/protocol/match-protocol";
 import { lobbyCodeUnavailable, rateLimited } from "../shared/lib/errors/domain";
@@ -14,7 +15,7 @@ export { SessionLimits } from "./session-limits";
 
 const LOBBY_CODE_ATTEMPTS = 10;
 const LOBBY_CODE = /^[A-Z0-9]{4}$/;
-const MATCH_PATH = /^\/matches\/([\w:-]{1,64})\/(socket|requests)$/;
+const MATCH_PATH = /^\/matches\/([\w:-]{1,64})\/(socket|requests|import)$/;
 const LOBBY_PATH = /^\/lobbies\/([^/]+)$/;
 
 // Requests carry their session in the body, never in cookies, so any page may call this.
@@ -27,6 +28,7 @@ const CORS = {
 
 const decodeCreate = Schema.decodeUnknownResult(Schema.fromJsonString(CreateMatchBody));
 const decodeRequest = Schema.decodeUnknownResult(Schema.fromJsonString(RequestBody));
+const decodeMatchState = Schema.decodeUnknownResult(Schema.fromJsonString(MatchState));
 const decodeOutcome = Schema.decodeUnknownSync(MatchOutcome);
 const encodeCreated = Schema.encodeSync(CreatedMatch);
 const ClaimReply = Schema.Struct({ claimed: Schema.Boolean });
@@ -54,6 +56,26 @@ async function claimLobbyCode(env: Env, matchId: string) {
     }
   }
   return null;
+}
+
+/** Copies one match from Convex, keeping its id and lobby code. Repeating it changes nothing. */
+async function importMatch(request: Request, matchId: string, env: Env) {
+  if (!env.IMPORT_TOKEN || request.headers.get("authorization") !== `Bearer ${env.IMPORT_TOKEN}`) {
+    return reply({ error: "not found" }, 404);
+  }
+  const body = await request.text();
+  const match = decodeMatchState(body);
+  if (Result.isFailure(match) || match.success.matchId !== matchId) {
+    return reply({ error: "unreadable match" }, 400);
+  }
+  const { status } = await roomFor(env, matchId).fetch("https://room/import", {
+    method: "POST",
+    body,
+  });
+  if (status === 201) {
+    await claim(env, match.success.lobbyCode, matchId);
+  }
+  return reply({ imported: status === 201 }, status);
 }
 
 async function createMatch(request: Request, env: Env) {
@@ -110,6 +132,9 @@ async function sendRequest(request: Request, matchId: string, env: Env) {
 function reachMatch(request: Request, matchId: string, endpoint: string, env: Env) {
   if (endpoint === "requests" && request.method === "POST") {
     return sendRequest(request, matchId, env);
+  }
+  if (endpoint === "import" && request.method === "POST") {
+    return importMatch(request, matchId, env);
   }
   if (endpoint === "socket" && request.headers.get("upgrade") === "websocket") {
     return roomFor(env, matchId).fetch(request);
