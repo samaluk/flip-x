@@ -3,6 +3,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LaneRoundStatus, SnapshotPlayer } from "@/game/ui/player-lane-compare";
 import { getTransitionPose, getLanePose } from "@/game/ui/player-lane-status";
 
+/** Action cards reach the lane without an id, so repeats of one kind are told apart by count. */
+export function actionCardKeys(owner: string, cards: SnapshotPlayer["heldActionCards"]) {
+  const seen = new Map<string, number>();
+  return cards.map(({ actionKind, label }) => {
+    const name = `${owner}-${actionKind}-${label}`;
+    const repeat = seen.get(name) ?? 0;
+    seen.set(name, repeat + 1);
+    return `${name}-${repeat}`;
+  });
+}
+
 /**
  * Orchestrates the two transient card animations in a lane:
  *
@@ -29,12 +40,8 @@ export function usePlayerLaneAnimations(
       ...player.modifierCards.map((card) => card.id),
       ...player.numberCards.map((card) => card.id),
       ...(player.bustCard ? [player.bustCard.id] : []),
-      ...player.heldActionCards.map(
-        (card) => `${player.playerId}-${card.actionKind}-${card.label}`,
-      ),
-      ...player.receivedActionCards.map(
-        (card) => `${player.playerId}-received-${card.actionKind}-${card.label}`,
-      ),
+      ...actionCardKeys(`${player.playerId}-held`, player.heldActionCards),
+      ...actionCardKeys(`${player.playerId}-received`, player.receivedActionCards),
     ],
     [
       player.heldActionCards,

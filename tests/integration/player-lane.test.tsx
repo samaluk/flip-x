@@ -33,7 +33,7 @@ function player(
   };
 }
 
-const BUSTED_LANE_NUMBER = { id: "n1", type: "number" as const, label: "7", numberValue: 7 };
+const LANE_NUMBER = { id: "n1", type: "number" as const, label: "7", numberValue: 7 };
 const BUSTED_LANE_CARD = { id: "dup", type: "number" as const, label: "7", numberValue: 7 };
 
 function renderBustedLane(
@@ -45,7 +45,7 @@ function renderBustedLane(
       <PlayerLane
         player={player({
           roundStatus,
-          numberCards: [BUSTED_LANE_NUMBER],
+          numberCards: [LANE_NUMBER],
           bustCard: BUSTED_LANE_CARD,
         })}
         isActive={false}
@@ -167,5 +167,17 @@ describe("player lane", () => {
     renderBustedLane("completed", { compact: true });
 
     expect(screen.getByText(/Busted/i)).toBeInTheDocument();
+  });
+
+  it("removes a resolved action card when the player holds another of the same kind", () => {
+    const flipThree = { label: "flip_three", actionKind: "flip_three" as const };
+    const lane = (overrides: Parameters<typeof player>[0]) =>
+      withIntlEn(<PlayerLane player={player(overrides)} isActive={false} />);
+    const { rerender } = render(lane({ heldActionCards: [flipThree, flipThree] }));
+    expect(screen.getAllByText("Action", { exact: true })).toHaveLength(2);
+
+    rerender(lane({ numberCards: [LANE_NUMBER], heldActionCards: [flipThree] }));
+
+    expect(screen.getAllByText("Action", { exact: true })).toHaveLength(1);
   });
 });

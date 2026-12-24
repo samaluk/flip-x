@@ -145,7 +145,7 @@ export function areActionCardsEqual(
   right: SnapshotPlayer["heldActionCards"],
 ) {
   // why: action cards are identity-free (label + actionKind only) because the
-  // lane renders them with composite keys derived from playerId + kind + label,
+  // lane renders them with composite keys derived from owner + kind + label + repeat,
   // so two cards with the same label/kind are interchangeable in the memo.
   return areParallelSnapshotCardsEqual(left, right, (a, b) => areActionCardComparableEqual(a, b));
 }
