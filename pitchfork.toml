@@ -1,12 +1,12 @@
 #:schema https://pitchfork.jdx.dev/schema.json
 
-[daemons.convex]
-run = ["pnpm", "exec", "vp", "run", "convex:dev"]
+[daemons.worker]
+run = ["pnpm", "exec", "vp", "run", "dev:worker"]
 mise = true
-ready_output = { pattern = "Convex functions ready!", timeout = "2m" }
+ready_output = { pattern = "Ready on", timeout = "1m" }
 
 [daemons.next]
 run = ["pnpm", "exec", "vp", "run", "dev"]
 mise = true
-depends = ["convex"]
+depends = ["worker"]
 ready_output = { pattern = "Ready in", timeout = "2m" }

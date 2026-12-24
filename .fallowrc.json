@@ -1,9 +1,16 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  "entry": ["confect/tables/**/*.ts", "shared/i18n/request.ts", "tests/tear/*.tear.ts"],
-  "ignorePatterns": ["e2e/**", "scripts/**", ".eloqnt/**"],
-  "ignoreFindings": ["convex/_generated/**", "confect/_generated/**"],
-  "dynamicallyLoaded": ["confect/**/*.impl.ts", "confect/impl.ts", "confect/spec.ts"],
+  "entry": [
+    "shared/i18n/request.ts",
+    "tests/tear/*.system.ts",
+    "tests/traces/*.system.ts",
+    "tests/traces/player-process.ts",
+    "tests/worker/workerd-entry.ts",
+    "game/engine/compiled-module.workerd.ts",
+    "tests/tear/planted-worker.ts"
+  ],
+  "ignorePatterns": ["e2e/**", "scripts/*", "tests/benchmark/**", ".eloqnt/**"],
+  "ignoreFindings": ["game/engine/_generated/**"],
   "ignoreExports": [
     {
       "file": "shared/ui/alert.tsx",
@@ -18,33 +25,24 @@
       "exports": ["CardHeader", "CardFooter", "CardTitle", "CardAction", "CardDescription"]
     },
     {
-      "file": "confect/lib/types.ts",
-      "exports": ["DatabaseReader", "DatabaseWriter"]
-    },
-    {
       "file": "game/ui/flip-x-card.tsx",
       "exports": ["FlipXCardProps"]
     },
     {
-      "file": "shared/lib/confect-hooks.ts",
-      "exports": ["SessionConfectMutation"]
-    },
-    {
       "file": "tests/builders/round-runtime.ts",
       "exports": ["createPlayerRoundStates", "createRoundRuntime"]
+    },
+    {
+      "file": "tests/tear/planted-worker.ts",
+      "exports": ["MatchRoom"]
     }
   ],
   "ignoreUnresolvedImports": ["@/messages/**"],
-  "ignoreDependencies": [
-    "@interfere/landmines",
-    "@confect/test",
-    "@next/playwright",
-    "oxlint-tailwindcss"
-  ],
+  "ignoreDependencies": ["@next/playwright"],
   "typeAware": {
     "enabled": true,
     "require": "complete",
-    "projects": ["tsconfig.json", "tsconfig.tests.json", "convex/tsconfig.json"]
+    "projects": ["tsconfig.json", "tsconfig.tests.json", "worker/tsconfig.json"]
   },
   "rules": {
     "private-type-leaks": "error",
@@ -52,7 +50,7 @@
     "stale-suppressions": "error"
   },
   "duplicates": {
-    "ignore": ["convex/_generated/**", "confect/_generated/**", "game/engine/_generated/**"],
+    "ignore": ["game/engine/_generated/**"],
     "mode": "semantic",
     "near": true,
     "minLines": 8,
@@ -83,16 +81,8 @@
   "boundaries": {
     "zones": [
       {
-        "name": "generated",
-        "patterns": ["convex/_generated/**", "confect/_generated/**"]
-      },
-      {
         "name": "tests",
         "patterns": ["tests/**", "game/**/*.test.tsx", "game/**/*.vitest.tsx"]
-      },
-      {
-        "name": "adapters",
-        "patterns": ["shared/analytics/posthog-convex.ts"]
       },
       {
         "name": "logic",
@@ -103,16 +93,16 @@
         "patterns": ["game/engine/**"]
       },
       {
+        "name": "protocol",
+        "patterns": ["game/protocol/**"]
+      },
+      {
         "name": "application",
         "patterns": ["game/application/**"]
       },
       {
-        "name": "infrastructure",
-        "patterns": ["game/infrastructure/**"]
-      },
-      {
-        "name": "backend",
-        "patterns": ["convex/**", "confect/**"]
+        "name": "worker",
+        "patterns": ["worker/**"]
       },
       {
         "name": "shared",
@@ -123,6 +113,7 @@
         "patterns": [
           "app/**",
           "game/cards/**",
+          "game/client/**",
           "game/hooks/**",
           "game/screens/**",
           "game/ui/**",
@@ -134,49 +125,35 @@
     "rules": [
       {
         "from": "logic",
-        "allow": ["engine", "shared", "generated"]
+        "allow": ["engine", "shared"]
       },
       {
         "from": "engine",
-        "allow": ["logic", "shared", "generated"]
+        "allow": ["logic", "shared"]
+      },
+      {
+        "from": "protocol",
+        "allow": ["logic", "shared"]
       },
       {
         "from": "application",
-        "allow": ["engine", "logic", "infrastructure", "shared", "adapters", "generated"]
+        "allow": ["engine", "logic", "protocol", "shared"]
       },
       {
-        "from": "infrastructure",
-        "allow": ["logic", "application", "backend", "shared", "generated"]
-      },
-      {
-        "from": "backend",
-        "allow": ["logic", "application", "infrastructure", "shared", "adapters", "generated"]
+        "from": "worker",
+        "allow": ["application", "logic", "protocol", "shared"]
       },
       {
         "from": "shared",
-        "allow": ["generated"]
-      },
-      {
-        "from": "adapters",
-        "allow": ["logic", "backend", "shared", "generated"]
+        "allow": []
       },
       {
         "from": "ui",
-        "allow": ["logic", "application", "backend", "shared", "adapters", "generated"]
+        "allow": ["logic", "protocol", "shared"]
       },
       {
         "from": "tests",
-        "allow": [
-          "engine",
-          "logic",
-          "application",
-          "infrastructure",
-          "backend",
-          "shared",
-          "adapters",
-          "ui",
-          "generated"
-        ]
+        "allow": ["engine", "logic", "protocol", "application", "worker", "shared", "ui"]
       }
     ],
     "coverage": {

@@ -97,22 +97,25 @@ to exercise the entire hook.
 
 ## Project-specific configuration
 
-Next.js and Convex entries and the `.next` exclusion come from native discovery.
-Only Confect table definitions and the custom `shared/i18n/request.ts` path need
-manual entries. Confect implementation registration remains dynamically loaded.
+Next.js entries, the Worker's entry and the `.next` exclusion come from native discovery.
+Modules that a bundler, Tear or a child process loads by path need manual entries, as does
+the custom `shared/i18n/request.ts` path.
 Generated-code findings, external UI primitive exports, generated locale imports,
 and tooling-only dependencies retain their narrow exceptions.
 
 Type-aware analysis requires complete evidence across `tsconfig.json`,
-`tsconfig.tests.json`, and `convex/tsconfig.json`. Fallow discovers API entry
+`tsconfig.tests.json`, and `worker/tsconfig.json`. Fallow discovers API entry
 points from TypeScript path mappings that match the package name. The `flip-x`
-mapping selects `confect/_generated/refs.ts`, the existing typed backend
-contract used by the app and its tests. The test config inherits the app
-mapping. The Convex config uses `${configDir}` to resolve the same contract
-from its subdirectory before Fallow inspects the mapping.
+mapping selects `game/protocol/match-protocol.ts`, the messages between players and
+the match Worker. Nothing imports that name. Without it, the health gate fails because it
+finds no public API to measure. The other two configs inherit the mapping.
 
-Architecture boundaries cover the logic, engine, application, infrastructure, backend,
-shared, UI, adapter, generated, and test zones, with `requireAllFiles` enabled.
+Indexing an `any` value also fails the dead-code gate, because the access could reach any
+method. `fallow dead-code --format json` names the methods under
+`_meta.type_aware.candidate_decisions`.
+
+Architecture boundaries cover the logic, engine, protocol, application, worker, shared, UI,
+and test zones, with `requireAllFiles` enabled.
 
 Health uses Fallow's defaults: cyclomatic `20`, cognitive `15`, CRAP `30`, and
 unit size `60`. Exact, reasoned per-function overrides remain in the config.
@@ -155,7 +158,7 @@ Fallow 3.23 replaced old numeric collision handles with report-scoped `-rN`
 handles ordered by canonical fragments and locations. Those handles can still
 change with the report's group set, so this setup does not replace the ceiling
 with a newly generated suppression list. Existing reviewed patterns include
-Effect error classes, Confect registration, UI primitives, CSS tokens, and test
+Effect error classes, UI primitives, CSS tokens, and test
 fixtures. Review a group with `dupes --trace` before changing its exception.
 
 ## Why keep standalone gates?

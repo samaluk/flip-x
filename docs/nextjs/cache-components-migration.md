@@ -33,7 +33,7 @@ Route-level Cache Components migration completed in #485 (`issue-485-cache-compo
 | **Route** | `/[locale]` (all locales) |
 | **Message** | `blocking-prerender-crypto-client` — unstable `crypto.randomUUID()` in a Client Component |
 | **Source** | `SessionProvider` from `convex-helpers/react/sessions` calls `crypto.randomUUID()` during init when `ssrFriendly` is off; `generateFlipXSessionId` reads/writes `localStorage` via the `idGenerator` prop |
-| **Fix** | `SessionProvider` uses `ssrFriendly` and a local `idGenerator` that reads/writes `localStorage` in client `useEffect`; layout wraps `LanguageSwitcher` and `ConvexClientProvider` in `<Suspense>` so client hooks stream after prerender |
+| **Fix** | The session id is only read in the browser. Today `useSessionId` (`shared/lib/use-session-id.ts`) returns `undefined` on the server; layout wraps `LanguageSwitcher` and the page in `<Suspense>` so client hooks stream after prerender |
 
 Previously blocked build and E2E until fixed in #483.
 
@@ -49,7 +49,7 @@ Previously blocked build and E2E until fixed in #483.
 
 No safe `'use cache'` targets in scope for this ticket:
 
-- **Convex match state** — must stay live; caching would serve stale game data.
+- **Match state** — must stay live; caching would serve stale game data.
 - **`getLocale()` / `getMessages()`** — request-scoped i18n; caching risks stale locale UI.
 
 Future optimization: evaluate `'use cache'` on per-locale message bundles if i18n becomes fully static.
@@ -68,7 +68,7 @@ pnpm build                # static generation for en + es locales
 | Direct `/en` | Home shell renders; no Instant Insights blockers |
 | Client nav home → game | `GamePageLoading` shell appears on client nav; create/join calls `router.prefetch(..., { kind: "full" })` before `push` (#486); locked by `e2e/instant-navigation.spec.ts` (#487) |
 | Join via `?code=XXXX` | Join mode initializes after Suspense resolves |
-| In-game Convex updates | Live subscriptions unchanged |
+| In-game updates | Arrive over the match's WebSocket, outside the cache |
 
 ## Ticket map (epic #478)
 
@@ -97,15 +97,15 @@ pnpm build                # static generation for en + es locales
 
 ### What Next.js does not retry
 
-- Convex `useMutation` / `useConfectMutation` calls (create/join/hit/stay)
-- Direct `fetch()` in client components
+- Match commands (hit, stay, join on the game page). `MatchConnection` sends them again itself.
+- Direct `fetch()` in client components, such as creating a match on the home page
 - Full page reloads while offline (needs a service worker for that)
 
-Gameplay mutations still fail immediately at the Convex client layer when offline. Users see existing toast/error UX for those paths; only framework navigation and RSC streaming get automatic retry.
+A command made offline waits and is sent after reconnecting. Creating a match fails at once with a toast.
 
 ### Rollback
 
-If offline queuing causes confusing UX with Convex (for example stale optimistic UI while a Next.js navigation is still pending, or users assuming a gameplay mutation will retry when it will not):
+If offline queuing causes confusing UX (for example stale optimistic UI while a Next.js navigation is still pending):
 
 1. Remove `experimental.useOffline: true` from `next.config.ts`.
 2. Remove `OfflineBanner`, `ConnectivityLoadingShell`, and their layout/`loading.tsx` wiring.

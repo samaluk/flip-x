@@ -3,7 +3,6 @@ import { act } from "react";
 import { describe, expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import type { Id } from "@/convex/_generated/dataModel";
 import type { MatchSnapshot } from "@/game/logic/view-models";
 import {
   vrtSnapshotFlip7Hand,
@@ -18,7 +17,7 @@ import { GameTableView } from "./game-table-view";
 import "./game-table.vrt.css";
 
 const noop = () => {};
-const noopTarget = (_id: Id<"players">) => {};
+const noopTarget = (_id: string) => {};
 
 async function renderGameTable(snapshot: MatchSnapshot) {
   await act(async () => {

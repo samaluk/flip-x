@@ -1,24 +1,19 @@
 "use client";
 
-import { QueryResult } from "@confect/react";
 import { useExtracted } from "next-intl";
 import { toast } from "@/shared/ui/toast-queue";
 
-import refs from "@/confect/_generated/refs";
-import { matchIdFromConfectWire } from "@/confect/lib/convex-id-bridge";
+import { useMatchView } from "@/game/client/match-connection-provider";
+import { withOptimisticTurn } from "@/game/client/optimistic-turn";
 import { useGamePageJoin } from "@/game/hooks/use-game-page-join";
-import { useMatchPresence } from "@/game/hooks/use-match-presence";
 import type { MatchSnapshot } from "@/game/logic/view-models";
 import type { PlayerColorId } from "@/shared/lib/player-colors";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
-import { useSessionConfectQuery } from "@/shared/lib/confect-hooks";
 
 export type GamePageState = {
   matchId: string;
   snapshot: MatchSnapshot | undefined;
   isLoading: boolean;
-  isFailure: boolean;
-  onlinePlayerIds: string[] | undefined;
   playerName: string;
   selectedColorId: PlayerColorId;
   usedColorIds: string[];
@@ -31,17 +26,11 @@ export type GamePageState = {
   matchNotFoundBody: string;
 };
 
-// fallow-ignore-next-line complexity -- Convex query and session hooks are intentionally composed at this screen boundary; behavior is covered by the page integration flow.
 export function useGamePageState(matchId: string): GamePageState {
-  const matchIdConvex = matchIdFromConfectWire(matchId);
-  const snapshotResult = useSessionConfectQuery(refs.public.matches.getMatchSnapshot, {
-    matchId: matchIdConvex,
-  });
-  const snapshot = QueryResult.isSuccess(snapshotResult) ? snapshotResult.value : undefined;
+  const view = useMatchView();
+  const snapshot = withOptimisticTurn(view) ?? undefined;
   const t = useExtracted("Game");
   const { matchNotFoundTitle } = useAppErrors();
-  const viewerPlayerId = snapshot?.viewerPlayerId;
-  const onlinePlayerIds = useMatchPresence(matchId, viewerPlayerId ?? undefined);
   const {
     joinFormAction,
     isJoining,
@@ -50,7 +39,7 @@ export function useGamePageState(matchId: string): GamePageState {
     setColorId,
     setPlayerName,
     usedColorIds,
-  } = useGamePageJoin(matchId, snapshot?.players);
+  } = useGamePageJoin(snapshot?.players);
 
   const onCopyInvite = async () => {
     try {
@@ -66,10 +55,8 @@ export function useGamePageState(matchId: string): GamePageState {
 
   return {
     matchId,
-    snapshot: snapshot ?? undefined,
-    isLoading: QueryResult.isLoading(snapshotResult),
-    isFailure: QueryResult.isFailure(snapshotResult),
-    onlinePlayerIds,
+    snapshot,
+    isLoading: view.snapshot === undefined,
     playerName,
     selectedColorId,
     usedColorIds,

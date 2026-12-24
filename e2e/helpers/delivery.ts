@@ -7,7 +7,7 @@ export async function controlReplies(page: Page) {
   const held: Array<() => void> = [];
   const connection = { isHolding: false, disconnect: async () => {} };
 
-  await page.routeWebSocket(/\/api\/.*\/sync$/, (socket) => {
+  await page.routeWebSocket(/\/matches\/[^/]+\/socket$/, (socket) => {
     const server = socket.connectToServer();
     server.onMessage((frame: Frame) => {
       if (connection.isHolding) {

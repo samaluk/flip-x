@@ -1,7 +1,6 @@
 import type { DeterministicSetupScenario } from "./scenario-types";
 import { actionCard, modifierCard, numberCard } from "@/tests/builders/cards";
 import { withSetupFillerCards } from "./fillers";
-import { cloneDeterministicStartOptions } from "./scenario-runner";
 
 export const BASIC_DETERMINISTIC_SETUP_SCENARIO: DeterministicSetupScenario = {
   name: "basic-deterministic-setup",
@@ -20,12 +19,3 @@ export const BASIC_DETERMINISTIC_SETUP_SCENARIO: DeterministicSetupScenario = {
     },
   },
 };
-
-export function cloneSetupScenario(scenario = BASIC_DETERMINISTIC_SETUP_SCENARIO) {
-  return {
-    ...scenario,
-    playerNames: [...scenario.playerNames] as typeof scenario.playerNames,
-    startMatch: cloneDeterministicStartOptions(scenario.startMatch),
-    startNextRound: cloneDeterministicStartOptions(scenario.startNextRound),
-  } satisfies DeterministicSetupScenario;
-}

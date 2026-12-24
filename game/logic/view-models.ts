@@ -1,96 +1,31 @@
-import type { Id } from "../../convex/_generated/dataModel";
-import type { ActionKind, ModifierCard, NumberCard } from "./card-types";
 import { scoreHands } from "../engine/engine";
 import {
   createDefaultPlayerRoundState,
-  type PendingAction,
   type PlayerRoundState,
   type RoundRuntime,
-  type ScoreBreakdown,
 } from "./round-state";
 import type { RoundEvent } from "./events";
-import {
-  buildGameSettingsSnapshot,
-  settingsFromMatch,
-  type GameSettings,
-  type GameSettingsSnapshot,
-} from "./game-settings";
-import { toLatestRoundEvent, type LatestRoundEvent } from "./latest-round-event";
+import { buildGameSettingsSnapshot, settingsFromMatch, type GameSettings } from "./game-settings";
+import { toLatestRoundEvent } from "./latest-round-event";
+import type { MatchSnapshot, RoundHistoryEntry } from "./match-snapshot";
 
-export type RoundHistoryEntry = {
-  roundNumber: number;
-  phase: "completed" | "projected";
-  isCurrentRound: boolean;
-  scores: Array<{
-    playerId: string;
-    roundScore: number;
-    totalScore: number;
-    pointsToTarget: number;
-    reachedTarget: boolean;
-  }>;
-};
-
-export type MatchSnapshot = {
-  matchId: Id<"matches">;
-  lobbyCode?: string;
-  isHost?: boolean;
-  status: "setup" | "in_progress" | "completed";
-  version: number;
-  targetScore: number;
-  settings: GameSettingsSnapshot;
-  currentRoundNumber: number;
-  dealerSeat: number;
-  viewerPlayerId: Id<"players"> | null;
-  winnerPlayerId?: Id<"players">;
-  activePlayerId: string | null;
-  pendingAction: PendingAction | null;
-  pendingFlip3: {
-    sourcePlayerId: string;
-    targetPlayerId: string;
-    cardsRemaining: number;
-    deferredActionCards: Array<{ label: string; actionKind: ActionKind }>;
-  } | null;
-  roundStatus: RoundRuntime["phase"] | null;
-  endedBy: RoundRuntime["endedBy"] | null;
-  players: Array<{
-    playerId: Id<"players">;
-    displayName: string;
-    colorId?: string;
-    seatIndex: number;
-    totalScore: number;
-    isOnline: boolean;
-    roundStatus: PlayerRoundState["status"];
-    pointsAtRisk: number;
-    numberCards: readonly NumberCard[];
-    modifierCards: readonly ModifierCard[];
-    heldActionCards: Array<{ label: string; actionKind: ActionKind }>;
-    receivedActionCards: Array<{ label: string; actionKind: ActionKind }>;
-    scoreBreakdown: ScoreBreakdown;
-    bustCard: NumberCard | null;
-  }>;
-  latestEvent: LatestRoundEvent | null;
-  roundHistory: RoundHistoryEntry[];
-  optimisticTurn?: {
-    action: "hit" | "stay";
-    playerId: Id<"players">;
-  };
-};
+export type { MatchSnapshot, RoundHistoryEntry } from "./match-snapshot";
 
 export function buildMatchSnapshot(args: {
-  matchId: Id<"matches">;
+  matchId: string;
   status: MatchSnapshot["status"];
   version: number;
   lobbyCode?: string;
-  hostPlayerId?: Id<"players"> | null;
-  winnerPlayerId?: Id<"players">;
+  hostPlayerId?: string | null;
+  winnerPlayerId?: string;
   targetScore: number;
   settings?: GameSettings;
   currentRoundNumber: number;
   dealerSeat: number;
-  viewerPlayerId: Id<"players"> | null;
+  viewerPlayerId: string | null;
   round: RoundRuntime | null;
   players: Array<{
-    playerId: Id<"players">;
+    playerId: string;
     displayName: string;
     colorId?: string;
     seatIndex: number;
@@ -139,7 +74,7 @@ export function buildMatchSnapshot(args: {
 
   const latestEvent = args.latestEvent
     ? (() => {
-        const playerMap = new Map(args.players.map((p) => [String(p.playerId), p.displayName]));
+        const playerMap = new Map(args.players.map((p) => [p.playerId, p.displayName]));
         const actorName = args.latestEvent.actorPlayerId
           ? playerMap.get(args.latestEvent.actorPlayerId)
           : null;

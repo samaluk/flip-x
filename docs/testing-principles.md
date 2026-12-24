@@ -7,7 +7,7 @@ These principles complement the suite ownership and commands in [`testing.md`](t
 
 ## Principles
 
-- Choose the lightest test layer that can falsify the behavior. Escalate only when a real boundary such as React rendering, Convex persistence/runtime wiring, the browser, or visual rendering is required.
+- Choose the lightest test layer that can falsify the behavior. Escalate only when a real boundary such as React rendering, storage and sockets, the browser, or visual rendering is required.
 - Prefer fewer, longer tests when multiple actions and assertions belong to one meaningful workflow.
 - Treat a test like a manual tester's script: explicit setup, actions in realistic order, and all relevant assertions for that journey.
 - Do not split one coherent flow into tiny tests merely to achieve one assertion per test. Multiple related assertions are desirable when they validate the same behavior.
@@ -19,7 +19,7 @@ These principles complement the suite ownership and commands in [`testing.md`](t
 - Test observable behavior and stable public contracts rather than implementation details.
 - Prefer structured or user-visible outcomes over assertions that pin incidental prose, descriptions, warnings, or configuration strings.
 - Do not write tests for guarantees already enforced by the type system unless runtime behavior adds something materially different.
-- Keep tests deterministic and able to run offline where practical. Prefer local fixtures, deterministic replay, `convex-test`, and controlled dependencies over live public services.
+- Keep tests deterministic and able to run offline where practical. Prefer local fixtures, deterministic replay, local Workers, and controlled dependencies over live public services.
 - Keep the bar high for backend smoke, visual regression, and E2E coverage. Reserve those layers for behavior that cannot be proved honestly in the faster suites.
 - Prefer asserting meaningful intermediate states inside the broader workflow that produces them rather than creating isolated tests for incidental loading or transition states.
 - Add regression tests when the failure is plausible to recur or the affected workflow is important enough to justify ongoing maintenance.

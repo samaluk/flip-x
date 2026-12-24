@@ -2,7 +2,7 @@
 
 import { useExtracted } from "next-intl";
 
-import refs from "@/confect/_generated/refs";
+import { useMatchRequest } from "@/game/client/match-connection-provider";
 import { useMatchCommand } from "@/game/hooks/use-match-command";
 import {
   GAME_SETTING_PRESETS,
@@ -12,7 +12,6 @@ import {
   TARGET_SCORE_OPTIONS,
 } from "@/game/logic/game-settings";
 import type { MatchSnapshot } from "@/game/logic/view-models";
-import { useSessionConfectMutation } from "@/shared/lib/confect-hooks";
 import {
   Accordion,
   AccordionContent,
@@ -29,7 +28,7 @@ type SettingsPatch = {
 export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
   const t = useExtracted("GameSettings");
   const { isPending, send } = useMatchCommand();
-  const updateMatchSettings = useSessionConfectMutation(refs.public.matches.updateMatchSettings);
+  const request = useMatchRequest();
   const settings = snapshot.settings;
   const recommendedPresetId = recommendedPresetForPlayerCount(snapshot.players.length);
   const recommendedPreset = GAME_SETTING_PRESETS.find(
@@ -64,12 +63,7 @@ export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
 
   function updateSettings(patch: SettingsPatch) {
     void send(
-      () =>
-        updateMatchSettings({
-          matchId: snapshot.matchId,
-          expectedVersion: snapshot.version,
-          patch,
-        }),
+      () => request({ type: "UPDATE_SETTINGS", expectedVersion: snapshot.version, patch }),
       t("Could not update game settings."),
     );
   }

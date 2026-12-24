@@ -8,8 +8,6 @@ export type InstantNavigation = <T>(page: Page, fn: () => Promise<T>) => Promise
 /** Creates isolated browser contexts; all are closed after the test (tests never call `close`). */
 export type IsolatedContexts = {
   create: () => Promise<BrowserContext>;
-  /** Accepts console errors that contain `text`, for a test that causes one on purpose. */
-  expectConsoleError: (text: string) => void;
 };
 
 function collectBrowserDiagnostics(page: Page, messages: string[]) {
@@ -49,11 +47,8 @@ export const test = base.extend<{ isolated: IsolatedContexts; instant: InstantNa
       contexts.push(ctx);
       return ctx;
     };
-    const expected: string[] = [];
-    await use({ create, expectConsoleError: (text) => expected.push(text) });
-    assertNoBrowserDiagnostics(
-      messages.filter((message) => !expected.some((text) => message.includes(text))),
-    );
+    await use({ create });
+    assertNoBrowserDiagnostics(messages);
     for (const ctx of contexts.toReversed()) {
       await ctx.close().catch(() => {});
     }

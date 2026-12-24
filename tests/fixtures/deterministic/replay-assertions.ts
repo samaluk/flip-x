@@ -1,11 +1,9 @@
-import { expect } from "vite-plus/test";
-
 import { assertNever } from "@/shared/lib/utils";
 
 import type { CanonicalReplaySnapshot, ReplayExpectedState, ReplayResult } from "./scenario-types";
-import type { ConfectMatchSnapshot } from "./confect-match-snapshot";
+import type { ReplayedSnapshot } from "./replayed-snapshot";
 
-export function canonicalizeSnapshot(snapshot: ConfectMatchSnapshot): CanonicalReplaySnapshot {
+export function canonicalizeSnapshot(snapshot: ReplayedSnapshot): CanonicalReplaySnapshot {
   const playerNames = new Map(
     snapshot.players.map((player) => [player.playerId, player.displayName]),
   );
@@ -105,12 +103,4 @@ export function describeReplayResult(result: ReplayResult) {
     default:
       return assertNever(result);
   }
-}
-
-export function expectSnapshotsToMatch(
-  left: ConfectMatchSnapshot,
-  right: ConfectMatchSnapshot,
-  message?: string,
-) {
-  expect(canonicalizeSnapshot(left), message).toEqual(canonicalizeSnapshot(right));
 }

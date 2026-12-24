@@ -1,6 +1,6 @@
 import type { Card } from "@/game/logic/card-types";
 
-import type { ConfectMatchSnapshot } from "./confect-match-snapshot";
+import type { ReplayedSnapshot } from "./replayed-snapshot";
 
 export type DeterministicRoundSeed = {
   drawPile: Card[];
@@ -33,12 +33,12 @@ export type ReplayDecisionStep =
     };
 
 export type CanonicalReplaySnapshot = {
-  status: ConfectMatchSnapshot["status"];
+  status: ReplayedSnapshot["status"];
   currentRoundNumber: number;
   dealerSeat: number;
   activePlayer: string | null;
-  roundStatus: ConfectMatchSnapshot["roundStatus"];
-  endedBy: ConfectMatchSnapshot["endedBy"];
+  roundStatus: ReplayedSnapshot["roundStatus"];
+  endedBy: ReplayedSnapshot["endedBy"];
   pendingAction: {
     actionKind: "freeze" | "flip_three";
     sourcePlayer: string;
@@ -55,11 +55,11 @@ export type CanonicalReplaySnapshot = {
     displayName: string;
     seatIndex: number;
     totalScore: number;
-    roundStatus: ConfectMatchSnapshot["players"][number]["roundStatus"];
+    roundStatus: ReplayedSnapshot["players"][number]["roundStatus"];
     pointsAtRisk: number;
     numberCards: number[];
     modifierCards: Array<
-      ConfectMatchSnapshot["players"][number]["modifierCards"][number]["modifierValue"]
+      ReplayedSnapshot["players"][number]["modifierCards"][number]["modifierValue"]
     >;
     heldActionCards: string[];
     receivedActionCards: string[];

@@ -3,7 +3,7 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { APP_ERROR_WIRE_CODE, translateConvexError } from "@/shared/lib/errors/app-error-wire-code";
+import { APP_ERROR_WIRE_CODE, translateWireError } from "@/shared/lib/errors/app-error-wire-code";
 import {
   deckExhausted,
   insufficientPlayers,
@@ -24,8 +24,6 @@ import {
   playerNotJoined,
   rateLimited,
   staleGameState,
-  unsupportedRelationship,
-  unsupportedTable,
   appErrorWireCode,
   type AppError,
 } from "@/shared/lib/errors/domain";
@@ -60,8 +58,6 @@ describe("AppError wire codes and Errors.* messages", () => {
     rateLimited(),
     invalidMatchState(),
     staleGameState({ expectedVersion: 1, actualVersion: 2 }),
-    unsupportedRelationship(),
-    unsupportedTable({ table: "x", id: "y" }),
     new InvalidConfirmation({ message: APP_ERROR_WIRE_CODE.InvalidConfirmation }),
   ];
 
@@ -116,11 +112,11 @@ describe("AppError wire codes and Errors.* messages", () => {
     expect(result.current.gameActionFailed).toBe("Game action failed.");
   });
 
-  it("translateConvexError resolves canonical wire codes and falls back for unknown strings", () => {
-    expect(translateConvexError("MATCH_NOT_FOUND", mockErrorsT, mockGenericErrorT)).toBe(
+  it("translateWireError resolves canonical wire codes and falls back for unknown strings", () => {
+    expect(translateWireError("MATCH_NOT_FOUND", mockErrorsT, mockGenericErrorT)).toBe(
       "MATCH_NOT_FOUND",
     );
-    expect(translateConvexError("unknown-code", mockErrorsT, mockGenericErrorT)).toBe(
+    expect(translateWireError("unknown-code", mockErrorsT, mockGenericErrorT)).toBe(
       "generic:unknown-code",
     );
   });

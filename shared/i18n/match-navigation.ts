@@ -10,7 +10,7 @@ export function gameMatchPath(matchId: string) {
  * Prefetch the game route's App Shell plus URL params, then navigate.
  *
  * Under Partial Prefetching, `kind: "full"` matches `<Link prefetch={true}>`:
- * resolve `[matchId]` for this destination without prefetching live Convex data.
+ * resolve `[matchId]` for this destination without prefetching live match data.
  */
 export function prefetchAndPushGameMatch(
   router: Pick<ReturnType<typeof useRouter>, "prefetch" | "push">,

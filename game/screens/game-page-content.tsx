@@ -54,9 +54,9 @@ export function GamePageContent({
   const isSetup = snapshot.status === "setup";
 
   return (
-    <MatchCommandProvider key={matchId} version={snapshot.version}>
+    <MatchCommandProvider key={matchId}>
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-3 pbs-4 pbe-6 sm:gap-5 sm:px-5 sm:pbs-5 sm:pbe-8 lg:px-6">
-        <GamePageHeader snapshot={snapshot} matchId={matchId} onCopyInvite={onCopyInvite} />
+        <GamePageHeader snapshot={snapshot} onCopyInvite={onCopyInvite} />
         {isSetup && !snapshot.viewerPlayerId ? (
           <GameJoinForm
             playerName={playerName}
@@ -77,11 +77,9 @@ export function GamePageContent({
 
 function GamePageHeader({
   snapshot,
-  matchId,
   onCopyInvite,
 }: {
   snapshot: MatchSnapshot;
-  matchId: string;
   onCopyInvite: () => void;
 }) {
   const t = useExtracted("Game");
@@ -89,7 +87,7 @@ function GamePageHeader({
 
   return (
     <div className={headerClass(showLobbyActions)}>
-      {showLobbyActions ? <GamePageLobbyActions snapshot={snapshot} matchId={matchId} /> : null}
+      {showLobbyActions ? <GamePageLobbyActions snapshot={snapshot} /> : null}
       <Button variant={showLobbyActions ? "outline" : "ghost"} size="sm" onClick={onCopyInvite}>
         <LinkIcon />
         <span className="hidden sm:inline">{t("Copy invite link")}</span>
@@ -105,7 +103,7 @@ function headerClass(showLobbyActions: boolean) {
 }
 
 // fallow-ignore-next-line complexity -- setup-only lobby controls are a small presentational leaf; interaction behavior is covered by the existing game flow tests.
-function GamePageLobbyActions({ snapshot, matchId }: { snapshot: MatchSnapshot; matchId: string }) {
+function GamePageLobbyActions({ snapshot }: { snapshot: MatchSnapshot }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       {snapshot.status === "setup" && snapshot.lobbyCode ? (
@@ -113,7 +111,6 @@ function GamePageLobbyActions({ snapshot, matchId }: { snapshot: MatchSnapshot; 
       ) : null}
       {snapshot.status === "setup" ? (
         <StartGameButton
-          matchId={matchId}
           version={snapshot.version}
           isHost={snapshot.isHost ?? false}
           playerCount={snapshot.players.length}

@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-import { expectGameInstantShell } from "./helpers/instant-navigation";
+import { expectGameInstantShell, holdResponse } from "./helpers/instant-navigation";
 import {
   createLobbyAsHost,
   getLobbyCode,
@@ -25,8 +25,12 @@ test.describe("instant navigation", () => {
     const createButton = form.getByRole("button", { name: /Create New Game/i });
     await waitForEnabled(createButton);
 
+    const created = await holdResponse(page, /\/matches$/);
+    await createButton.click();
+    await created.arrived;
+
     await instant(page, async () => {
-      await createButton.click();
+      created.release();
       await page.waitForURL(/\/game\/[^/?#]+/);
       await expectGameInstantShell(page);
       await expect(page.getByRole("status", { name: /lobby code/i })).toHaveCount(0);
@@ -62,8 +66,12 @@ test.describe("instant navigation", () => {
     const joinButton = joinForm.getByRole("button", { name: /Join Game/i });
     await waitForEnabled(joinButton);
 
+    const joined = await holdResponse(guestPage, /\/matches\/[^/]+\/requests$/);
+    await joinButton.click();
+    await joined.arrived;
+
     await instant(guestPage, async () => {
-      await joinButton.click();
+      joined.release();
       await guestPage.waitForURL(/\/game\/[^/?#]+/);
       await expectGameInstantShell(guestPage);
       await expect(guestPage.getByText(`You are playing as ${guestName}`)).toHaveCount(0);

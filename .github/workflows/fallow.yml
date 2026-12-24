@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Runs the fast Vitest suites (engine, infrastructure, contract, ui, confect)
+  # Runs the fast Vitest suites (engine, infrastructure, contract, ui, match)
   # once with coverage and shares coverage-final.json with both Fallow jobs, so
   # they do not reinstall and re-run the suite just to score the same evidence.
   test:

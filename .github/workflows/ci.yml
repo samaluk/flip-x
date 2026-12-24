@@ -35,9 +35,6 @@ jobs:
 
       - uses: ./.github/actions/setup-toolchain
 
-      - name: Check Confect codegen drift
-        run: pnpm exec vp run confect:codegen:check
-
       - name: Lint DESIGN.md
         run: pnpm exec vp run design:lint
 
@@ -103,16 +100,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      # Prerendering /en and /es evaluates the module-scope Convex client.
-      # The construction only rejects a missing/non-absolute URL; a placeholder passes
-      # and never connects at build time. CI's output is discarded (Vercel rebuilds with
-      # the real URL), so this keeps the build green without baking a real URL in.
+      # The build only checks that the address is set. CI discards the output, and Vercel builds
+      # again with the real one.
       - name: Build
         env:
-          NEXT_PUBLIC_CONVEX_URL: https://placeholder.convex.cloud
+          NEXT_PUBLIC_MATCH_SERVER_URL: https://matches.invalid
           # PR builds use a synthetic merge commit. Only identify public push builds.
           BUILD_COMMIT_SHA: ${{ github.repository == 'samaluk/flip-x' && github.event_name == 'push' && github.sha || '' }}
         run: pnpm exec vp run build
+
+      - name: Bundle the match Worker
+        run: pnpm exec vp run build:worker
 
   vrt:
     name: Visual regression
@@ -133,19 +131,12 @@ jobs:
           SKIP_VRT_DOCKER_INSTALL: "1"
         run: pnpm exec vp run test:vrt
 
-  # Backend smoke and E2E share one Convex preview deployment (created/deleted
-  # per run by scripts/convex-preview-test.sh), so they must stay in one job.
-  convex:
+  # Everything here runs on local, disposable Workers. No Cloudflare account is involved.
+  # The master ruleset requires this check by name, so it keeps the one from before the migration.
+  worker:
     name: Backend & E2E (Convex preview)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
-      CONVEX_TEAM_ACCESS_TOKEN: ${{ secrets.CONVEX_TEAM_ACCESS_TOKEN }}
-      CONVEX_TEAM_SLUG: ${{ vars.CONVEX_TEAM_SLUG }}
-      # Optional: real phc_… token for preview deploys (matches prod). Deploy succeeds without it.
-      POSTHOG_PROJECT_TOKEN: ${{ secrets.POSTHOG_PROJECT_TOKEN }}
-      POSTHOG_FLAGS_POLLING_INTERVAL_SECONDS: "300"
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -156,14 +147,8 @@ jobs:
 
       - uses: ./.github/actions/setup-toolchain
 
-      - name: Resolve Convex preview deployment name
-        run: |
-          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
-            echo "PREVIEW_DEPLOYMENT_NAME=pr-${{ github.event.pull_request.number }}" >> "$GITHUB_ENV"
-            echo "GITHUB_PR_NUMBER=${{ github.event.pull_request.number }}" >> "$GITHUB_ENV"
-          else
-            echo "PREVIEW_DEPLOYMENT_NAME=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
-          fi
+      - name: Test the Worker on workerd
+        run: pnpm exec vp run test:worker
 
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -174,11 +159,30 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec vp run playwright:install
 
-      - name: Run backend tests (Convex preview)
-        run: pnpm exec vp run test:backend
-
-      - name: Run E2E (Convex preview)
-        # Four tests have a three-minute budget each. Leave time for deployment
-        # and server startup, but do not spend the full hour on a teardown hang.
+      - name: Run E2E
         timeout-minutes: 15
         run: pnpm exec vp run test:e2e
+
+  tear:
+    name: Multiplayer interleavings (Tear)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-toolchain
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: bun
+
+      - name: Replay recorded traces on Tear and on workerd
+        run: pnpm exec vp run test:traces
+
+      - name: Explore new interleavings
+        run: pnpm exec vp run test:tear --seed ${{ github.run_number }}

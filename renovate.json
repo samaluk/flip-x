@@ -37,12 +37,16 @@
   ],
   "packageRules": [
     {
-      "description": "Keep Effect and its Confect integration on compatible versions",
-      "matchPackageNames": ["effect", "@effect/*", "@confect/*"],
-      "groupName": "Effect and Confect",
-      "groupSlug": "effect-confect",
-      "groupSingleUpdates": true,
-      "separateMajorMinor": false
+      "description": "Tear's packages must match, and Miniflare must match the version Wrangler runs",
+      "matchPackageNames": ["@anomaly/tear", "@anomaly/tear-cloudflare"],
+      "groupName": "Tear",
+      "groupSlug": "tear"
+    },
+    {
+      "description": "Test on the workerd that Wrangler runs",
+      "matchPackageNames": ["wrangler", "miniflare", "@cloudflare/workers-types"],
+      "groupName": "Cloudflare",
+      "groupSlug": "cloudflare"
     },
     {
       "description": "Keep engines.node and devEngines.runtime.version together",

@@ -43,10 +43,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.development
 
 # vercel
 .vercel
-.convex/
 .fallow/
 
 # typescript
@@ -54,3 +54,7 @@ yarn-error.log*
 next-env.d.ts
 messages/*.d.json.ts
 .pnpm-store/
+
+# built from game/engine/_generated/wasm.ts for the Worker
+/game/engine/_generated/flipx.wasm
+.wrangler/

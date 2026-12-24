@@ -26,7 +26,7 @@ explicitly reports its duplication threshold as unenforced.
 ## Setup regression checks
 
 - `pnpm exec vp run fallow list --entry-points` still discovers all application entries after
-  removing redundant Next.js and Convex globs. Keep the custom i18n request entry.
+  removing redundant Next.js globs. Keep the custom i18n request entry.
 - `pnpm exec vp run fallow type-aware status` resolves the version-matched companion;
   `pnpm exec vp run fallow config` retains complete semantic evidence and the `all` audit gate.
 - `pnpm exec vp run fallow:health --format json` reports Istanbul coverage with the same

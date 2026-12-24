@@ -10,8 +10,6 @@
     "coverage/**",
     "dist/**",
     "build/**",
-    "convex/_generated/**",
-    "confect/_generated/**",
     "game/engine/_generated/**",
     "public/**",
     "shared/ui/**",

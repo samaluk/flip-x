@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "target": "esnext",
+    "lib": ["esnext"],
+    "types": ["@cloudflare/workers-types"],
+    "plugins": [],
+    "customConditions": ["workerd"]
+  },
+  "include": ["**/*.ts", "../tests/tear/planted-worker.ts", "../tests/worker/workerd-entry.ts"],
+  "exclude": []
+}

@@ -1,11 +1,10 @@
+import * as Result from "effect/Result";
 import { parseAsString, useQueryState } from "nuqs";
-import { QueryResult, useQuery as useConfectQuery } from "@confect/react";
-import { useSessionId } from "convex-helpers/react/sessions";
 import { useExtracted } from "next-intl";
-import { type SubmitEvent, startTransition, useState } from "react";
+import { type SubmitEvent, startTransition, useEffect, useState } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
-import refs from "@/confect/_generated/refs";
+import { createMatch, findLobby, joinByCode } from "@/game/client/match-server";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 import { resolvePlayerColorId } from "@/shared/lib/player-local-prefs";
 import { playerNameIssueMessage } from "@/shared/lib/player-name-issue-message";
@@ -13,10 +12,34 @@ import type { TrimmedPlayerNameIssue } from "@/shared/lib/player-name-validation
 import { usePlayerLocalPrefs } from "@/shared/lib/use-player-local-prefs";
 import { prefetchAndPushGameMatch } from "@/shared/i18n/match-navigation";
 import { useRouter } from "@/shared/i18n/navigation";
-import { useSessionConfectMutation } from "@/shared/lib/confect-hooks";
-import { executeMatchSubmission, performHomeJoinByCode } from "./home-submission";
+import { useSessionId } from "@/shared/lib/use-session-id";
+import { executeMatchSubmission } from "./home-submission";
 
 const NO_USED_COLORS: readonly string[] = [];
+
+async function lookUpColors(lobbyCode: string, signal?: AbortSignal) {
+  const lobby = await findLobby(lobbyCode, signal);
+  return { lobbyCode, usedColorIds: lobby?.usedColorIds ?? NO_USED_COLORS };
+}
+
+/** The colors taken in the lobby being typed. The match has the final say when the player joins. */
+function useLobbyColors(lobbyCode: string | null) {
+  const [found, setFound] = useState({ lobbyCode: "", usedColorIds: NO_USED_COLORS });
+
+  useEffect(() => {
+    if (lobbyCode?.length !== 4) {
+      return undefined;
+    }
+    const lookup = new AbortController();
+    lookUpColors(lobbyCode, lookup.signal).then(setFound, () => {});
+    return () => lookup.abort();
+  }, [lobbyCode]);
+
+  return {
+    usedColorIds: found.lobbyCode === lobbyCode ? found.usedColorIds : NO_USED_COLORS,
+    refreshColors: (code: string) => lookUpColors(code).then(setFound, () => {}),
+  };
+}
 
 function useHomeLobbyState() {
   const [joinCode, setJoinCode] = useQueryState("code", {
@@ -25,15 +48,7 @@ function useHomeLobbyState() {
     serialize: (value) => value.toUpperCase(),
   });
   const [hasOpenedJoinFlow, setHasOpenedJoinFlow] = useState(!!joinCode);
-  const lobbyLookupResult = useConfectQuery(
-    refs.public.matches.getMatchByCode,
-    joinCode && joinCode.length === 4 ? { lobbyCode: joinCode } : "skip",
-  );
-  const usedColorIds = QueryResult.match(lobbyLookupResult, {
-    onLoading: () => NO_USED_COLORS,
-    onSuccess: (lookup) => lookup?.usedColorIds ?? NO_USED_COLORS,
-    onFailure: () => NO_USED_COLORS,
-  });
+  const { usedColorIds, refreshColors } = useLobbyColors(joinCode);
 
   return {
     joinCode,
@@ -42,15 +57,8 @@ function useHomeLobbyState() {
     setHasOpenedJoinFlow,
     isJoinMode: Boolean(joinCode) || hasOpenedJoinFlow,
     usedColorIds,
+    refreshColors,
   };
-}
-
-function useHomeMutations() {
-  const createMatch = useSessionConfectMutation(refs.public.matches.createMatch);
-  const joinByCode = useSessionConfectMutation(refs.public.matches.joinByCode);
-  const joinMatch = useSessionConfectMutation(refs.public.matches.joinMatch);
-
-  return { createMatch, joinByCode, joinMatch };
 }
 
 function useMatchSetupPlayerNameIssueToast() {
@@ -87,12 +95,11 @@ function useHomeMatchSetupLabels() {
 
 export function useHomeMatchSetup() {
   const router = useRouter();
-  const [sessionId] = useSessionId();
+  const sessionId = useSessionId();
   const { name, setName, colorId, setColorId } = usePlayerLocalPrefs();
-  const { joinCode, setJoinCode, isJoinMode, setHasOpenedJoinFlow, usedColorIds } =
+  const { joinCode, setJoinCode, isJoinMode, setHasOpenedJoinFlow, usedColorIds, refreshColors } =
     useHomeLobbyState();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { createMatch, joinByCode, joinMatch } = useHomeMutations();
 
   const t = useExtracted("MatchSetup");
   const { translateToast: translateError } = useAppErrors();
@@ -120,11 +127,8 @@ export function useHomeMatchSetup() {
       getPlayerNameIssueToast,
       translateError,
       onSuccess: navigateToMatch,
-      perform: (trimmedName) =>
-        createMatch({
-          hostName: trimmedName,
-          hostColorId: selectedColorId,
-        }),
+      perform: (hostName, session) =>
+        createMatch({ sessionId: session, hostName, hostColorId: selectedColorId }),
       getFallbackErrorToast: () => t("Could not create the match."),
     });
   }
@@ -148,14 +152,14 @@ export function useHomeMatchSetup() {
       getPlayerNameIssueToast,
       translateError,
       onSuccess: navigateToMatch,
-      perform: (playerName) =>
-        performHomeJoinByCode({
-          joinByCode,
-          joinMatch,
-          lobbyCode,
-          playerName,
-          playerColorId: selectedColorId,
-        }),
+      perform: async (playerName, session) => {
+        const player = { playerName, playerColorId: selectedColorId };
+        const joined = await joinByCode({ sessionId: session, lobbyCode, ...player });
+        if (Result.isFailure(joined) && joined.failure._tag === "PlayerColorAlreadyTaken") {
+          await refreshColors(lobbyCode);
+        }
+        return joined;
+      },
       getFallbackErrorToast: () => t("Could not join the game."),
     });
   }

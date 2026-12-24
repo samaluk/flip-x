@@ -4,10 +4,7 @@ const waitingFrames: Array<() => void> = [];
 const animationFrames = new Map<number, FrameRequestCallback>();
 let lastAnimationFrame = 0;
 
-function installDom() {
-  if (typeof window !== "undefined") {
-    return;
-  }
+async function installDom() {
   const { window: page } = new JSDOM("<!doctype html><body></body>", {
     url: "http://localhost/",
     beforeParse(page) {
@@ -19,11 +16,9 @@ function installDom() {
       page.cancelAnimationFrame = (handle: number) => animationFrames.delete(handle);
     },
   });
+  // why: sockets dispatch the runtime's own events, so jsdom's Event classes must not replace them.
   const replaced = new Set([
     "navigator",
-    "Event",
-    "EventTarget",
-    "CustomEvent",
     "AbortController",
     "AbortSignal",
     "localStorage",
@@ -39,6 +34,8 @@ function installDom() {
     }
   }
   Object.defineProperty(globalThis, "window", { configurable: true, value: page });
+  // why: jsdom finishes loading in tasks of its own. They must not mix with React's below.
+  await new Promise((resolve) => page.addEventListener("load", resolve, { once: true }));
 }
 
 async function loadReactWithHeldRendering() {
@@ -52,7 +49,7 @@ async function loadReactWithHeldRendering() {
   Object.assign(globalThis, { setImmediate: runSoon });
 }
 
-installDom();
+await installDom();
 Element.prototype.getAnimations ??= () => [];
 await loadReactWithHeldRendering();
 const { MotionGlobalConfig } = await import("motion/react");

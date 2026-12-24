@@ -23,8 +23,6 @@ export default defineConfig({
       "coverage/**",
       "dist/**",
       "build/**",
-      "convex/_generated/**",
-      "confect/_generated/**",
       "game/engine/_generated/**",
       "public/**",
       "shared/ui/**",
@@ -60,7 +58,7 @@ export default defineConfig({
       "react/invariant": "error",
       "react/syntax": "error",
       "react/rule-suppression": "warn",
-      // Convex documents use `_id`; Effect tagged errors use `_tag`.
+      // Convex exports use `_id`; Effect tagged errors use `_tag`.
       "no-underscore-dangle": ["error", { allow: ["_id", "_tag"] }],
       "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
       "typescript/no-unsafe-type-assertion": "error",
@@ -135,7 +133,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "json"],
-      exclude: ["**/node_modules/**", "**/.next/**", "**/_generated/**", "tests/backend/**"],
+      exclude: ["**/node_modules/**", "**/.next/**", "**/_generated/**"],
     },
     projects: [
       {
@@ -169,12 +167,24 @@ export default defineConfig({
       },
       {
         test: {
-          name: "confect",
+          name: "match",
           environment: "node",
-          include: ["tests/confect/**/*.test.ts"],
-          fileParallelism: false,
+          include: ["tests/unit/match/**/*.test.ts"],
+        },
+      },
+      {
+        test: {
+          name: "worker",
+          environment: "node",
+          include: ["tests/worker/**/*.test.ts"],
+        },
+      },
+      {
+        test: {
+          name: "traces",
+          environment: "node",
+          include: ["tests/traces/**/*.test.ts"],
           testTimeout: 60_000,
-          hookTimeout: 60_000,
         },
       },
       {

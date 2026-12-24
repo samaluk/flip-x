@@ -1,10 +1,11 @@
-import type { ConfectMatchSnapshot } from "./confect-match-snapshot";
-import type { ReplayExpectedState, ReplayHarness } from "./scenario-types";
+import type { ReplayedSnapshot } from "./replayed-snapshot";
+import type { ReplayHarness } from "./scenario-runner";
+import type { ReplayExpectedState } from "./scenario-types";
 
 const STUB_PLAYER_NAMES = ["Host", "Guest", "Third"] as const;
 
 /** Canonical snapshot conversion for stub replay harnesses (test-only). */
-function snapshotFromExpectedFacts(state: ReplayExpectedState): ConfectMatchSnapshot {
+function snapshotFromExpectedFacts(state: ReplayExpectedState): ReplayedSnapshot {
   const playerIds = new Map(STUB_PLAYER_NAMES.map((name, index) => [name, `p${index + 1}`]));
   const activePlayer = state.activePlayer ?? null;
 

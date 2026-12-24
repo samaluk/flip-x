@@ -1,0 +1,72 @@
+[
+  {
+    "what": "convex, storage in disk, 0 ms pause: opponent's app",
+    "n": 144,
+    "p50": 114.1315,
+    "p95": 143.97555,
+    "max": 173.295
+  },
+  {
+    "what": "convex, storage in disk, 100 ms pause: opponent's app",
+    "n": 144,
+    "p50": 151.4795,
+    "p95": 192.02184999999997,
+    "max": 262.895
+  },
+  {
+    "what": "worker, storage in disk, 0 ms pause: opponent's app",
+    "n": 144,
+    "p50": 10.965,
+    "p95": 15.326049999999997,
+    "max": 17.962
+  },
+  {
+    "what": "worker, storage in disk, 100 ms pause: opponent's app",
+    "n": 144,
+    "p50": 13.18,
+    "p95": 22.75225,
+    "max": 27.139
+  },
+  {
+    "what": "convex, storage in memory, 0 ms pause: opponent's app",
+    "n": 144,
+    "p50": 96.75999999999999,
+    "p95": 117.38574999999999,
+    "max": 142.595
+  },
+  {
+    "what": "convex, storage in memory, 100 ms pause: opponent's app",
+    "n": 144,
+    "p50": 130.982,
+    "p95": 161.06644999999997,
+    "max": 166.74
+  },
+  {
+    "what": "worker, storage in memory, 0 ms pause: opponent's app",
+    "n": 144,
+    "p50": 1.6139999999999999,
+    "p95": 2.3119,
+    "max": 2.666
+  },
+  {
+    "what": "worker, storage in memory, 100 ms pause: opponent's app",
+    "n": 144,
+    "p50": 6.6255,
+    "p95": 9.168700000000001,
+    "max": 11.008
+  },
+  {
+    "what": "minimal Convex app, one small document, disk, 100 ms pause",
+    "n": 100,
+    "p50": 43.39592150000681,
+    "p95": 55.56651960000308,
+    "max": 69.21148299999186
+  },
+  {
+    "what": "minimal Convex app, and it loads the game engine, disk, 100 ms pause",
+    "n": 100,
+    "p50": 111.26145250000991,
+    "p95": 147.53952630001586,
+    "max": 160.8754670000053
+  }
+]

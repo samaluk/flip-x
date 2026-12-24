@@ -12,16 +12,17 @@ TypeScript copy.
 `game/engine/engine.ts` is the only way in. `executeCommand` takes a position and a command and
 answers the next position with its events and scores, or a typed rejection. `scoreHands` scores the
 hands in a snapshot. Both send one JSON request to one exported function and decode the answer with
-an Effect schema. Convex still owns loading, persistence, sessions, versions and idempotency.
+an Effect schema. Loading, persistence, sessions, versions and idempotency live outside it, since
+[ADR 2](0002-durable-object-matches.md) in the match Worker.
 
 The module is deterministic and imports nothing from the host. A shuffled deck needs a 64-bit seed,
 which the host draws from Effect's `Random`.
 
 ## The committed artifact
 
-`game/engine/_generated/wasm.ts` holds the module as base64, so Convex, Vercel and `pnpm install`
-need no Blood toolchain. Convex, `convex-test`, Vitest and browser tests all load it the same way.
-Convex can import `.wasm` files itself, but the test runners can't.
+`game/engine/_generated/wasm.ts` holds the module as base64, so Vercel and `pnpm install`
+need no Blood toolchain. Vitest and browser tests decode it. The Worker's build writes it to a file,
+because workerd only runs WebAssembly that was compiled when it was deployed.
 
 - `pnpm exec vp run engine:build` rebuilds it, `pnpm exec vp run engine:test` checks the rules.
 - `game/engine/toolchain/mise.lock` pins Blood 0.0.19 and wasi-sdk 35 (`clang` and `wasm-ld`) by

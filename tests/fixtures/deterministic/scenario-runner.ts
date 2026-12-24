@@ -1,6 +1,6 @@
 import type { Card } from "@/game/logic/card-types";
 import { canonicalizeSnapshot, projectExpectedReplayState } from "./replay-assertions";
-import type { ConfectMatchSnapshot } from "./confect-match-snapshot";
+import type { ReplayedSnapshot } from "./replayed-snapshot";
 import type { DeterministicStartOptions } from "./scenario-types";
 import type {
   DeterministicReplayScenario,
@@ -38,37 +38,37 @@ export type ReplayHarness = {
   ) => Promise<{
     matchId: string;
     sessions: ReplaySessionRecord[];
-    started: ConfectMatchSnapshot;
+    started: ReplayedSnapshot;
   }>;
   advanceUntilRoundBoundary: (
     matchId: string,
     sessions: ReplaySessionRecord[],
-  ) => Promise<ConfectMatchSnapshot>;
+  ) => Promise<ReplayedSnapshot>;
   startDeterministicNextRound: (
     matchId: string,
     sessionId: string,
     expectedVersion: number,
     deterministicStart?: DeterministicStartOptions,
-  ) => Promise<ConfectMatchSnapshot>;
+  ) => Promise<ReplayedSnapshot>;
   takeTurn: (
     matchId: string,
     sessionId: string,
     action: "hit" | "stay",
     expectedVersion: number,
-  ) => Promise<ConfectMatchSnapshot>;
+  ) => Promise<ReplayedSnapshot>;
   resolveAction: (
     matchId: string,
     sessionId: string,
     targetPlayerId: string,
     expectedVersion: number,
-  ) => Promise<ConfectMatchSnapshot>;
+  ) => Promise<ReplayedSnapshot>;
 };
 
 function findSession(sessions: ReplaySessionRecord[], actor: string) {
   return sessions.find((session) => session.name === actor) ?? null;
 }
 
-function findPlayerId(snapshot: ConfectMatchSnapshot, playerName: string) {
+function findPlayerId(snapshot: ReplayedSnapshot, playerName: string) {
   return snapshot.players.find((player) => player.displayName === playerName)?.playerId ?? null;
 }
 
@@ -110,7 +110,7 @@ function divergedResult(
 
 type StartedMatch = Awaited<ReturnType<ReplayHarness["createStartedMatch"]>>;
 
-function isReplayResult(value: ConfectMatchSnapshot | ReplayResult): value is ReplayResult {
+function isReplayResult(value: ReplayedSnapshot | ReplayResult): value is ReplayResult {
   return value.status === "invalid" || value.status === "diverged" || value.status === "matched";
 }
 
@@ -130,7 +130,7 @@ function stableJson(value: unknown): string {
 async function loadReplayInitialSnapshot(
   scenario: DeterministicReplayScenario,
   harness: ReplayHarness,
-): Promise<{ started: StartedMatch; snapshot: ConfectMatchSnapshot } | ReplayResult> {
+): Promise<{ started: StartedMatch; snapshot: ReplayedSnapshot } | ReplayResult> {
   const started = await harness.createStartedMatch([...scenario.playerNames], {
     deterministicStart: cloneDeterministicStartOptions(scenario.setupMatch),
   });
@@ -155,7 +155,7 @@ async function loadReplayInitialSnapshot(
 }
 
 function requireActorSessionForStep(
-  snapshot: ConfectMatchSnapshot,
+  snapshot: ReplayedSnapshot,
   started: StartedMatch,
   scenario: DeterministicReplayScenario,
   index: number,
@@ -182,10 +182,10 @@ async function advanceSnapshotForDecision(
   started: StartedMatch,
   scenario: DeterministicReplayScenario,
   index: number,
-  snapshot: ConfectMatchSnapshot,
+  snapshot: ReplayedSnapshot,
   decision: ReplayDecisionStep,
   actorSession: ReplaySessionRecord,
-): Promise<ConfectMatchSnapshot | ReplayResult> {
+): Promise<ReplayedSnapshot | ReplayResult> {
   if (decision.decisionType === "turn_action") {
     return harness.takeTurn(
       started.matchId,
@@ -227,8 +227,8 @@ function checkStepMatchesExpectedCanonical(
   scenario: DeterministicReplayScenario,
   index: number,
   decision: ReplayDecisionStep,
-  nextSnapshot: ConfectMatchSnapshot,
-): { snapshot: ConfectMatchSnapshot } | ReplayResult {
+  nextSnapshot: ReplayedSnapshot,
+): { snapshot: ReplayedSnapshot } | ReplayResult {
   const actualState = canonicalizeSnapshot(nextSnapshot);
   const expectedState = scenario.expectedStates[index];
 
@@ -260,8 +260,8 @@ async function applyReplayDecisionStep(
   scenario: DeterministicReplayScenario,
   index: number,
   decision: ReplayDecisionStep,
-  snapshot: ConfectMatchSnapshot,
-): Promise<{ snapshot: ConfectMatchSnapshot } | ReplayResult> {
+  snapshot: ReplayedSnapshot,
+): Promise<{ snapshot: ReplayedSnapshot } | ReplayResult> {
   const sessionOrError = requireActorSessionForStep(snapshot, started, scenario, index, decision);
   if (!isReplaySessionRecord(sessionOrError)) {
     return sessionOrError;

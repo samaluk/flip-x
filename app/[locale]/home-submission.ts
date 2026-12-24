@@ -16,7 +16,7 @@ export interface ExecuteMatchSubmissionOptions<T extends { matchId: string }> {
   getPlayerNameIssueToast: (issue: TrimmedPlayerNameIssue) => string;
   translateError: (error: AppError) => string;
   onSuccess: (matchId: string) => void;
-  perform: (trimmedName: string) => Promise<Result.Result<T, AppError>>;
+  perform: (trimmedName: string, sessionId: string) => Promise<Result.Result<T, AppError>>;
   getFallbackErrorToast: () => string;
 }
 
@@ -39,15 +39,15 @@ export async function executeMatchSubmission<T extends { matchId: string }>({
   setColorId(selectedColorId);
 
   const nameIssue = getTrimmedPlayerNameIssue(trimmedName, sessionId);
-  if (nameIssue) {
-    toast.error(getPlayerNameIssueToast(nameIssue));
+  if (nameIssue || !sessionId) {
+    toast.error(getPlayerNameIssueToast(nameIssue ?? "no_session"));
     return;
   }
 
   setIsSubmitting(true);
 
   try {
-    const result = await perform(trimmedName);
+    const result = await perform(trimmedName, sessionId);
     if (Result.isFailure(result)) {
       toast.error(translateError(result.failure));
       return;
@@ -59,40 +59,4 @@ export async function executeMatchSubmission<T extends { matchId: string }>({
   } finally {
     setIsSubmitting(false);
   }
-}
-
-export async function performHomeJoinByCode({
-  joinByCode,
-  joinMatch,
-  lobbyCode,
-  playerName,
-  playerColorId,
-}: {
-  joinByCode: (args: {
-    lobbyCode: string;
-  }) => Promise<Result.Result<{ matchId: string }, AppError>>;
-  joinMatch: (args: {
-    matchId: string;
-    playerName: string;
-    playerColorId: PlayerColorId;
-  }) => Promise<Result.Result<{ matchId: string }, AppError>>;
-  lobbyCode: string;
-  playerName: string;
-  playerColorId: PlayerColorId;
-}): Promise<Result.Result<{ matchId: string }, AppError>> {
-  const lookup = await joinByCode({
-    lobbyCode: lobbyCode.toUpperCase(),
-  });
-  if (Result.isFailure(lookup)) {
-    return lookup;
-  }
-  const joined = await joinMatch({
-    matchId: lookup.success.matchId,
-    playerName,
-    playerColorId,
-  });
-  if (Result.isFailure(joined)) {
-    return joined;
-  }
-  return Result.succeed({ matchId: lookup.success.matchId });
 }

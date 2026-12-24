@@ -12,5 +12,11 @@
     "game/**/*.test.tsx",
     "game/**/*.vitest.tsx"
   ],
-  "exclude": ["node_modules", "e2e"]
+  "exclude": [
+    "node_modules",
+    "e2e",
+    "worker",
+    "tests/tear/planted-worker.ts",
+    "tests/worker/workerd-entry.ts"
+  ]
 }
