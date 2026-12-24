@@ -18,7 +18,7 @@ export function GamePageClient({ matchId }: { matchId: string }) {
   );
 }
 
-function GamePage({ matchId }: { matchId: string }) {
+export function GamePage({ matchId }: { matchId: string }) {
   const { snapshot, isLoading, ...state } = useGamePageState(matchId);
 
   if (isLoading) {

@@ -171,6 +171,21 @@ export class Workerd {
     await this.json(`/test/clock/${this.#aheadMs}`);
   }
 
+  /** Drops the room from memory and keeps its sockets, as workerd does with an idle room. */
+  async hibernate(matchId: string) {
+    await this.runtime.unsafeEvictDurableObject(WORKER, "MatchRoom", {
+      name: matchId,
+      webSockets: "hibernate",
+    });
+  }
+
+  async restart() {
+    await this.runtime.dispose();
+    this.runtime = new Miniflare(this.options);
+    await this.runtime.ready;
+    await this.advanceClock(0);
+  }
+
   async stop() {
     await this.outbound.answerAll();
     await this.runtime.dispose();

@@ -7,6 +7,6 @@
     "plugins": [],
     "customConditions": ["workerd"]
   },
-  "include": ["**/*.ts", "../tests/worker/workerd-entry.ts"],
+  "include": ["**/*.ts", "../tests/tear/planted-worker.ts", "../tests/worker/workerd-entry.ts"],
   "exclude": []
 }

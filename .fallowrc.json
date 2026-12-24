@@ -2,8 +2,12 @@
   "$schema": "./node_modules/fallow/schema.json",
   "entry": [
     "shared/i18n/request.ts",
+    "tests/tear/*.system.ts",
+    "tests/traces/*.system.ts",
+    "tests/traces/player-process.ts",
     "tests/worker/workerd-entry.ts",
-    "game/engine/compiled-module.workerd.ts"
+    "game/engine/compiled-module.workerd.ts",
+    "tests/tear/planted-worker.ts"
   ],
   "ignorePatterns": ["e2e/**", "scripts/**", ".eloqnt/**"],
   "ignoreFindings": ["game/engine/_generated/**"],
@@ -27,6 +31,10 @@
     {
       "file": "tests/builders/round-runtime.ts",
       "exports": ["createPlayerRoundStates", "createRoundRuntime"]
+    },
+    {
+      "file": "tests/tear/planted-worker.ts",
+      "exports": ["MatchRoom"]
     }
   ],
   "ignoreUnresolvedImports": ["@/messages/**"],

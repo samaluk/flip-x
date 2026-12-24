@@ -161,3 +161,27 @@ jobs:
       - name: Run E2E
         timeout-minutes: 15
         run: pnpm exec vp run test:e2e
+
+  tear:
+    name: Multiplayer interleavings (Tear)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-toolchain
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: bun
+
+      - name: Replay recorded traces on Tear and on workerd
+        run: pnpm exec vp run test:traces
+
+      - name: Explore new interleavings
+        run: pnpm exec vp run test:tear --seed ${{ github.run_number }}

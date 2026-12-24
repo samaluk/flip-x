@@ -1,8 +1,8 @@
 /* oxlint-disable landmines/no-test-doubles -- Only moves the clock, which workerd cannot. */
 /** The shipped Worker for tests on real workerd, with a clock the test can move forward. */
+import { MatchRoom as PlantedRoom } from "@/tests/tear/planted-worker";
 import worker from "@/worker/index";
 import type { Env } from "@/worker/env";
-import { MatchRoom as ShippedRoom } from "@/worker/match-room";
 
 export { LobbyCode, SessionLimits } from "@/worker/index";
 
@@ -12,7 +12,7 @@ const realNow = Date.now.bind(Date);
 let aheadMs = 0;
 Date.now = () => realNow() + aheadMs;
 
-export class MatchRoom extends ShippedRoom {
+export class MatchRoom extends PlantedRoom {
   override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
     return ROOM_PATH.test(pathname) ? Response.json(await this.load()) : await super.fetch(request);

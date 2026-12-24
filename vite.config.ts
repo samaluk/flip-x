@@ -181,6 +181,14 @@ export default defineConfig({
       },
       {
         test: {
+          name: "traces",
+          environment: "node",
+          include: ["tests/traces/**/*.test.ts"],
+          testTimeout: 60_000,
+        },
+      },
+      {
+        test: {
           name: "browser",
           browser: {
             enabled: true,
