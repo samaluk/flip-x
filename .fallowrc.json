@@ -9,7 +9,7 @@
     "game/engine/compiled-module.workerd.ts",
     "tests/tear/planted-worker.ts"
   ],
-  "ignorePatterns": ["e2e/**", "scripts/**", ".eloqnt/**"],
+  "ignorePatterns": ["e2e/**", "scripts/*", ".eloqnt/**"],
   "ignoreFindings": ["game/engine/_generated/**"],
   "ignoreExports": [
     {

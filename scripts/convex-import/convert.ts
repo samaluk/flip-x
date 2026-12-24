@@ -107,7 +107,7 @@ export const ConvexTables = Schema.Struct({
   ),
 });
 export type ConvexTables = (typeof ConvexTables)["Type"];
-type ConvexMatch = ConvexTables["matches"][number];
+export type ConvexMatch = ConvexTables["matches"][number];
 type ConvexRound = ConvexTables["rounds"][number];
 
 const byNumber = (left: ConvexRound, right: ConvexRound) => left.roundNumber - right.roundNumber;

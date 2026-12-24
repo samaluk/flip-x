@@ -75,7 +75,7 @@ must end the same on Tear's emulated Workers and on the bundle Wrangler builds, 
 | Hibernation, restarts, dead links | Not covered | Explored |
 | Replay | Exact in the harness, no real backend | Exact, and cross-checked on workerd |
 | Backend and E2E in CI | A cloud preview and its deploy key | Local and disposable, no account |
-| Lines of multiplayer test code | 1,282 | 2,324, none of which imitates the server |
+| Lines of multiplayer test code | 1,282 | 2,352, none of which imitates the server |
 | Lines of code in the repository | 24,600 | 20,000 |
 | One move, to the player (p50, p95) | 83 ms, 126 ms | 3 ms, 4 ms |
 | One move, to the other player | 145 ms, 199 ms | 3 ms, 4 ms |
