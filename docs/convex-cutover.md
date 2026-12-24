@@ -22,7 +22,10 @@ Pick a quiet moment. A move made on Convex after its export is lost.
 2. Export and import:
 
    ```bash
-   npx convex export --prod --path export.zip && unzip export.zip -d export
+   # The repository no longer depends on Convex, and its CLI refuses to run without the package.
+   mkdir convex-cli && (cd convex-cli && npm init -y && npm install convex@1.52.0)
+   (cd convex-cli && npx convex export --deployment sebastian-maluk:flip-x:prod --path ../export.zip)
+   unzip export.zip -d export
    IMPORT_TOKEN=... pnpm exec vp run import:convex export https://<worker address>
    ```
 

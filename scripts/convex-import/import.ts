@@ -1,7 +1,7 @@
 /**
  * Copies every match of a Convex export to the match Worker. Running it again changes nothing.
  *
- * npx convex export --path export.zip && unzip export.zip -d export
+ * docs/convex-cutover.md says how to make the export.
  * IMPORT_TOKEN=... bun scripts/convex-import/import.ts export https://matches.example.workers.dev
  */
 import { readFile } from "node:fs/promises";
