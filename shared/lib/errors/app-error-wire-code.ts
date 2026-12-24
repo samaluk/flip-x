@@ -1,5 +1,5 @@
 /**
- * Stable strings carried on domain errors via `.message` (Convex/client boundary)
+ * Stable strings carried on domain errors via `.message` (match server/client boundary)
  * and localized via the `Errors` namespace in `messages/*.po`.
  * Exhaustiveness vs `AppError` is enforced in unit tests.
  */
@@ -23,8 +23,6 @@ export const APP_ERROR_WIRE_CODE = {
   RateLimited: "RATE_LIMITED",
   InvalidMatchState: "INVALID_MATCH_STATE",
   StaleGameState: "STALE_GAME_STATE",
-  UnsupportedRelationship: "UNSUPPORTED_RELATIONSHIP",
-  UnsupportedTable: "UNSUPPORTED_TABLE",
   InvalidConfirmation: "INVALID_CONFIRMATION",
 } as const;
 
@@ -37,10 +35,10 @@ function isWireCodeMessage(message: string): message is AppErrorWireCode {
 }
 
 /**
- * Maps Convex/client error strings to localized copy. Accepts canonical wire codes
+ * Maps match server error strings to localized copy. Accepts canonical wire codes
  * such as `MATCH_NOT_FOUND` on `AppError.message`.
  */
-export function translateConvexError(
+export function translateWireError(
   message: string,
   t: ErrorCodeTranslator,
   translateGeneric: (message: string) => string,

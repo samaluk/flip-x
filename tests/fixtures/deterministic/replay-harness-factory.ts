@@ -1,157 +1,38 @@
-import type { Ref } from "@confect/core";
-import refs from "@/confect/_generated/refs";
-import { Effect, type Schema } from "effect";
+import { MatchTable } from "@/tests/builders/match-table";
 
-import {
-  classifyRoundBoundaryAdvanceStepOrThrow,
-  requireActiveSessionForSnapshot,
-} from "./match-session-for-snapshot";
 import type { ReplayHarness } from "./scenario-runner";
-import type { DeterministicStartOptions } from "./scenario-types";
 
-export type TestClient = {
-  mutation: <MutationRef extends Ref.AnyMutation>(
-    mutationRef: MutationRef,
-    args: Ref.Args<MutationRef>,
-  ) => Effect.Effect<Ref.Returns<MutationRef>, Ref.Error<MutationRef> | Schema.SchemaError>;
-  query: <QueryRef extends Ref.AnyQuery>(
-    queryRef: QueryRef,
-    args: Ref.Args<QueryRef>,
-  ) => Effect.Effect<Ref.Returns<QueryRef>, Ref.Error<QueryRef> | Schema.SchemaError>;
-};
+/** Runs replay scenarios on one match, without a server. */
+export function createDeterministicReplayHarness(): ReplayHarness {
+  let table = MatchTable.open();
+  const nameOf = (sessionId: string) =>
+    table.state.players.find((player) => player.sessionId === sessionId)!.displayName;
 
-/** Minimal harness for divergence scenarios (no round advancement). */
-export function createDivergenceReplayHarness(
-  client: TestClient,
-  commandMetadata: (expectedVersion: number) => {
-    expectedVersion: number;
-    idempotencyKey: string;
-  },
-): ReplayHarness {
-  const base = createDeterministicReplayHarness(client, commandMetadata);
   return {
-    ...base,
+    createStartedMatch: async (playerNames, { deterministicStart }) => {
+      table = MatchTable.started(playerNames, deterministicStart?.roundSeed.drawPile);
+      return {
+        matchId: table.state.matchId,
+        sessions: table.state.players.map(({ displayName, sessionId }) => ({
+          name: displayName,
+          sessionId,
+        })),
+        started: table.seenBy(playerNames[0]!),
+      };
+    },
     advanceUntilRoundBoundary: async () => {
-      throw new Error("Not needed for this scenario");
+      table.finishRound();
+      return table.seenBy(table.state.players[0]!.displayName);
     },
-    startDeterministicNextRound: async () => {
-      throw new Error("Not needed for this scenario");
-    },
-  };
-}
-
-/** Builds the imperative ReplayHarness used by deterministic replay tests (stay-only advance loop). */
-export function createDeterministicReplayHarness(
-  client: TestClient,
-  commandMetadata: (expectedVersion: number) => {
-    expectedVersion: number;
-    idempotencyKey: string;
-  },
-): ReplayHarness {
-  return {
-    createStartedMatch: async (
-      playerNames,
-      options: { deterministicStart?: DeterministicStartOptions },
-    ) => {
-      const [hostName, ...guestNames] = playerNames;
-      const sessions = playerNames.map((name, index) => ({
-        name,
-        sessionId: `session-${index + 1}`,
-      }));
-      const created = await Effect.runPromise(
-        client.mutation(refs.public.matches.createMatch, {
-          hostName,
-          sessionId: sessions[0]!.sessionId as never,
-        }),
-      );
-      for (const [index, guestName] of guestNames.entries()) {
-        await Effect.runPromise(
-          client.mutation(refs.public.matches.joinMatch, {
-            matchId: created.matchId,
-            playerName: guestName,
-            sessionId: sessions[index + 1]!.sessionId as never,
-          }),
-        );
-      }
-      const started = await Effect.runPromise(
-        client.mutation(refs.public.matches.startMatch, {
-          matchId: created.matchId,
-          sessionId: sessions[0]!.sessionId as never,
-          ...commandMetadata(created.version),
-          deterministicStart: options.deterministicStart,
-        }),
-      );
-      return { matchId: created.matchId, sessions, started };
-    },
-    advanceUntilRoundBoundary: async (matchId, sessions) => {
-      for (let guard = 0; guard < 50; guard += 1) {
-        let snapshot = null;
-        for (const session of sessions) {
-          snapshot = await Effect.runPromise(
-            client.query(refs.public.matches.getMatchSnapshot, {
-              matchId: matchId as never,
-              sessionId: session.sessionId as never,
-            }),
-          );
-          if (snapshot) break;
-        }
-        const step = classifyRoundBoundaryAdvanceStepOrThrow(snapshot, sessions);
-        if (step.kind === "terminal") {
-          return step.snapshot;
-        }
-        if (step.kind === "pending-action") {
-          await Effect.runPromise(
-            client.mutation(refs.public.turns.resolveAction, {
-              matchId: matchId as never,
-              targetPlayerId: step.snapshot.pendingAction!.eligibleTargetIds[0]!,
-              sessionId: step.sourceSession.sessionId as never,
-              ...commandMetadata(step.snapshot.version),
-            }),
-          );
-          continue;
-        }
-        const activeSession = requireActiveSessionForSnapshot(
-          step.snapshot,
-          sessions,
-          "Expected an active session while round is in progress",
-        );
-        await Effect.runPromise(
-          client.mutation(refs.public.turns.takeTurn, {
-            matchId: matchId as never,
-            action: "stay",
-            sessionId: activeSession.sessionId as never,
-            ...commandMetadata(step.snapshot.version),
-          }),
-        );
-      }
-      throw new Error("Timed out while advancing round state");
-    },
-    startDeterministicNextRound: async (matchId, sessionId, expectedVersion, deterministicStart) =>
-      await Effect.runPromise(
-        client.mutation(refs.public.rounds.startNextRound, {
-          matchId: matchId as never,
-          sessionId: sessionId as never,
-          ...commandMetadata(expectedVersion),
-          deterministicStart,
-        }),
-      ),
-    takeTurn: async (matchId, sessionId, action, expectedVersion) =>
-      await Effect.runPromise(
-        client.mutation(refs.public.turns.takeTurn, {
-          matchId: matchId as never,
-          sessionId: sessionId as never,
-          ...commandMetadata(expectedVersion),
-          action,
-        }),
-      ),
-    resolveAction: async (matchId, sessionId, targetPlayerId, expectedVersion) =>
-      await Effect.runPromise(
-        client.mutation(refs.public.turns.resolveAction, {
-          matchId: matchId as never,
-          sessionId: sessionId as never,
-          ...commandMetadata(expectedVersion),
-          targetPlayerId: targetPlayerId as never,
-        }),
-      ),
+    startDeterministicNextRound: async (_matchId, sessionId, expectedVersion, deterministicStart) =>
+      table.send(nameOf(sessionId), {
+        type: "START_NEXT_ROUND",
+        expectedVersion,
+        ...(deterministicStart ? { deterministicStart } : {}),
+      }),
+    takeTurn: async (_matchId, sessionId, action, expectedVersion) =>
+      table.send(nameOf(sessionId), { type: "TAKE_TURN", action, expectedVersion }),
+    resolveAction: async (_matchId, sessionId, targetPlayerId, expectedVersion) =>
+      table.send(nameOf(sessionId), { type: "RESOLVE_ACTION", targetPlayerId, expectedVersion }),
   };
 }

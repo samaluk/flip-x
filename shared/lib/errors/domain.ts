@@ -1,14 +1,13 @@
 import * as Schema from "effect/Schema";
-import * as Effect from "effect/Effect";
 
 import { APP_ERROR_WIRE_CODE as W } from "./app-error-wire-code";
 
-export class MatchNotFound extends Schema.TaggedError<MatchNotFound>()("MatchNotFound", {
+class MatchNotFound extends Schema.TaggedError<MatchNotFound>()("MatchNotFound", {
   matchId: Schema.String,
   message: Schema.String,
 }) {}
 
-export const matchNotFound = (fields: { matchId: string }): MatchNotFound =>
+export const matchNotFound = (fields: { matchId: string }): AppError =>
   new MatchNotFound({ ...fields, message: W.MatchNotFound });
 
 class InvalidTurn extends Schema.TaggedError<InvalidTurn>()("InvalidTurn", {
@@ -124,7 +123,7 @@ class InvalidMatchState extends Schema.TaggedError<InvalidMatchState>()("Invalid
 export const invalidMatchState = (): AppError =>
   new InvalidMatchState({ message: W.InvalidMatchState });
 
-export class StaleGameState extends Schema.TaggedError<StaleGameState>()("StaleGameState", {
+class StaleGameState extends Schema.TaggedError<StaleGameState>()("StaleGameState", {
   expectedVersion: Schema.Number,
   actualVersion: Schema.Number,
   message: Schema.String,
@@ -133,24 +132,7 @@ export class StaleGameState extends Schema.TaggedError<StaleGameState>()("StaleG
 export const staleGameState = (fields: {
   expectedVersion: number;
   actualVersion: number;
-}): StaleGameState => new StaleGameState({ ...fields, message: W.StaleGameState });
-
-class UnsupportedRelationship extends Schema.TaggedError<UnsupportedRelationship>()(
-  "UnsupportedRelationship",
-  { message: Schema.String },
-) {}
-
-export const unsupportedRelationship = (): AppError =>
-  new UnsupportedRelationship({ message: W.UnsupportedRelationship });
-
-class UnsupportedTable extends Schema.TaggedError<UnsupportedTable>()("UnsupportedTable", {
-  table: Schema.String,
-  id: Schema.String,
-  message: Schema.String,
-}) {}
-
-export const unsupportedTable = (fields: { table: string; id: string }): AppError =>
-  new UnsupportedTable({ ...fields, message: W.UnsupportedTable });
+}): AppError => new StaleGameState({ ...fields, message: W.StaleGameState });
 
 export class InvalidConfirmation extends Schema.TaggedError<InvalidConfirmation>()(
   "InvalidConfirmation",
@@ -177,22 +159,10 @@ export const AppErrorSchema = Schema.Union([
   RateLimited,
   InvalidMatchState,
   StaleGameState,
-  UnsupportedRelationship,
-  UnsupportedTable,
   InvalidConfirmation,
 ]);
 
 export type AppError = (typeof AppErrorSchema)["Type"];
-
-const isAppError = Schema.is(AppErrorSchema);
-
-export function retainAppErrors<A, E, R>(
-  effect: Effect.Effect<A, E, R>,
-): Effect.Effect<A, AppError, R> {
-  return effect.pipe(
-    Effect.catch((error) => (isAppError(error) ? Effect.fail(error) : Effect.die(error))),
-  );
-}
 
 export function appErrorWireCode(error: AppError): string {
   return error.message;

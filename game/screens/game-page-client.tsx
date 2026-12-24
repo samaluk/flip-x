@@ -1,27 +1,32 @@
 "use client";
 
+import { MatchConnectionProvider } from "@/game/client/match-connection-provider";
 import { useGamePageState } from "@/game/hooks/use-game-page-state";
 import { GamePageContent, GamePageError } from "@/game/screens/game-page-content";
 import { GamePageLoading } from "@/game/screens/game-page-loading";
+import { useSessionId } from "@/shared/lib/use-session-id";
 
 export function GamePageClient({ matchId }: { matchId: string }) {
-  const state = useGamePageState(matchId);
-
-  if (state.isLoading) {
+  const sessionId = useSessionId();
+  if (!sessionId) {
     return <GamePageLoading />;
   }
-  if (state.isFailure || !state.snapshot) {
-    return <GamePageError title={state.matchNotFoundTitle} body={state.matchNotFoundBody} />;
+  return (
+    <MatchConnectionProvider key={matchId} matchId={matchId} sessionId={sessionId}>
+      <GamePage matchId={matchId} />
+    </MatchConnectionProvider>
+  );
+}
+
+function GamePage({ matchId }: { matchId: string }) {
+  const { snapshot, isLoading, ...state } = useGamePageState(matchId);
+
+  if (isLoading) {
+    return <GamePageLoading />;
   }
-
-  const onlinePlayerIdSet = new Set(state.onlinePlayerIds);
-  const snapshot = {
-    ...state.snapshot,
-    players: state.snapshot.players.map((player) => ({
-      ...player,
-      isOnline: onlinePlayerIdSet.has(player.playerId),
-    })),
-  };
-
-  return <GamePageContent {...state} snapshot={snapshot} />;
+  return snapshot ? (
+    <GamePageContent {...state} snapshot={snapshot} />
+  ) : (
+    <GamePageError title={state.matchNotFoundTitle} body={state.matchNotFoundBody} />
+  );
 }

@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 
 import { OfflineBanner } from "@/shared/connectivity/offline-feedback";
-import { ConvexClientProvider } from "@/shared/providers/convex-client-provider";
 import { LanguageSwitcher } from "@/shared/language-switcher";
 import { routing } from "@/shared/i18n/routing";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -78,7 +77,7 @@ export default async function RootLayout({
                   />
                 }
               >
-                <ConvexClientProvider>{children}</ConvexClientProvider>
+                {children}
               </Suspense>
             </NextIntlClientProvider>
           </NuqsAdapter>

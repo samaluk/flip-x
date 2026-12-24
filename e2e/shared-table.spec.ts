@@ -70,7 +70,6 @@ test("two browsers agree through held, lost and repeated replies", async ({ isol
 test("the slower player's table updates itself when both start the next round", async ({
   isolated,
 }) => {
-  isolated.expectConsoleError("StaleGameState");
   await withTwoPlayerMatch(
     isolated,
     { host: "Host", guest: "Guest" },

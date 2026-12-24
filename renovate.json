@@ -37,12 +37,10 @@
   ],
   "packageRules": [
     {
-      "description": "Keep Effect and its Confect integration on compatible versions",
-      "matchPackageNames": ["effect", "@effect/*", "@confect/*"],
-      "groupName": "Effect and Confect",
-      "groupSlug": "effect-confect",
-      "groupSingleUpdates": true,
-      "separateMajorMinor": false
+      "description": "Test on the workerd that Wrangler runs",
+      "matchPackageNames": ["wrangler", "miniflare", "@cloudflare/workers-types"],
+      "groupName": "Cloudflare",
+      "groupSlug": "cloudflare"
     },
     {
       "description": "Keep engines.node and devEngines.runtime.version together",

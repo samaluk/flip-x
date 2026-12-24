@@ -21,7 +21,7 @@
     ],
     "paths": {
       "@/*": ["./*"],
-      "flip-x": ["./confect/_generated/refs.ts"]
+      "flip-x": ["./game/protocol/match-protocol.ts"]
     }
   },
   "include": [
@@ -33,5 +33,5 @@
     "**/*.mts",
     "**/*.mjs"
   ],
-  "exclude": ["node_modules", "tests", "**/*.test.ts", "**/*.test.tsx"]
+  "exclude": ["node_modules", "worker", "tests", "**/*.test.ts", "**/*.test.tsx"]
 }

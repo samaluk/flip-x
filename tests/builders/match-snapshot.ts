@@ -1,5 +1,4 @@
 import { buildMatchSnapshot } from "@/game/logic/view-models";
-import type { Id } from "@/convex/_generated/dataModel";
 
 import { playerRoundState } from "./player-round-state";
 
@@ -7,7 +6,7 @@ export type MatchSnapshotArgs = Parameters<typeof buildMatchSnapshot>[0];
 
 function matchSnapshotArgs(overrides: Partial<MatchSnapshotArgs> = {}): MatchSnapshotArgs {
   return {
-    matchId: "match-1" as Id<"matches">,
+    matchId: "match-1",
     status: "in_progress",
     version: 1,
     hostPlayerId: null,
@@ -18,7 +17,7 @@ function matchSnapshotArgs(overrides: Partial<MatchSnapshotArgs> = {}): MatchSna
     round: null,
     players: [
       {
-        playerId: "p1" as Id<"players">,
+        playerId: "p1",
         displayName: "Alex",
         seatIndex: 0,
         totalScore: 0,

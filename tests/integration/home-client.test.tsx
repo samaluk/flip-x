@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useState } from "react";
 
 import { HomeClient } from "@/app/[locale]/home-client";
-import refs from "@/confect/_generated/refs";
 import { lobbyNotFound, nameAlreadyTaken } from "@/shared/lib/errors/domain";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -17,7 +16,7 @@ let mockInitialQueryCode: string | null = null;
 
 const mockCreateMatch = vi.fn();
 const mockJoinByCode = vi.fn();
-const mockJoinMatch = vi.fn();
+const mockFindLobby = vi.fn();
 
 const mockToast = {
   error: vi.fn(),
@@ -35,8 +34,8 @@ vi.mock("@/shared/i18n/navigation", () => ({
   useRouter: () => ({ prefetch: mockPrefetch, push: mockPush }),
 }));
 
-vi.mock("convex-helpers/react/sessions", () => ({
-  useSessionId: () => [mockSessionId],
+vi.mock("@/shared/lib/use-session-id", () => ({
+  useSessionId: () => mockSessionId ?? undefined,
 }));
 
 vi.mock("nuqs", () => ({
@@ -49,32 +48,10 @@ vi.mock("nuqs", () => ({
   },
 }));
 
-vi.mock("@confect/react", () => ({
-  QueryResult: {
-    match: (
-      result: { kind: string; value?: unknown },
-      handlers: {
-        onLoading: () => unknown;
-        onSuccess: (val: unknown) => unknown;
-        onFailure: () => unknown;
-      },
-    ) => {
-      if (result?.kind === "success") {
-        return handlers.onSuccess(result.value);
-      }
-      return handlers.onLoading();
-    },
-  },
-  useQuery: () => ({ kind: "success", value: null }),
-}));
-
-vi.mock("@/shared/lib/confect-hooks", () => ({
-  useSessionConfectMutation: (ref: unknown) => {
-    if (ref === refs.public.matches.createMatch) return mockCreateMatch;
-    if (ref === refs.public.matches.joinByCode) return mockJoinByCode;
-    if (ref === refs.public.matches.joinMatch) return mockJoinMatch;
-    return vi.fn();
-  },
+vi.mock("@/game/client/match-server", () => ({
+  createMatch: (...args: unknown[]) => mockCreateMatch(...args),
+  joinByCode: (...args: unknown[]) => mockJoinByCode(...args),
+  findLobby: (...args: unknown[]) => mockFindLobby(...args),
 }));
 
 describe("HomeClient", () => {
@@ -84,7 +61,7 @@ describe("HomeClient", () => {
     mockInitialQueryCode = null;
     mockCreateMatch.mockReset();
     mockJoinByCode.mockReset();
-    mockJoinMatch.mockReset();
+    mockFindLobby.mockReset().mockResolvedValue(null);
     mockPush.mockReset();
     mockPrefetch.mockReset();
     mockToast.error.mockReset();
@@ -110,6 +87,7 @@ describe("HomeClient", () => {
     });
 
     expect(mockCreateMatch).toHaveBeenCalledWith({
+      sessionId: "test-session-id",
       hostName: "Alex",
       hostColorId: "cyan",
     });
@@ -121,10 +99,7 @@ describe("HomeClient", () => {
   });
 
   it("switches to join flow, executes lookup then join, and navigates", async () => {
-    mockJoinByCode.mockResolvedValue(
-      Result.succeed({ matchId: "match-join-456", lobbyCode: "JOIN" }),
-    );
-    mockJoinMatch.mockResolvedValue(Result.succeed({ matchId: "match-join-456" }));
+    mockJoinByCode.mockResolvedValue(Result.succeed({ matchId: "match-join-456" }));
 
     render(withIntlEn(<HomeClient />));
 
@@ -144,10 +119,8 @@ describe("HomeClient", () => {
     });
 
     expect(mockJoinByCode).toHaveBeenCalledWith({
+      sessionId: "test-session-id",
       lobbyCode: "JOIN",
-    });
-    expect(mockJoinMatch).toHaveBeenCalledWith({
-      matchId: "match-join-456",
       playerName: "Jordan",
       playerColorId: "cyan",
     });
@@ -218,7 +191,7 @@ describe("HomeClient", () => {
     expect(mockJoinByCode).not.toHaveBeenCalled();
   });
 
-  it("translates domain errors returned from create mutation", async () => {
+  it("translates domain errors returned when creating", async () => {
     mockCreateMatch.mockResolvedValue(Result.fail(nameAlreadyTaken({ name: "Alex" })));
 
     render(withIntlEn(<HomeClient />));
@@ -234,7 +207,7 @@ describe("HomeClient", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("translates domain errors returned from joinByCode mutation", async () => {
+  it("translates domain errors for an unknown code", async () => {
     mockJoinByCode.mockResolvedValue(Result.fail(lobbyNotFound()));
 
     render(withIntlEn(<HomeClient />));
@@ -252,13 +225,11 @@ describe("HomeClient", () => {
     });
 
     expect(mockToast.error).toHaveBeenCalledWith("No lobby found for that code.");
-    expect(mockJoinMatch).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("translates domain errors returned from joinMatch mutation", async () => {
-    mockJoinByCode.mockResolvedValue(Result.succeed({ matchId: "match-1", lobbyCode: "GAME" }));
-    mockJoinMatch.mockResolvedValue(Result.fail(nameAlreadyTaken({ name: "Alex" })));
+  it("translates domain errors for a taken name", async () => {
+    mockJoinByCode.mockResolvedValue(Result.fail(nameAlreadyTaken({ name: "Alex" })));
 
     render(withIntlEn(<HomeClient />));
 

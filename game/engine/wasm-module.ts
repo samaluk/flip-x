@@ -1,4 +1,4 @@
-import { ENGINE_WASM_BASE64 } from "./_generated/wasm";
+import { compiledEngine } from "#compiled-engine";
 
 const INITIAL_RESPONSE_BYTES = 64 * 1024;
 
@@ -9,15 +9,6 @@ type EngineExports = {
   respond: (request: number, requestBytes: number, response: number, capacity: number) => number;
 };
 
-function decodeBase64(encoded: string) {
-  const binary = atob(encoded);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-  return bytes;
-}
-
 function requireFunction(exports: WebAssembly.Exports, name: string) {
   const exported = exports[name];
   if (typeof exported !== "function") {
@@ -27,8 +18,7 @@ function requireFunction(exports: WebAssembly.Exports, name: string) {
 }
 
 function instantiate(): EngineExports {
-  const module = new WebAssembly.Module(decodeBase64(ENGINE_WASM_BASE64));
-  const { exports } = new WebAssembly.Instance(module);
+  const { exports } = new WebAssembly.Instance(compiledEngine());
   if (!(exports.memory instanceof WebAssembly.Memory)) {
     throw new Error("Flip-x engine does not export memory");
   }

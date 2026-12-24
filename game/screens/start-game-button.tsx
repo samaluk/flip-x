@@ -5,30 +5,23 @@ import { PlayIcon } from "lucide-react";
 import { useExtracted } from "next-intl";
 import { useActionState } from "react";
 
-import refs from "@/confect/_generated/refs";
+import { useMatchRequest } from "@/game/client/match-connection-provider";
 import { useMatchCommand } from "@/game/hooks/use-match-command";
 import { Button } from "@/shared/ui/button";
-import { useSessionConfectMutation } from "@/shared/lib/confect-hooks";
 
 export interface StartGameButtonProps {
-  matchId: string;
   version: number;
   isHost: boolean;
   playerCount: number;
 }
 
-export function StartGameButton({ matchId, version, isHost, playerCount }: StartGameButtonProps) {
-  const startMatch = useSessionConfectMutation(refs.public.matches.startMatch);
+export function StartGameButton({ version, isHost, playerCount }: StartGameButtonProps) {
+  const request = useMatchRequest();
   const t = useExtracted("StartGameButton");
   const { isPending, send } = useMatchCommand();
   const [, startGame, isSubmitting] = useActionState(async () => {
     await send(
-      () =>
-        startMatch({
-          matchId,
-          expectedVersion: version,
-          idempotencyKey: crypto.randomUUID(),
-        }),
+      () => request({ type: "START_MATCH", expectedVersion: version }),
       t("Could not start the game."),
     );
     return null;

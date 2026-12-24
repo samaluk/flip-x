@@ -1,26 +1,12 @@
 // Explicit barrel for the deterministic replay/setup fixture layer.
 // Re-export only the symbols consumers actually use; keep module-internal
-// types (ConfectMatchSnapshot) out of the public surface.
-export {
-  requireActiveSessionForSnapshot,
-  requireSourceSessionForPendingAction,
-  requireSessionForPlayerId,
-  classifyRoundBoundaryAdvanceStepOrThrow,
-} from "./match-session-for-snapshot";
-
-export {
-  canonicalizeSnapshot,
-  describeReplayResult,
-  expectSnapshotsToMatch,
-} from "./replay-assertions";
+// types (ReplayedSnapshot) out of the public surface.
+export { canonicalizeSnapshot, describeReplayResult } from "./replay-assertions";
 export { runDeterministicReplayScenario } from "./scenario-runner";
 
-export {
-  createDeterministicReplayHarness,
-  createDivergenceReplayHarness,
-} from "./replay-harness-factory";
+export { createDeterministicReplayHarness } from "./replay-harness-factory";
 
-export { BASIC_DETERMINISTIC_SETUP_SCENARIO, cloneSetupScenario } from "./setup-scenarios";
+export { BASIC_DETERMINISTIC_SETUP_SCENARIO } from "./setup-scenarios";
 
 export {
   MATCH_REPLAY_SCENARIO,
@@ -36,4 +22,4 @@ export {
 
 export { createStubReplayHarness } from "./replay-snapshot-fixture";
 
-export type { DeterministicStartOptions, ReplayResult } from "./scenario-types";
+export type { ReplayResult } from "./scenario-types";

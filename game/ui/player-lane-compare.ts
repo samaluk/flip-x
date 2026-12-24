@@ -1,4 +1,3 @@
-import type { Id } from "@/convex/_generated/dataModel";
 import type { MatchSnapshot } from "@/game/logic/view-models";
 
 /**
@@ -48,7 +47,7 @@ export type PlayerLaneProps = {
   /** Flip 3 cards remaining to draw */
   flip3Remaining?: number | null;
   /** Callback when player is clicked as target */
-  onSelectTarget?: (playerId: Id<"players">) => void;
+  onSelectTarget?: (playerId: string) => void;
 };
 
 export function arePlayerLanePropsEqual(left: PlayerLaneProps, right: PlayerLaneProps) {

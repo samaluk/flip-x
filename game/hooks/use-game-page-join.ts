@@ -1,18 +1,16 @@
 "use client";
 
-import { useSessionId } from "convex-helpers/react/sessions";
 import * as Result from "effect/Result";
 import { useExtracted } from "next-intl";
 import { useActionState, useState } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
-import refs from "@/confect/_generated/refs";
-import { matchIdFromConfectWire } from "@/confect/lib/convex-id-bridge";
+import { useMatchRequest } from "@/game/client/match-connection-provider";
 import type { MatchSnapshot } from "@/game/logic/view-models";
 import { resolvePlayerColorId } from "@/shared/lib/player-local-prefs";
 import { usePlayerLocalPrefs } from "@/shared/lib/use-player-local-prefs";
 import type { PlayerColorId } from "@/shared/lib/player-colors";
-import { useSessionConfectMutation } from "@/shared/lib/confect-hooks";
+import { useSessionId } from "@/shared/lib/use-session-id";
 import { toastResultMutationFailure } from "@/shared/lib/result-mutation-toast";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 import { playerNameIssueMessage } from "@/shared/lib/player-name-issue-message";
@@ -32,10 +30,9 @@ function useGamePlayerNameIssueToast() {
     });
 }
 
-export function useGamePageJoin(matchId: string, players: MatchSnapshot["players"] | undefined) {
-  const matchIdConvex = matchIdFromConfectWire(matchId);
-  const [sessionId] = useSessionId();
-  const joinMatch = useSessionConfectMutation(refs.public.matches.joinMatch);
+export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
+  const sessionId = useSessionId();
+  const request = useMatchRequest();
   const [playerName, setPlayerName] = useState("");
   const { colorId, setColorId } = usePlayerLocalPrefs();
   const t = useExtracted("Game");
@@ -56,11 +53,7 @@ export function useGamePageJoin(matchId: string, players: MatchSnapshot["players
     }
 
     const result = await toastResultMutationFailure(
-      joinMatch({
-        matchId: matchIdConvex,
-        playerName: trimmedName,
-        playerColorId: selectedColorId,
-      }),
+      request({ type: "JOIN", playerName: trimmedName, playerColorId: selectedColorId }),
       {
         missingMessage: t("Could not join the game."),
         translateError,

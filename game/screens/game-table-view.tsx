@@ -13,7 +13,6 @@ import type { Variants } from "motion/react";
 import { useExtracted } from "next-intl";
 import { type ReactNode, useState } from "react";
 
-import type { Id } from "@/convex/_generated/dataModel";
 import type { MatchSnapshot } from "@/game/logic/view-models";
 import { useLatestRoundEventBody } from "@/game/ui/use-round-event-format";
 import { PlayerLane } from "@/game/ui/player-lane";
@@ -53,7 +52,7 @@ export type GameTableViewProps = {
   isPending?: boolean;
   onHit: () => void;
   onStay: () => void;
-  onResolveAction: (targetPlayerId: Id<"players">) => void;
+  onResolveAction: (targetPlayerId: string) => void;
   onStartNextRound: () => void;
   /**
    * Flat card faces (no CSS 3D flip). Use for headless screenshots where preserve-3d is unreliable;
@@ -144,7 +143,7 @@ type GameTableLayoutProps = {
   freezeLaneLayout: boolean;
   viewerIsSource: boolean;
   viewerCanTargetSelf: boolean;
-  onResolveAction: (targetPlayerId: Id<"players">) => void;
+  onResolveAction: (targetPlayerId: string) => void;
   disableCardFlip3d: boolean;
   hasTurnControls: boolean;
   turnControls: ReactNode;
@@ -221,7 +220,7 @@ type GameTablePlayersProps = {
   freezeLaneLayout: boolean;
   viewerIsSource: boolean;
   viewerCanTargetSelf: boolean;
-  onResolveAction: (targetPlayerId: Id<"players">) => void;
+  onResolveAction: (targetPlayerId: string) => void;
   disableCardFlip3d: boolean;
 };
 
@@ -544,7 +543,7 @@ type GameTableOpponentsSectionProps = {
   snapshot: MatchSnapshot;
   viewerIsSource: boolean;
   viewerCanTargetSelf: boolean;
-  onResolveAction: (targetPlayerId: Id<"players">) => void;
+  onResolveAction: (targetPlayerId: string) => void;
   disableCardFlip3d: boolean;
 };
 
@@ -612,7 +611,7 @@ type MatchPlayerLaneProps = {
   player: MatchSnapshot["players"][number];
   viewerIsSource: boolean;
   viewerCanTargetSelf: boolean;
-  onResolveAction: (targetPlayerId: Id<"players">) => void;
+  onResolveAction: (targetPlayerId: string) => void;
   disableCardFlip3d: boolean;
   compact?: boolean;
   overlapCards?: boolean;
@@ -649,9 +648,7 @@ function MatchPlayerLane({
       isSelfTargeting={isSelfTargeting}
       incomingActionKind={incomingActionKindVal}
       flip3Remaining={flip3RemainingVal}
-      onSelectTarget={
-        viewerIsSource ? (playerId: Id<"players">) => onResolveAction(playerId) : undefined
-      }
+      onSelectTarget={viewerIsSource ? (playerId: string) => onResolveAction(playerId) : undefined}
       disableCardFlip3d={disableCardFlip3d}
       compact={compact}
       overlapCards={overlapCards}

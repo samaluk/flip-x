@@ -14,6 +14,11 @@ const buildCommitSha = [
   .find((sha) => sha && /^(?!0{40}$)[0-9a-f]{40}$/i.test(sha))
   ?.toLowerCase();
 
+// why: without this, a deployment would replace a working app with one that reaches no matches.
+if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_MATCH_SERVER_URL) {
+  throw new Error("Set NEXT_PUBLIC_MATCH_SERVER_URL to the address of the match Worker");
+}
+
 const nextConfig: NextConfig = {
   // Next.js inlines this public value into the build, including the server bundles.
   env: { FLIP_X_BUILD_COMMIT_SHA: buildCommitSha ?? "" },

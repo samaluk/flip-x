@@ -1,0 +1,136 @@
+import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
+
+import { CreatedMatch, CreateMatchBody, RequestBody } from "../game/protocol/match-http";
+import { MatchOutcome } from "../game/protocol/match-protocol";
+import { lobbyCodeUnavailable, rateLimited } from "../shared/lib/errors/domain";
+import { generateLobbyCode } from "../shared/lib/lobby-code";
+import type { Env } from "./env";
+import { isWithinLimit } from "./session-limits";
+
+export { LobbyCode } from "./lobby-code";
+export { MatchRoom } from "./match-room";
+export { SessionLimits } from "./session-limits";
+
+const LOBBY_CODE_ATTEMPTS = 10;
+const LOBBY_CODE = /^[A-Z0-9]{4}$/;
+const MATCH_PATH = /^\/matches\/([\w:-]{1,64})\/(socket|requests)$/;
+const LOBBY_PATH = /^\/lobbies\/([^/]+)$/;
+
+// Requests carry their session in the body, never in cookies, so any page may call this.
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "content-type",
+  "access-control-allow-methods": "GET, POST",
+  "access-control-max-age": "86400",
+};
+
+const decodeCreate = Schema.decodeUnknownResult(Schema.fromJsonString(CreateMatchBody));
+const decodeRequest = Schema.decodeUnknownResult(Schema.fromJsonString(RequestBody));
+const decodeOutcome = Schema.decodeUnknownSync(MatchOutcome);
+const encodeCreated = Schema.encodeSync(CreatedMatch);
+const ClaimReply = Schema.Struct({ claimed: Schema.Boolean });
+const CodeOwner = Schema.Struct({ matchId: Schema.NullOr(Schema.String) });
+
+const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
+
+const roomFor = (env: Env, matchId: string) =>
+  env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(matchId));
+const codeFor = (env: Env, code: string) => env.LOBBY_CODES.get(env.LOBBY_CODES.idFromName(code));
+
+async function claim(env: Env, code: string, matchId: string) {
+  const response = await codeFor(env, code).fetch("https://lobby/", {
+    method: "PUT",
+    body: matchId,
+  });
+  return Schema.decodeUnknownSync(ClaimReply)(await response.json()).claimed;
+}
+
+async function claimLobbyCode(env: Env, matchId: string) {
+  for (let attempt = 0; attempt < LOBBY_CODE_ATTEMPTS; attempt += 1) {
+    const code = generateLobbyCode();
+    if (await claim(env, code, matchId)) {
+      return code;
+    }
+  }
+  return null;
+}
+
+async function createMatch(request: Request, env: Env) {
+  const body = decodeCreate(await request.text());
+  if (Result.isFailure(body)) {
+    return reply({ error: "unreadable request" }, 400);
+  }
+  const matchId = crypto.randomUUID();
+  if (!(await isWithinLimit(env, body.success.sessionId, "createMatch"))) {
+    return reply(encodeCreated({ matchId, lobbyCode: "", outcome: { rejected: rateLimited() } }));
+  }
+  const lobbyCode = await claimLobbyCode(env, matchId);
+  if (!lobbyCode) {
+    const outcome = { rejected: lobbyCodeUnavailable() };
+    return reply(encodeCreated({ matchId, lobbyCode: "", outcome }));
+  }
+  const response = await roomFor(env, matchId).fetch("https://room/", {
+    method: "PUT",
+    body: JSON.stringify({ ...body.success, matchId, lobbyCode }),
+  });
+  const outcome = decodeOutcome(await response.json());
+  if ("rejected" in outcome) {
+    await codeFor(env, lobbyCode).fetch("https://lobby/", { method: "DELETE" });
+  }
+  return reply(encodeCreated({ matchId, lobbyCode, outcome }));
+}
+
+async function findLobby(rawCode: string, env: Env) {
+  const code = decodeURIComponent(rawCode).trim().toUpperCase();
+  if (!LOBBY_CODE.test(code)) {
+    return reply(null);
+  }
+  const owner = await codeFor(env, code).fetch("https://lobby/");
+  const { matchId } = Schema.decodeUnknownSync(CodeOwner)(await owner.json());
+  if (!matchId) {
+    return reply(null);
+  }
+  const lobby = await roomFor(env, matchId).fetch("https://room/lobby");
+  return reply(await lobby.json());
+}
+
+async function sendRequest(request: Request, matchId: string, env: Env) {
+  const text = await request.text();
+  if (Result.isFailure(decodeRequest(text))) {
+    return reply({ error: "unreadable request" }, 400);
+  }
+  const response = await roomFor(env, matchId).fetch("https://room/", {
+    method: "POST",
+    body: text,
+  });
+  return reply(await response.json());
+}
+
+function reachMatch(request: Request, matchId: string, endpoint: string, env: Env) {
+  if (endpoint === "requests" && request.method === "POST") {
+    return sendRequest(request, matchId, env);
+  }
+  if (endpoint === "socket" && request.headers.get("upgrade") === "websocket") {
+    return roomFor(env, matchId).fetch(request);
+  }
+  return reply({ error: "not found" }, 404);
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: CORS });
+    }
+    if (request.method === "POST" && pathname === "/matches") {
+      return await createMatch(request, env);
+    }
+    const [, matchId, endpoint] = MATCH_PATH.exec(pathname) ?? [];
+    if (matchId && endpoint) {
+      return await reachMatch(request, matchId, endpoint, env);
+    }
+    const [, code] = LOBBY_PATH.exec(pathname) ?? [];
+    return code ? await findLobby(code, env) : reply({ error: "not found" }, 404);
+  },
+};

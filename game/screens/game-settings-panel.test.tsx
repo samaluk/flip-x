@@ -1,7 +1,8 @@
-/* oxlint-disable landmines/no-test-doubles -- TODO(landmines): replace 3 existing test doubles with real dependencies. */
+/* oxlint-disable landmines/no-test-doubles -- TODO(landmines): replace 2 existing test doubles with real dependencies. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { MatchRequestProvider } from "@/game/client/match-connection-provider";
 import { MatchCommandProvider } from "@/game/hooks/use-match-command";
 import type { MatchSnapshot } from "@/game/logic/view-models";
 import { GameSettingsPanel } from "@/game/screens/game-settings-panel";
@@ -9,10 +10,6 @@ import { buildTestMatchSnapshot } from "@/tests/builders/match-snapshot";
 import { withIntlEn } from "@/tests/test-intl";
 
 const updateMatchSettings = vi.fn();
-
-vi.mock("@/shared/lib/confect-hooks", () => ({
-  useSessionConfectMutation: () => updateMatchSettings,
-}));
 
 function setupSnapshot(isHost: boolean) {
   return buildTestMatchSnapshot({
@@ -30,9 +27,11 @@ function setupSnapshot(isHost: boolean) {
 function renderPanel(snapshot: MatchSnapshot) {
   return render(
     withIntlEn(
-      <MatchCommandProvider version={snapshot.version}>
-        <GameSettingsPanel snapshot={snapshot} />
-      </MatchCommandProvider>,
+      <MatchRequestProvider send={updateMatchSettings}>
+        <MatchCommandProvider>
+          <GameSettingsPanel snapshot={snapshot} />
+        </MatchCommandProvider>
+      </MatchRequestProvider>,
     ),
   );
 }
@@ -71,7 +70,7 @@ describe("GameSettingsPanel", () => {
     });
 
     expect(updateMatchSettings).toHaveBeenCalledWith({
-      matchId: "match-1",
+      type: "UPDATE_SETTINGS",
       expectedVersion: 7,
       patch: {
         targetScore: 250,
@@ -90,7 +89,7 @@ describe("GameSettingsPanel", () => {
     });
 
     expect(updateMatchSettings).toHaveBeenCalledWith({
-      matchId: "match-1",
+      type: "UPDATE_SETTINGS",
       expectedVersion: 7,
       patch: { maxNumberCardValue: 16 },
     });

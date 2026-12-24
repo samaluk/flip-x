@@ -1,32 +1,17 @@
 import { createHash } from "node:crypto";
 
-import { Cause, Effect, Exit, Layer, Random as EffectRandom } from "effect";
+import { Effect, Random as EffectRandom, Result } from "effect";
 
-import type { MutationCtx } from "@/convex/_generated/server";
-import type { GameCommand } from "@/game/application/game-command";
-import { runGameCommandProgram } from "@/game/application/run-command";
-import {
-  AppClock,
-  CommandResultStore,
-  IdempotencyStore,
-  MatchAggregateStore,
-  MatchSnapshotStore,
-} from "@/game/application/services";
-import { saveCommandResult } from "@/game/infrastructure/save-command-result";
-import {
-  deserializePlayerRoundState,
-  deserializeRoundRuntime,
-} from "@/game/infrastructure/serializers";
+import { performRequest } from "@/game/application/match-room";
 import type { Card } from "@/game/logic/card-types";
-import { AnalyticsSink } from "@/shared/analytics/service";
+import type { MatchState } from "@/game/logic/match-state";
+import type { MatchRequest } from "@/game/protocol/match-protocol";
 
-import { createMemoryDatabase, type MemoryDatabase } from "./memory-database";
 import { seededRandom, type Random } from "./random";
 
 export type SeededStep = {
-  command: string;
+  move: string;
   outcome: string;
-  events: string[];
   digest: string;
 };
 
@@ -37,7 +22,6 @@ export type SeededMatch = {
   steps: SeededStep[];
 };
 
-const NOW = 1_700_000_000_000;
 const MAX_STEPS = 400;
 
 function deckCards(maxNumber: number): Card[] {
@@ -76,98 +60,49 @@ function stackedDeck(random: Random, maxNumber: number) {
   return random.chance(0.15) ? deck.slice(0, random.below(14)) : deck;
 }
 
-function setupMatch(database: MemoryDatabase, random: Random) {
+const player = (seatIndex: number) => ({
+  playerId: `p${seatIndex}`,
+  sessionId: `p${seatIndex}`,
+  displayName: `Player ${seatIndex}`,
+  seatIndex,
+  totalScore: 0,
+});
+
+function setupMatch(random: Random): MatchState {
   const playerCount = random.chance(0.05) ? 1 : 2 + random.below(6);
   const settings = {
     targetScore: random.pick([30, 60, 120, 200]),
     maxNumberCardValue: random.pick([12, 14, 16, 20]),
   };
-  database.rows("players").push(
-    ...Array.from({ length: playerCount }, (_, seatIndex) => ({
-      _id: `p${seatIndex}`,
-      matchId: "match",
-      seatIndex,
-      totalScore: 0,
-      hasWon: false,
-    })),
-  );
-  database.rows("matches").push({
-    _id: "match",
+  return {
+    matchId: "match",
+    lobbyCode: "SEED",
     status: "setup",
     version: 0,
     hostPlayerId: "p0",
+    winnerPlayerId: null,
     currentRoundNumber: 0,
     dealerSeat: 0,
-    ...(random.chance(0.1) ? { targetScore: settings.targetScore } : settings),
-  });
-}
-
-function latestRound(database: MemoryDatabase) {
-  return database.rows("rounds").at(-1) ?? null;
-}
-
-function loadAggregate(database: MemoryDatabase, viewerPlayerId: string) {
-  const match = structuredClone(database.rows("matches")[0]!);
-  const players = structuredClone(database.rows("players"));
-  const round = structuredClone(latestRound(database));
-  const states = round
-    ? database.rows("roundPlayerStates").filter((row) => row.roundId === round._id)
-    : [];
-  return {
-    match,
-    players,
-    playerIdMap: new Map(players.map((player) => [player._id, player._id])),
-    viewerPlayerId: players.some((player) => player._id === viewerPlayerId) ? viewerPlayerId : null,
-    latestRound: round,
-    roundRuntime: round ? deserializeRoundRuntime(round as never) : null,
-    roundPlayerStateDocs: states,
-    playerStates: Object.fromEntries(
-      states.map((state) => [
-        state.playerId,
-        deserializePlayerRoundState(structuredClone(state) as never),
-      ]),
-    ),
+    ...settings,
+    ...(random.chance(0.1) ? { maxNumberCardValue: 12 } : {}),
+    players: Array.from({ length: playerCount }, (_, seatIndex) => player(seatIndex)),
+    round: null,
+    hands: [],
+    latestEvent: null,
+    completedRounds: [],
   };
 }
 
-function memoryLayer(database: MemoryDatabase, viewerPlayerId: string) {
-  return Layer.mergeAll(
-    Layer.succeed(MatchAggregateStore, {
-      load: () => Effect.sync(() => loadAggregate(database, viewerPlayerId) as never),
-    }),
-    Layer.succeed(CommandResultStore, {
-      save: (input) =>
-        Effect.promise(() =>
-          saveCommandResult({ db: database.db } as unknown as MutationCtx, input),
-        ).pipe(Effect.asVoid),
-    }),
-    Layer.succeed(MatchSnapshotStore, {
-      buildLatest: () =>
-        Effect.succeed({ matchId: "match", settings: {}, players: [], status: "setup" } as never),
-    }),
-    Layer.succeed(IdempotencyStore, {
-      get: () => Effect.succeed(null),
-      put: () => Effect.void,
-    }),
-    Layer.succeed(AnalyticsSink, {
-      capture: () => Effect.void,
-      captureMany: () => Effect.void,
-    }),
-    Layer.succeed(AppClock, { nowMillis: Effect.succeed(NOW) }),
-  );
-}
+type GameRequest = Exclude<MatchRequest, { type: "JOIN" | "UPDATE_SETTINGS" }>;
+type Move = { viewer: string; request: GameRequest };
 
-type Move = { viewer: string; command: DistributiveOmit<GameCommand, "idempotencyKey"> };
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-
-function chooseMove(database: MemoryDatabase, random: Random): Move {
-  const match = database.rows("matches")[0]!;
-  const round = latestRound(database) as Record<string, any> | null;
-  const playerIds = database.rows("players").map((player) => player._id);
-  const maxNumber = (match.maxNumberCardValue as number | undefined) ?? 12;
-  const expectedVersion = (match.version as number) - (random.chance(0.01) ? 1 : 0);
-  const deterministicStart = { roundSeed: { drawPile: stackedDeck(random, maxNumber) } };
-  const start: Move["command"] = {
+function chooseMove(match: MatchState, random: Random): Move {
+  const { round } = match;
+  const playerIds = match.players.map(({ playerId }) => playerId);
+  const expectedVersion = match.version - (random.chance(0.01) ? 1 : 0);
+  const drawPile = stackedDeck(random, match.maxNumberCardValue);
+  const deterministicStart = { roundSeed: { drawPile } };
+  const start: GameRequest = {
     type: match.status === "setup" ? "START_MATCH" : "START_NEXT_ROUND",
     expectedVersion,
     ...(random.chance(0.6) ? {} : { deterministicStart }),
@@ -176,7 +111,7 @@ function chooseMove(database: MemoryDatabase, random: Random): Move {
   if (random.chance(0.08)) {
     return {
       viewer: random.pick([...playerIds, "stranger"]),
-      command: random.pick<Move["command"]>([
+      request: random.pick<GameRequest>([
         { type: "TAKE_TURN", action: "hit", expectedVersion },
         { type: "TAKE_TURN", action: "stay", expectedVersion },
         {
@@ -190,16 +125,16 @@ function chooseMove(database: MemoryDatabase, random: Random): Move {
     };
   }
   if (!round || round.phase === "completed") {
-    return { viewer: "p0", command: start };
+    return { viewer: "p0", request: start };
   }
   if (round.pendingAction) {
     return {
       viewer: round.pendingAction.sourcePlayerId,
-      command: {
+      request: {
         type: "RESOLVE_ACTION",
         targetPlayerId: random.chance(0.05)
           ? random.pick(playerIds)
-          : random.pick(round.pendingAction.eligibleTargetIds as string[]),
+          : random.pick(round.pendingAction.eligibleTargetIds),
         expectedVersion,
       },
     };
@@ -207,7 +142,7 @@ function chooseMove(database: MemoryDatabase, random: Random): Move {
   const mustHit = round.pendingFlip3 && random.chance(0.95);
   return {
     viewer: round.activePlayerId ?? "p0",
-    command: {
+    request: {
       type: "TAKE_TURN",
       action: mustHit || random.chance(0.75) ? "hit" : "stay",
       expectedVersion,
@@ -215,16 +150,10 @@ function chooseMove(database: MemoryDatabase, random: Random): Move {
   };
 }
 
-function maybeSeatLatePlayer(database: MemoryDatabase, random: Random) {
-  const players = database.rows("players");
-  if (players.length >= 9 || !random.chance(players.length === 1 ? 0.3 : 0.01)) return;
-  players.push({
-    _id: `p${players.length}`,
-    matchId: "match",
-    seatIndex: players.length,
-    totalScore: 0,
-    hasWon: false,
-  });
+function maybeSeatLatePlayer(match: MatchState, random: Random): MatchState {
+  const { players } = match;
+  if (players.length >= 9 || !random.chance(players.length === 1 ? 0.3 : 0.01)) return match;
+  return { ...match, players: [...players, player(players.length)] };
 }
 
 function canonicalJson(value: unknown): string {
@@ -241,12 +170,12 @@ function digest(value: unknown) {
   return createHash("sha256").update(canonicalJson(value)).digest("hex").slice(0, 16);
 }
 
-function describeCommand({ viewer, command }: Move) {
-  switch (command.type) {
+function describeMove({ viewer, request }: Move) {
+  switch (request.type) {
     case "TAKE_TURN":
-      return `${viewer} ${command.action}`;
+      return `${viewer} ${request.action}`;
     case "RESOLVE_ACTION":
-      return `${viewer} resolves on ${command.targetPlayerId}`;
+      return `${viewer} resolves on ${request.targetPlayerId}`;
     case "START_MATCH":
       return `${viewer} starts match`;
     case "START_NEXT_ROUND":
@@ -254,56 +183,34 @@ function describeCommand({ viewer, command }: Move) {
   }
 }
 
-export async function playSeededMatch(
-  seed: number,
-  observe?: (step: SeededStep, database: MemoryDatabase) => void,
-): Promise<SeededMatch> {
+export function playSeededMatch(seed: number): SeededMatch {
   const random = seededRandom(seed);
-  const database = createMemoryDatabase();
-  setupMatch(database, random);
+  let match = setupMatch(random);
   const steps: SeededStep[] = [];
 
   const isOver = () =>
-    database.rows("matches")[0]!.status === "completed" ||
+    match.status === "completed" ||
     steps.filter((step) => step.outcome === "DeckExhausted").length === 3;
 
   while (steps.length < MAX_STEPS && !isOver()) {
-    maybeSeatLatePlayer(database, random);
-    const move = chooseMove(database, random);
+    match = maybeSeatLatePlayer(match, random);
+    const move = chooseMove(match, random);
     const entropy = seededRandom(seed * MAX_STEPS + steps.length);
-    const eventsBefore = database.rows("roundEvents").length;
-    const exit = await Effect.runPromiseExit(
-      runGameCommandProgram({
-        matchId: "match" as never,
-        sessionId: "session" as never,
-        command: { ...move.command, idempotencyKey: `step-${steps.length}` },
-      }).pipe(
-        Effect.provide(memoryLayer(database, move.viewer)),
+    const result = Effect.runSync(
+      Effect.result(performRequest(match, move.viewer, move.request)).pipe(
         Effect.provideService(EffectRandom.Random, {
           nextIntUnsafe: () => entropy.below(2 ** 32),
           nextDoubleUnsafe: entropy.next,
         }),
       ),
     );
-    const failure = Exit.isFailure(exit) ? (Cause.squash(exit.cause) as { _tag?: string }) : null;
-    if (failure && !failure._tag) throw failure;
-    const step = {
-      command: describeCommand(move),
-      outcome: failure?._tag ?? "accepted",
-      events: database
-        .rows("roundEvents")
-        .slice(eventsBefore)
-        .map((event) => String(event.eventType)),
-      digest: digest(database.dump()),
-    };
-    steps.push(step);
-    observe?.(step, database);
+    match = Result.getOrElse(result, () => match);
+    steps.push({
+      move: describeMove(move),
+      outcome: Result.isFailure(result) ? result.failure._tag : "accepted",
+      digest: digest(match),
+    });
   }
 
-  return {
-    seed,
-    status: String(database.rows("matches")[0]!.status),
-    rounds: database.rows("rounds").length,
-    steps,
-  };
+  return { seed, status: match.status, rounds: match.round?.roundNumber ?? 0, steps };
 }

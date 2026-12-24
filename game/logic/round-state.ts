@@ -8,7 +8,6 @@ const PendingAction = Schema.Struct({
   eligibleTargetIds: Schema.Array(Schema.String),
   resume: Schema.Literals(["dealing", "turns"]),
 });
-export type PendingAction = (typeof PendingAction)["Type"];
 
 const PendingFlip3 = Schema.Struct({
   sourcePlayerId: Schema.String,

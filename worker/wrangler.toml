@@ -1,0 +1,24 @@
+name = "flip-x-matches"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+
+[build]
+# Wrangler runs this where it was started, and every script starts it in the repository root.
+command = "node scripts/extract-engine-wasm.mjs"
+
+[[durable_objects.bindings]]
+name = "MATCH_ROOMS"
+class_name = "MatchRoom"
+
+[[durable_objects.bindings]]
+name = "LOBBY_CODES"
+class_name = "LobbyCode"
+
+[[durable_objects.bindings]]
+name = "SESSION_LIMITS"
+class_name = "SessionLimits"
+
+# Workers Free only offers SQLite-backed classes.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MatchRoom", "LobbyCode", "SessionLimits"]

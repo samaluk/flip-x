@@ -1142,16 +1142,6 @@ msgid "The game changed, so your table was updated."
 msgstr "La partida cambió, así que tu mesa se actualizó."
 
 #: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.tfukwC"
-msgid "Unsupported relationship."
-msgstr "Relación no admitida."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.M8TjVq"
-msgid "Unsupported table."
-msgstr "Tabla no admitida."
-
-#: shared/lib/errors/use-app-errors.ts
 msgctxt "Errors.Wk0ALV"
 msgid "Invalid confirmation."
 msgstr "Confirmación no válida."
