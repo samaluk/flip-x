@@ -1,4 +1,4 @@
-import { assert, expect } from "@anomaly/tear/mbt";
+import { assert } from "@anomaly/tear/mbt";
 
 import type { Command } from "./sync-backend";
 import type { Player, TableView } from "./table";
@@ -55,10 +55,9 @@ function checkRejections(own: Command[], advances: Command[]) {
   }
 }
 
-function checkRedeliveries(view: TableView, own: Command[]) {
-  for (const command of view.commands.filter((sent) => sent.redelivered && sent.isIdempotent)) {
-    const first = own.find(sameChoice(command));
-    assert(command.outcome === first?.outcome, "redelivery-repeats-reply", command.outcome);
+function checkRedeliveries(view: TableView) {
+  for (const command of view.commands) {
+    assert(command.repeatsFirstReply, "redelivery-repeats-reply", command.path);
   }
 }
 
@@ -79,14 +78,18 @@ export function checkTable(view: TableView, before: ShownVersions) {
   checkScreens(view, before);
   checkAdvances(view, advances);
   checkRejections(own, advances);
-  checkRedeliveries(view, own);
+  checkRedeliveries(view);
   if (view.isSettled) {
     checkSettled(view);
   }
 }
 
-export function checkCards(view: TableView) {
-  for (const { drawnCards, shownCards } of view.seats) {
-    expect(drawnCards, "drawn-cards-match-snapshot").toEqual(shownCards);
+export function checkPages(view: TableView) {
+  for (const { player, staleRegion } of view.seats) {
+    assert(
+      staleRegion === null,
+      "page-shows-current-snapshot",
+      `${player} sees "${staleRegion?.shown}" instead of "${staleRegion?.expected}"`,
+    );
   }
 }

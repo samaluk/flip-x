@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import { stackedDeck } from "@/tests/builders/cards";
-import { checkCards, checkTable, shownVersions } from "@/tests/tear/invariants";
+import { checkPages, checkTable, shownVersions } from "@/tests/tear/invariants";
 import { inspectTable, type Player, SharedTable, type TableAction } from "@/tests/tear/table";
 
 type Table = Awaited<ReturnType<typeof SharedTable.open>>;
@@ -19,9 +19,10 @@ async function play(table: Table, actions: TableAction[], expectedMessages: stri
   for (const action of [...actions, DRAIN]) {
     const before = shownVersions(await inspectTable(table));
     await table.perform(action);
-    checkTable(await inspectTable(table), before);
+    const view = await inspectTable(table);
+    checkTable(view, before);
+    checkPages(view);
   }
-  checkCards(await inspectTable(table));
   expect(table.errorMessages).toEqual(expectedMessages);
   return table.backend.commands.map(({ path, outcome }) => `${path} ${outcome}`);
 }
@@ -158,5 +159,30 @@ describe("shared table", () => {
       { outcome: "accepted", redelivered: true },
     ]);
     expect((await table.truthFor("Sam")).version).toBe(2);
+  });
+
+  it("reconnects only the player whose network returns", async () => {
+    const table = await openTable(["Ada", "Sam"], stackedDeck([1, 2, 4, 5, 6, 7, 8]));
+    const online = async () => (await inspectTable(table)).seats.map(({ isOnline }) => isOnline);
+
+    await table.perform({ do: "drop", player: "Ada" });
+    await table.perform({ do: "drop", player: "Sam" });
+    await table.perform({ do: "reconnect", player: "Ada" });
+
+    expect(await online()).toEqual([true, false]);
+  });
+
+  it("notices a page that still shows old settings after the update arrives", async () => {
+    const table = await openTable(["Ada", "Sam"], null);
+    const guestPage = table.screen("Sam").page;
+    const oldSettings = guestPage.querySelector("dl")?.innerHTML ?? "";
+    const extended = table.screen("Ada").controls.find((label) => label.startsWith("Extended"));
+    await play(table, [click("Ada", String(extended))]);
+
+    guestPage.querySelector("dl")?.replaceChildren();
+    guestPage.querySelector("dl")?.insertAdjacentHTML("beforeend", oldSettings);
+
+    const stale = await inspectTable(table);
+    expect(() => checkPages(stale)).toThrow("Sam sees");
   });
 });

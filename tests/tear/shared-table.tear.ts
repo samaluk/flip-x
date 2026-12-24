@@ -2,7 +2,7 @@ import { choice, g, generated, host, test, type Choice } from "@anomaly/tear/mbt
 
 import { type CardFace, stackedDeck } from "@/tests/builders/cards";
 
-import { checkCards, checkTable, type ShownVersions, shownVersions } from "./invariants";
+import { checkPages, checkTable, type ShownVersions, shownVersions } from "./invariants";
 import { inspectTable, type Player, SharedTable, type TableAction, type TableView } from "./table";
 
 export type Action =
@@ -92,10 +92,15 @@ function labelsFor({ seats, commands }: TableView) {
   return Object.entries(labels).flatMap(([label, isSeen]) => (isSeen ? [label] : []));
 }
 
+function checkEverything(view: TableView, before: ShownVersions) {
+  checkTable(view, before);
+  checkPages(view);
+}
+
 function tableTest({
   opening,
   choices,
-  checks = checkTable,
+  checks = checkEverything,
   ...declaration
 }: {
   id: string;
@@ -142,15 +147,16 @@ export const settledTable = tableTest({
   opening: generated("deal", dealt(["Ada", "Sam", "Kim"])),
   maxSteps: 40,
   choices: settledClicks,
+  checks: checkTable,
 });
 
-export const settledCards = tableTest({
-  id: "settled-cards",
-  description: "each click settles before the next, and every card on screen is in the snapshot",
+export const settledPages = tableTest({
+  id: "settled-pages",
+  description: "each click settles before the next, and every page matches its snapshot",
   opening: generated("deal", dealt(["Ada", "Sam", "Kim"])),
   maxSteps: 40,
   choices: settledClicks,
-  checks: checkCards,
+  checks: checkPages,
 });
 
 export const interleavedLobby = tableTest({

@@ -2,6 +2,7 @@ import { readdirSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 import { convexTest } from "convex-test";
 import { makeFunctionReference } from "convex/server";
@@ -82,8 +83,8 @@ export type Command = {
   expectedVersion: number;
   outcome: string;
   advanced: boolean;
-  isIdempotent: boolean;
   redelivered: boolean;
+  repeatsFirstReply: boolean;
 };
 
 type WatchedQuery = { udfPath: string; args: CallArgs; lastValue: string | null };
@@ -98,6 +99,7 @@ export class SyncBackend {
   readonly commands: Command[] = [];
   readonly connections: Connection[] = [];
   timestamp = 1;
+  readonly #firstReplies = new Map<string, MutationOutcome>();
   readonly #answered = new Map<string, MutationOutcome & { timestamp: number }>();
   readonly #convex;
 
@@ -137,29 +139,42 @@ export class SyncBackend {
     redelivered: boolean,
   ): Promise<MutationOutcome> {
     const args = jsonToConvex(encodedArgs) as CallArgs;
-    const record = (outcome: string, resultVersion?: number) => {
-      if (typeof args.expectedVersion === "number") {
-        this.commands.push({
-          player,
-          path: udfPath,
-          expectedVersion: args.expectedVersion,
-          outcome,
-          advanced: resultVersion !== undefined && resultVersion !== args.expectedVersion,
-          isIdempotent: "idempotencyKey" in args,
-          redelivered,
-        });
-      }
-    };
+    const { outcome, reply, version } = await this.#run(udfPath, args);
+    if (typeof args.expectedVersion === "number") {
+      this.commands.push({
+        player,
+        path: udfPath,
+        expectedVersion: args.expectedVersion,
+        outcome,
+        advanced: version !== null && version !== args.expectedVersion,
+        redelivered,
+        repeatsFirstReply: this.#repeatsFirstReply(args.idempotencyKey, reply),
+      });
+    }
+    return reply;
+  }
+
+  #repeatsFirstReply(idempotencyKey: unknown, reply: MutationOutcome) {
+    if (typeof idempotencyKey !== "string") {
+      return true;
+    }
+    const first = this.#firstReplies.get(idempotencyKey) ?? reply;
+    this.#firstReplies.set(idempotencyKey, first);
+    return first.success ? isDeepStrictEqual(reply, first) : !reply.success;
+  }
+
+  async #run(udfPath: string, args: CallArgs) {
     try {
       const result = await this.mutation(udfPath, args);
-      record("accepted", result?.version);
-      return { success: true, result: convexToJson(result) };
+      const reply: MutationOutcome = { success: true, result: convexToJson(result) };
+      return { outcome: "accepted", reply, version: Number(result?.version) };
     } catch (error) {
       if (!(error instanceof ConvexError)) {
         throw error;
       }
-      record(error.data._tag);
-      return { success: false, result: error.message, errorData: convexToJson(error.data) };
+      const errorData = convexToJson(error.data);
+      const reply: MutationOutcome = { success: false, result: error.message, errorData };
+      return { outcome: String(error.data._tag), reply, version: null };
     }
   }
 
@@ -178,6 +193,7 @@ type SocketHandlers = {
 
 export class Connection {
   clientSessionId = "";
+  hasNetwork = true;
   lastMutation: MutationFrame | null = null;
   toServer: string[] = [];
   toClient: string[] = [];
@@ -203,7 +219,7 @@ export class Connection {
       onclose: SocketHandlers["onclose"] = null;
       onmessage: SocketHandlers["onmessage"] = null;
       constructor() {
-        queueMicrotask(() => connection.#open(this));
+        queueMicrotask(() => connection.#connect(this));
       }
       send(frame: string) {
         connection.toServer.push(frame);
@@ -215,7 +231,11 @@ export class Connection {
     };
   })();
 
-  #open(socket: SocketHandlers) {
+  #connect(socket: SocketHandlers) {
+    if (!this.hasNetwork) {
+      socket.onclose?.({ code: 1006, reason: "" });
+      return;
+    }
     this.#forget();
     this.#socket = socket;
     socket.onopen?.();
@@ -239,6 +259,7 @@ export class Connection {
 
   loseSocket() {
     const socket = this.#socket;
+    this.hasNetwork = false;
     this.#forget();
     socket?.onclose?.({ code: 1006, reason: "" });
   }

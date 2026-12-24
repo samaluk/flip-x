@@ -23,19 +23,6 @@ async function finishStartedWork() {
   }
 }
 
-function countCards(snapshot: MatchSnapshot | null) {
-  return (snapshot?.players ?? []).reduce(
-    (total, player) =>
-      total +
-      player.modifierCards.length +
-      player.numberCards.length +
-      (player.bustCard ? 1 : 0) +
-      player.heldActionCards.length +
-      player.receivedActionCards.length,
-    0,
-  );
-}
-
 export type SentCommand = { player: Player; shownVersion: number; expectedVersion: number };
 
 export class SharedTable {
@@ -108,7 +95,7 @@ export class SharedTable {
         this.screen(action.player).connection.loseSocket();
         break;
       case "reconnect":
-        window.dispatchEvent(new Event("online"));
+        this.#reconnect([this.screen(action.player)]);
         break;
       case "redeliver":
         await this.screen(action.player).connection.redeliverLastMutation();
@@ -164,6 +151,13 @@ export class SharedTable {
     }
   }
 
+  #reconnect(screens: PlayerScreen[]) {
+    for (const { connection } of screens) {
+      connection.hasNetwork = true;
+    }
+    window.dispatchEvent(new Event("online"));
+  }
+
   async #paint() {
     for (let frame = 0; heldRendering.isWaiting(); frame += 1) {
       if (frame === MAX_FRAMES) {
@@ -180,19 +174,10 @@ export class SharedTable {
     for (let round = 0; !this.isSettled; round += 1) {
       if (round === MAX_ROUNDS) {
         throw new Error(
-          "The table never settled: " +
-            JSON.stringify([
-              heldRendering.isWaiting(),
-              this.screens.map((s) => [
-                s.connection.isOpen,
-                s.connection.toServer.length,
-                s.connection.toClient.length,
-                s.shown?.version,
-              ]),
-            ]),
+          `The table never settled: ${this.screens.map((screen) => screen.connection.isOpen).join()}`,
         );
       }
-      window.dispatchEvent(new Event("online"));
+      this.#reconnect(this.screens);
       await finishStartedWork();
       for (const { connection } of this.screens) {
         await connection.deliverToServer();
@@ -221,8 +206,7 @@ export async function inspectTable(table: SharedTable) {
       shownVersion: screen.shown?.version ?? 0,
       shownMatchesServer:
         truth === null || JSON.stringify(screen.shown) === JSON.stringify(truth[seat]),
-      drawnCards: screen.drawnCards,
-      shownCards: countCards(screen.shown),
+      staleRegion: heldRendering.isWaiting() ? null : screen.staleRegion,
       isMatchOver: screen.shown?.status === "completed",
       controls: screen.controls,
       isUpdating: screen.isUpdating,
