@@ -2,9 +2,14 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 import { controlReplies } from "./helpers/delivery";
-import { clickStartGameWhenReady, createLobbyAsHost, joinGameAsGuest } from "./helpers/match";
+import {
+  clickStartGameWhenReady,
+  createLobbyAsHost,
+  joinGameAsGuest,
+  withTwoPlayerMatch,
+} from "./helpers/match";
 
-const staleError = (page: Page) => page.getByText("The game changed. Refresh and try again.");
+const staleError = (page: Page) => page.getByText("The game changed, so your table was updated.");
 
 const visibleButton = (page: Page, name: RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true }).first();
@@ -60,4 +65,33 @@ test("two browsers agree through held, lost and repeated replies", async ({ isol
   await expect(hostPage.getByText(round)).toBeVisible();
   await expect(staleError(hostPage)).toHaveCount(0);
   await expect.poll(() => tableOf(guestPage)).toBe(await tableOf(hostPage));
+});
+
+test("the slower player's table updates itself when both start the next round", async ({
+  isolated,
+}) => {
+  isolated.expectConsoleError("StaleGameState");
+  await withTwoPlayerMatch(
+    isolated,
+    { host: "Host", guest: "Guest" },
+    async ({ hostPage, guestPage }) => {
+      const hostNextRound = visibleButton(hostPage, /^Start next round$/);
+      const guestNextRound = visibleButton(guestPage, /^Start next round$/);
+      const guestReplies = await controlReplies(guestPage);
+      await guestPage.reload();
+      await playUntil([hostPage, guestPage], async () => (await hostNextRound.count()) > 0);
+      await expect(guestNextRound).toBeVisible();
+
+      guestReplies.hold();
+      await hostNextRound.click();
+      const round = /Round 2 of a race/;
+      await expect(hostPage.getByText(round)).toBeVisible();
+      await guestNextRound.click();
+      guestReplies.release();
+
+      await expect(guestPage.getByText(round)).toBeVisible();
+      await expect(staleError(guestPage)).toBeVisible();
+      await expect.poll(() => tableOf(guestPage)).toBe(await tableOf(hostPage));
+    },
+  );
 });

@@ -39,7 +39,13 @@ function checkAdvances(view: TableView, advances: Command[]) {
 }
 
 function checkRejections(own: Command[], advances: Command[]) {
-  for (const command of own.filter(({ outcome }) => outcome !== "accepted")) {
+  const rejected = own.filter(({ outcome }) => outcome !== "accepted");
+  for (const command of rejected) {
+    assert(
+      rejected.filter(sameChoice(command)).length === 1,
+      "outdated-screen-sends-once",
+      `${command.player} was told version ${command.expectedVersion} was outdated, then sent it again`,
+    );
     assert(command.outcome === "StaleGameState", "only-stale-rejections", command.outcome);
     assert(
       !advances.some(sameChoice(command)),

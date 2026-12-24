@@ -1137,9 +1137,9 @@ msgid "This action is not allowed in the current match state."
 msgstr "This action is not allowed in the current match state."
 
 #: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.Ta2xFQ"
-msgid "The game changed. Refresh and try again."
-msgstr "The game changed. Refresh and try again."
+msgctxt "Errors.vQlGum"
+msgid "The game changed, so your table was updated."
+msgstr "The game changed, so your table was updated."
 
 #: shared/lib/errors/use-app-errors.ts
 msgctxt "Errors.tfukwC"

@@ -36,7 +36,7 @@ export function useAppErrors() {
     [APP_ERROR_WIRE_CODE.InvalidMatchState]: t(
       "This action is not allowed in the current match state.",
     ),
-    [APP_ERROR_WIRE_CODE.StaleGameState]: t("The game changed. Refresh and try again."),
+    [APP_ERROR_WIRE_CODE.StaleGameState]: t("The game changed, so your table was updated."),
     [APP_ERROR_WIRE_CODE.UnsupportedRelationship]: t("Unsupported relationship."),
     [APP_ERROR_WIRE_CODE.UnsupportedTable]: t("Unsupported table."),
     [APP_ERROR_WIRE_CODE.InvalidConfirmation]: t("Invalid confirmation."),

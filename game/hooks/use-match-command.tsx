@@ -17,9 +17,17 @@ type MatchCommands = {
 
 const MatchCommandContext = createContext<MatchCommands | null>(null);
 
+function serverVersion(reply: MatchReply | null) {
+  if (reply && Result.isSuccess(reply)) {
+    return reply.success.version;
+  }
+  return reply?.failure._tag === "StaleGameState" ? reply.failure.actualVersion : null;
+}
+
 /**
  * Sends one command at a time for the match on screen. A reply can arrive before React shows the
- * version it created, so a screen older than the last reply can't send anything either.
+ * version it reports, so a screen older than the last reply waits for the live update instead of
+ * sending anything.
  */
 function useMatchCommands(version: number): MatchCommands {
   const [isPending, startTransition] = useTransition();
@@ -29,9 +37,7 @@ function useMatchCommands(version: number): MatchCommands {
 
   async function deliver(command: () => Promise<MatchReply>, missingMessage: string) {
     const reply = await toastResultMutationFailure(command(), { missingMessage, translateError });
-    if (reply && Result.isSuccess(reply)) {
-      repliedVersion.current = reply.success.version;
-    }
+    repliedVersion.current = serverVersion(reply) ?? repliedVersion.current;
   }
 
   async function send(command: () => Promise<MatchReply>, missingMessage: string) {

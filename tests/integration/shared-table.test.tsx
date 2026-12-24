@@ -15,14 +15,14 @@ async function openTable(...setup: Parameters<typeof SharedTable.open>) {
   return table;
 }
 
-async function play(table: Table, actions: TableAction[]) {
+async function play(table: Table, actions: TableAction[], expectedMessages: string[] = []) {
   for (const action of [...actions, DRAIN]) {
     const before = shownVersions(await inspectTable(table));
     await table.perform(action);
     checkTable(await inspectTable(table), before);
   }
   checkCards(await inspectTable(table));
-  expect(table.errorMessages).toEqual([]);
+  expect(table.errorMessages).toEqual(expectedMessages);
   return table.backend.commands.map(({ path, outcome }) => `${path} ${outcome}`);
 }
 
@@ -92,6 +92,36 @@ describe("shared table", () => {
       "turns:takeTurn accepted",
       "rounds:startNextRound accepted",
     ]);
+  });
+
+  it("updates the slower player's table when both start the next round", async () => {
+    const table = await openTable(["Ada", "Sam"], stackedDeck([1, 2, 4, 5, 6, 7, 8]));
+
+    const outcomes = await play(
+      table,
+      [
+        click("Ada", "Stay for Ada"),
+        DRAIN,
+        click("Sam", "Stay for Sam"),
+        DRAIN,
+        click("Ada", "Start next round"),
+        click("Sam", "Start next round"),
+        { do: "paint" },
+        { do: "serve", player: "Ada" },
+        { do: "serve", player: "Sam" },
+        { do: "deliver", player: "Sam" },
+        { do: "deliver", player: "Sam" },
+        { do: "deliver", player: "Sam" },
+        click("Sam", "Start next round"),
+      ],
+      ["The game changed, so your table was updated."],
+    );
+
+    expect(outcomes.slice(2)).toEqual([
+      "rounds:startNextRound accepted",
+      "rounds:startNextRound StaleGameState",
+    ]);
+    expect(table.screen("Sam").shown?.currentRoundNumber).toBe(2);
   });
 
   it("lets the host send only one lobby command at a time", async () => {
