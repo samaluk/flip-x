@@ -6,12 +6,14 @@ Please report security issues through [GitHub Security Advisories](https://githu
 
 ## Authentication model
 
-flip-x does not use accounts or passwords. Players are identified by a browser session ID stored client-side (`convex-helpers` sessions). Anyone who knows a session ID can act as that player in a match. Treat this as appropriate for casual private lobbies, not for high-stakes or authenticated play.
+flip-x does not use accounts or passwords. Players are identified by a browser session ID stored client-side in local storage. Anyone who knows a session ID can act as that player in a match. Treat this as appropriate for casual private lobbies, not for high-stakes or authenticated play.
 
 ## Deployment safety
 
-- Backend and E2E test wrappers **clear all app data** in the target Convex deployment before running. Never point them at a shared production deployment.
-- `admin:clearAllAppDataViaCli` is an **internal** mutation and is only callable with Convex deploy credentials (for example via `convex run` in CI).
+- Tests start their own Workers with empty storage and never contact a deployed one.
+- A deployed Worker must not have `ALLOW_STACKED_DECKS`. It lets any client choose the cards.
+- The import endpoint only exists while the `IMPORT_TOKEN` secret is set. Delete the secret after use.
+- Session IDs travel in request bodies and socket messages, never in URLs, so they stay out of logs.
 
 ## Supported versions
 

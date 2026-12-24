@@ -16,29 +16,29 @@ Flip-x is a shared-table web app for playing the press-your-luck card game with
 live turn tracking, action-card resolution, and automatic scoring to 200 points.
 
 - Runtime stack: TypeScript 7 (Next `experimental.useTypeScriptCli`),
-  Next.js, React, Convex, Confect, Effect.
+  Next.js, React, Cloudflare Workers and Durable Objects, Effect.
 - UI stack: Tailwind CSS 4, shadcn/ui on UI SDK, Lucide icons, Motion.
-- Testing stack: Vite+ (Vitest), Playwright, convex-test.
+- Testing stack: Vite+ (Vitest), Playwright, Tear, Miniflare.
 - Package manager: pnpm. Node and pnpm versions are pinned in `package.json`.
 
 Architecture references:
 
 - `docs/repo-layout.md` describes the repository layout.
-- Gameplay mutations flow through thin `confect/` entrypoints into
-  `game/application/run-command.ts`.
+- One Durable Object owns each match. See `docs/adr/0002-durable-object-matches.md`.
+- `game/application/match-room.ts` decides what a request does to a match, without a server.
+  `worker/` adds storage, sockets, lobby codes and limits. `game/protocol/` holds the messages.
 - Game rules are Blood code in `game/engine/rules/`, compiled to WebAssembly. See
   `docs/adr/0001-blood-game-engine.md`.
 - `game/logic/` holds shared types, settings, event codecs and view models.
-- Convex document loading, persistence, and snapshot rebuilding live in
-  `game/infrastructure/`.
+- `game/client/` is the browser's side: one socket per match that reconnects and repeats requests.
 
 ## Required Reading
 
 - For UI changes, read `DESIGN.md` before editing. Use only its colors,
   typography, spacing, radii, and component patterns unless the user explicitly
   asks to deviate. Follow its `## Do's and Don'ts` section.
-- For Convex changes, read `convex/_generated/ai/guidelines.md` before editing
-  Convex code. Those rules override general Convex knowledge.
+- For Worker changes, read `docs/adr/0002-durable-object-matches.md`. Never await anything but
+  storage between loading a match and saving it.
 - For Next.js changes, read the relevant docs under `node_modules/next/dist/docs/`
   before editing.
 - For Instant Navigation validation, read `docs/nextjs/instant-navigation-devtools.md`
@@ -54,33 +54,29 @@ Install dependencies:
 pnpm install
 ```
 
-On a new checkout, run `pnpm exec vp run convex:dev` in a terminal to select a
-local deployment and populate `.env.local`. Stop it after initial sync. If the
-portless proxy is down, run `pnpm exec vp run dev:proxy` in a terminal. Then
-start both development daemons.
+If the portless proxy is down, run `pnpm exec vp run dev:proxy` in a terminal. Then start both
+development daemons.
 
 ```bash
 pitchfork start --local
 ```
 
-Pitchfork starts Next.js through portless after Convex syncs. The app runs at
+Pitchfork starts the match Worker on `http://localhost:8787`, then Next.js through portless. The app runs at
 `https://flip-x.localhost`. In git worktrees, portless prepends the branch name,
 for example `https://<branch>.flip-x.localhost`.
 
 Useful development commands:
 
-- `pitchfork logs convex next`: read the development logs.
+- `pitchfork logs worker next`: read the development logs.
 - `pitchfork stop --local`: stop both development daemons.
-- `pnpm exec vp run convex:dev`: start Convex development sync.
+- `pnpm exec vp run dev:worker`: run the match Worker on workerd. It needs no Cloudflare account.
 - `pnpm exec vp run dev:app`: run `next dev` directly.
 - `PORTLESS=0 pnpm exec vp run dev`: bypass portless and use direct localhost serving.
-- `pnpm exec vp run confect:codegen`: regenerate Confect types and bindings.
-- `pnpm exec vp run confect:dev`: run Confect development tooling.
 
 ## Quality Checks
 
 - `pnpm exec vp run check`: run formatting, type-aware core lint and TypeScript diagnostics
-  through `vp check`, then run the Tailwind and Landmines passes. Core checks use
+  through `vp check`, check the Worker's types, then run the Tailwind and Landmines passes. Core checks use
   [tsconfig.json](tsconfig.json), which excludes tests and `*.test.*` files.
   After UI changes, fix `@shadcn/lint` errors. `shared/ui/` may restyle itself.
   Callers must use variants and theme tokens instead of restyling primitives.
@@ -90,7 +86,8 @@ Useful development commands:
 
 - `pnpm exec vp run i18n:check`: validate locale catalogs and extracted message usage with eloqnt (`docs/i18n-check.md`). Component tests use `useExtracted` inline strings — no PO loading in Vitest.
 - `pnpm exec vp run design:lint`: validate `DESIGN.md`.
-- `pnpm exec vp run build`: run the Next.js production build.
+- `pnpm exec vp run build`: run the Next.js production build. It needs `NEXT_PUBLIC_MATCH_SERVER_URL`.
+- `pnpm exec vp run build:worker`: bundle the Worker without deploying it.
 
 Run the narrowest meaningful checks while working, then broaden before handing
 off changes that touch shared behavior.
@@ -100,25 +97,24 @@ off changes that touch shared behavior.
 Detailed reference: `docs/testing.md`.
 
 - `pnpm exec vp run test`: fast local default; runs Vitest `engine`, `infrastructure`,
-  `contract`, `ui`, and `confect` projects.
+  `contract`, `ui`, and `match` projects.
 - `pnpm exec vp run test:engine`: tests of the committed engine module.
 - `pnpm exec vp run engine:test`: Blood type checks and rule invariants (needs mise and Clang 16+).
 - `pnpm exec vp run engine:build`: rebuild the committed module after changing `game/engine/rules/`.
 - `pnpm exec vp run test:infra`: infrastructure tests.
 - `pnpm exec vp run test:contract`: contract tests.
 - `pnpm exec vp run test:ui`: UI tests.
-- `pnpm exec vp run test:confect`: Confect tests.
-- `pnpm exec vp run test:backend`: Convex backend smoke tests.
+- `pnpm exec vp run test:match`: match tests without a server.
+- `pnpm exec vp run test:worker`: the bundled Worker on real workerd.
+- `pnpm exec vp run test:traces`: recorded multiplayer interleavings on Tear and on workerd (needs Bun).
+- `pnpm exec vp run test:tear`: explore new interleavings (needs Bun). Run it after changing
+  `worker/`, `game/client/`, `game/protocol/` or how the page sends commands.
 - `pnpm exec vp run test:e2e`: Playwright end-to-end tests.
 - `pnpm exec vp run test:vrt`: visual regression tests in Linux Docker.
 - `pnpm exec vp run test:vrt:update`: refresh visual regression baselines.
 
-Backend and E2E tests use a local Convex deployment by default. For CI-style
-cloud previews, set `CONVEX_TEST_USE_PREVIEW=1` and provide `CONVEX_DEPLOY_KEY`
-from the environment or `.env.local`.
-
-The backend and E2E wrappers clear all app data in the target deployment before
-running tests. Do not point them at a shared production deployment.
+Every suite starts its own servers with empty storage, and none needs an account. Never deploy the
+Worker or run `wrangler` without `--dry-run` or `dev` unless the user asks.
 
 ## Commit Planning
 
@@ -142,15 +138,15 @@ Use this planning rule to shape the implementation:
 
 - Prefer existing project patterns over new abstractions.
 - Keep gameplay rules in `game/engine/rules/`; do not reimplement them in
-  TypeScript or mix Convex persistence into them.
-- Keep backend contract and implementation wiring aligned with Confect patterns.
+  TypeScript or mix persistence into them.
+- Keep who-may-do-what in `game/application/`. `worker/` holds no game knowledge.
+- Decode everything that crosses a boundary with an Effect schema: frames, HTTP bodies, stored values.
 - Use Effect where the existing boundary already uses Effect; do not introduce
   Effect into plain gameplay rules without a clear architectural reason.
 - Use Lucide icons for UI iconography when a matching icon exists.
 - Preserve i18n patterns for user-facing text and run `pnpm exec vp run i18n:check` when
   changing messages or message usage (see `docs/i18n-check.md`).
-- Do not commit `.env.local`; it is git-ignored and generated by Convex for
-  local development.
+- Do not commit `.env.local`; it is git-ignored and overrides `.env.development`.
 
 ## Build And Deployment
 
@@ -164,8 +160,9 @@ Use this planning rule to shape the implementation:
   `.github/workflows/ci.yml` with a lockfile + source hash key and a lockfile
   restore key so repeat PR builds get partial hits after source-only changes.
   See `node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/turbopackFileSystemCache.md`.
-- Required Vercel environment variable: `NEXT_PUBLIC_CONVEX_URL` (your production Convex deployment URL).
-- Convex backend env vars are managed in the Convex dashboard or via `npx convex env set`.
+- Required Vercel environment variable: `NEXT_PUBLIC_MATCH_SERVER_URL` (the match Worker's address).
+  Production builds fail without it.
+- Worker secrets are set with `wrangler secret put`. See `docs/convex-cutover.md`.
 
 ### React Compiler Evaluation (#489)
 
@@ -196,9 +193,7 @@ the option stable or its performance changes materially.
 - If hooks report an out-of-date installation, run `pnpm install` before
   retrying. For a non-interactive shell, use `CI=1 pnpm install`.
 
-- Preview mode is enabled by `CI`, `GITHUB_ACTIONS`, or
-  `CONVEX_TEST_USE_PREVIEW=1` and requires `CONVEX_DEPLOY_KEY`.
-- Local backend and E2E smoke tests do not need `CONVEX_DEPLOY_KEY`.
+- If mise refuses `bun` in a copy of the repository, that copy's `mise.toml` isn't trusted.
 
 ## Agent skills
 

@@ -63,7 +63,7 @@ Pair the inspector with the React DevTools **Suspense** panel to see which bound
 | Route | Expected shell notes |
 |-------|----------------------|
 | `/[locale]` (home) | Header + form chrome from layout; match setup streams in client components |
-| `/[locale]/game/[matchId]` | `loading.tsx` supplies the game shell on client nav; Convex data streams after |
+| `/[locale]/game/[matchId]` | `loading.tsx` supplies the game shell on client nav; the match arrives after |
 
 Client navigations only re-render below the shared `/[locale]` layout, so root-level Suspense boundaries do not cover home → game transitions. Inspect those navigations explicitly.
 
