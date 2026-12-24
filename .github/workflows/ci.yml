@@ -132,8 +132,9 @@ jobs:
         run: pnpm exec vp run test:vrt
 
   # Everything here runs on local, disposable Workers. No Cloudflare account is involved.
+  # The master ruleset requires this check by name, so it keeps the one from before the migration.
   worker:
-    name: Match Worker & E2E
+    name: Backend & E2E (Convex preview)
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

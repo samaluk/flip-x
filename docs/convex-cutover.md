@@ -11,10 +11,7 @@ the current app stays up.
    `IMPORT_TOKEN`, a long random value, and `POSTHOG_PROJECT_TOKEN` if you want server events. Never set
    `ALLOW_STACKED_DECKS` there.
 3. Set `NEXT_PUBLIC_MATCH_SERVER_URL` in Vercel for Production to the Worker's `https://` address.
-4. In GitHub, change the required checks: `Backend & E2E (Convex preview)` is now
-   `Match Worker & E2E`, and `Multiplayer interleavings (Tear)` is new. A pull request can't merge while
-   it waits for a check that no longer exists.
-5. Rehearse the import below against `pnpm exec vp run dev:worker`, started with
+4. Rehearse the import below against `pnpm exec vp run dev:worker`, started with
    `--var IMPORT_TOKEN:rehearsal`.
 
 ## Cutover
@@ -58,6 +55,9 @@ deployment and its data alone for at least two weeks.
   and work again after rolling forward.
 - To roll forward, promote the newer deployment again. Repeat the import for matches created on Convex
   in the meantime. A match that exists on both sides keeps the Worker's version.
+
+CI's `Backend & E2E (Convex preview)` now tests the Worker. It keeps its name because the `master` ruleset
+requires it. Rename both together, and consider requiring `Multiplayer interleavings (Tear)` too.
 
 Once nobody needs the way back, delete the Convex project, the GitHub secrets `CONVEX_DEPLOY_KEY`,
 `CONVEX_TEAM_ACCESS_TOKEN` and `POSTHOG_PROJECT_TOKEN`, the variable `CONVEX_TEAM_SLUG`, and
