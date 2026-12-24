@@ -1,9 +1,9 @@
 "use client";
 
 import { useExtracted } from "next-intl";
-import { useTransition } from "react";
 
 import refs from "@/confect/_generated/refs";
+import { useMatchCommand } from "@/game/hooks/use-match-command";
 import {
   GAME_SETTING_PRESETS,
   MAX_NUMBER_CARD_OPTIONS,
@@ -12,8 +12,6 @@ import {
   TARGET_SCORE_OPTIONS,
 } from "@/game/logic/game-settings";
 import type { MatchSnapshot } from "@/game/logic/view-models";
-import { toastResultMutationFailure } from "@/shared/lib/result-mutation-toast";
-import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 import { useSessionConfectMutation } from "@/shared/lib/confect-hooks";
 import {
   Accordion,
@@ -30,7 +28,7 @@ type SettingsPatch = {
 
 export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
   const t = useExtracted("GameSettings");
-  const { translateToast: translateError } = useAppErrors();
+  const { isPending, send } = useMatchCommand();
   const updateMatchSettings = useSessionConfectMutation(refs.public.matches.updateMatchSettings);
   const settings = snapshot.settings;
   const recommendedPresetId = recommendedPresetForPlayerCount(snapshot.players.length);
@@ -64,22 +62,16 @@ export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
     }
   }
 
-  const [isUpdating, startTransition] = useTransition();
-
   function updateSettings(patch: SettingsPatch) {
-    startTransition(async () => {
-      await toastResultMutationFailure(
+    void send(
+      () =>
         updateMatchSettings({
           matchId: snapshot.matchId,
           expectedVersion: snapshot.version,
           patch,
         }),
-        {
-          missingMessage: t("Could not update game settings."),
-          translateError,
-        },
-      );
-    });
+      t("Could not update game settings."),
+    );
   }
 
   return (
@@ -105,7 +97,7 @@ export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
                 type="button"
                 variant={isActive ? "default" : isRecommended ? "outline-accent" : "outline"}
                 size="tile"
-                disabled={isUpdating}
+                disabled={isPending}
                 onClick={() => updateSettings(preset.settings)}
               >
                 <span className="flex w-full items-center justify-between gap-2">
@@ -133,14 +125,14 @@ export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
                   label={t("Points to win")}
                   value={settings.targetScore}
                   values={TARGET_SCORE_OPTIONS}
-                  disabled={isUpdating}
+                  disabled={isPending}
                   onChange={(targetScore) => updateSettings({ targetScore })}
                 />
                 <SettingsSelect
                   label={t("Max number card")}
                   value={settings.maxNumberCardValue}
                   values={MAX_NUMBER_CARD_OPTIONS}
-                  disabled={isUpdating}
+                  disabled={isPending}
                   onChange={(maxNumberCardValue) => updateSettings({ maxNumberCardValue })}
                 />
               </div>

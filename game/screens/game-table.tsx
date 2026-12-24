@@ -1,18 +1,14 @@
 "use client";
 
-import * as Result from "effect/Result";
-
 import refs from "@/confect/_generated/refs";
+import { useMatchCommand } from "@/game/hooks/use-match-command";
 import { GameTableView } from "@/game/screens/game-table-view";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
   type SessionConfectOptimisticLocalStore,
   useSessionConfectMutation,
 } from "@/shared/lib/confect-hooks";
-import type { AppError } from "@/shared/lib/errors/domain";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
-import { toastResultMutationFailure } from "@/shared/lib/result-mutation-toast";
-import { useSingleFlight } from "@/shared/lib/use-single-flight";
 import type { MatchSnapshot } from "@/game/logic/view-models";
 
 type TakeTurnArgs = {
@@ -71,58 +67,57 @@ export function GameTable({ snapshot }: { snapshot: MatchSnapshot }) {
   );
   const resolveAction = useSessionConfectMutation(refs.public.turns.resolveAction);
   const startNextRound = useSessionConfectMutation(refs.public.rounds.startNextRound);
-  const { gameActionFailed, translateToast: translateError } = useAppErrors();
-  const { isPending, run } = useSingleFlight();
-
-  function runMutation(action: () => Promise<Result.Result<unknown, AppError>>) {
-    run(() =>
-      toastResultMutationFailure(action(), {
-        missingMessage: gameActionFailed,
-        translateError,
-      }),
-    );
-  }
+  const { gameActionFailed } = useAppErrors();
+  const { isPending, send } = useMatchCommand();
 
   function handleHit() {
-    runMutation(() =>
-      takeTurn({
-        matchId,
-        expectedVersion: snapshot.version,
-        idempotencyKey: crypto.randomUUID(),
-        action: "hit",
-      }),
+    void send(
+      () =>
+        takeTurn({
+          matchId,
+          expectedVersion: snapshot.version,
+          idempotencyKey: crypto.randomUUID(),
+          action: "hit",
+        }),
+      gameActionFailed,
     );
   }
 
   function handleStay() {
-    runMutation(() =>
-      takeTurn({
-        matchId,
-        expectedVersion: snapshot.version,
-        idempotencyKey: crypto.randomUUID(),
-        action: "stay",
-      }),
+    void send(
+      () =>
+        takeTurn({
+          matchId,
+          expectedVersion: snapshot.version,
+          idempotencyKey: crypto.randomUUID(),
+          action: "stay",
+        }),
+      gameActionFailed,
     );
   }
 
   function handleResolveAction(targetPlayerId: Id<"players">) {
-    runMutation(() =>
-      resolveAction({
-        matchId,
-        expectedVersion: snapshot.version,
-        idempotencyKey: crypto.randomUUID(),
-        targetPlayerId,
-      }),
+    void send(
+      () =>
+        resolveAction({
+          matchId,
+          expectedVersion: snapshot.version,
+          idempotencyKey: crypto.randomUUID(),
+          targetPlayerId,
+        }),
+      gameActionFailed,
     );
   }
 
   function handleStartNextRound() {
-    runMutation(() =>
-      startNextRound({
-        matchId,
-        expectedVersion: snapshot.version,
-        idempotencyKey: crypto.randomUUID(),
-      }),
+    void send(
+      () =>
+        startNextRound({
+          matchId,
+          expectedVersion: snapshot.version,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      gameActionFailed,
     );
   }
 

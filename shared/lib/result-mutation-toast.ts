@@ -3,13 +3,13 @@ import { toast } from "@/shared/ui/toast-queue";
 
 import type { AppError } from "@/shared/lib/errors/domain";
 
-export async function toastResultMutationFailure(
-  resultPromise: Promise<Result.Result<unknown, AppError>>,
+export async function toastResultMutationFailure<Value>(
+  resultPromise: Promise<Result.Result<Value, AppError>>,
   options: {
     missingMessage: string;
     translateError: (error: AppError) => string;
   },
-): Promise<Result.Result<unknown, AppError> | null> {
+): Promise<Result.Result<Value, AppError> | null> {
   const result = await resultPromise.catch(() => null);
   if (!result) {
     toast.error(options.missingMessage);

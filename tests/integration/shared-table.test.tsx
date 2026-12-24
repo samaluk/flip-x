@@ -71,6 +71,47 @@ describe("shared table", () => {
     expect(table.sent.map(({ expectedVersion }) => expectedVersion)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
+  it("ignores a repeat click after the reply but before the new version is on screen", async () => {
+    const table = await openTable(["Ada", "Sam"], stackedDeck([1, 2, 4, 5, 6, 7, 8]));
+
+    const outcomes = await play(table, [
+      click("Ada", "Stay for Ada"),
+      DRAIN,
+      click("Sam", "Stay for Sam"),
+      DRAIN,
+      click("Sam", "Start next round"),
+      { do: "paint" },
+      { do: "serve", player: "Sam" },
+      { do: "deliver", player: "Sam" },
+      { do: "deliver", player: "Sam" },
+      click("Sam", "Start next round"),
+    ]);
+
+    expect(outcomes).toEqual([
+      "turns:takeTurn accepted",
+      "turns:takeTurn accepted",
+      "rounds:startNextRound accepted",
+    ]);
+  });
+
+  it("lets the host send only one lobby command at a time", async () => {
+    const table = await openTable(["Ada", "Sam"], null);
+    const extended = table.screen("Ada").controls.find((label) => label.startsWith("Extended"));
+
+    const outcomes = await play(table, [
+      click("Ada", String(extended)),
+      click("Ada", "Start Game"),
+      DRAIN,
+      click("Ada", "Start Game"),
+      click("Ada", String(extended)),
+    ]);
+
+    expect(outcomes).toEqual([
+      "matches:updateMatchSettings accepted",
+      "matches:startMatch accepted",
+    ]);
+  });
+
   it("advances once when the reply is lost and the command is delivered again", async () => {
     const table = await openTable(["Ada", "Sam"], stackedDeck([1, 2, 4, 5, 6, 7, 8]));
 
