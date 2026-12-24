@@ -1,4 +1,4 @@
-import type { ActionCard, ModifierCard, NumberCard } from "@/game/logic/card-types";
+import type { ActionCard, Card, ModifierCard, NumberCard } from "@/game/logic/card-types";
 
 export function numberCard(id: string, value: number): NumberCard {
   return {
@@ -25,4 +25,14 @@ export function actionCard(id: string, actionKind: ActionCard["actionKind"]): Ac
     label: actionKind,
     actionKind,
   };
+}
+
+export type CardFace = ActionCard["actionKind"] | number;
+
+export function stackedDeck(faces: readonly CardFace[]): Card[] {
+  return faces.map((face, index) =>
+    typeof face === "number"
+      ? numberCard(`card-${index}`, face)
+      : actionCard(`card-${index}`, face),
+  );
 }
