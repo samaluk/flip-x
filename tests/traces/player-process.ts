@@ -98,7 +98,15 @@ process.on("message", async ({ id, command }: { id: number; command: PlayerComma
     view,
     untilNext: clock.untilNext,
     traffic: network.traffic,
+    owedAnswers: network.owedAnswers,
     trafficChanged: network.traffic !== before,
   });
 });
-process.send!({ id: 0, view: null, untilNext: null, traffic: 0, trafficChanged: false });
+process.send!({
+  id: 0,
+  view: null,
+  untilNext: null,
+  traffic: 0,
+  owedAnswers: 0,
+  trafficChanged: false,
+});

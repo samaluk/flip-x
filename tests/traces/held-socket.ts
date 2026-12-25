@@ -1,3 +1,14 @@
+const CONNECTING = 0;
+const OPEN = 1;
+const CLOSED = 3;
+
+/** What a player hears back for each frame they send. */
+const ANSWERS: Record<string, string> = { hello: "snapshot", ping: "pong", request: "reply" };
+
+function readFrame(data: unknown): { type: string; id?: string } {
+  return JSON.parse(String(data));
+}
+
 type Listener = (event: { data?: unknown; code?: number }) => void;
 
 /** Real sockets whose traffic can be held back in either direction, or cut. */
@@ -21,6 +32,11 @@ export class HeldNetwork {
         network.#open.add(this);
       }
     };
+  }
+
+  /** How many answers the server still owes to what reached it, however slow it is. */
+  get owedAnswers() {
+    return [...this.#open].reduce((sum, socket) => sum + socket.owedAnswers, 0);
   }
 
   pass(direction: "in" | "out", deliver: () => void) {
@@ -58,6 +74,7 @@ export class HeldNetwork {
 class HeldSocket {
   readonly #listeners = new Map<string, Listener[]>();
   #real: WebSocket | null = null;
+  readonly #owed = new Set<string>();
   #isOver = false;
 
   constructor(
@@ -71,7 +88,11 @@ class HeldSocket {
       const real = connect();
       this.#real = real;
       real.addEventListener("open", () => this.#receive("open", {}));
-      real.addEventListener("message", ({ data }) => this.#receive("message", { data }));
+      real.addEventListener("message", ({ data }) => {
+        const { type, id = "" } = readFrame(data);
+        this.#owed.delete(type + id);
+        this.#receive("message", { data });
+      });
       real.addEventListener("close", ({ code }) => this.#receive("close", { code }));
     });
   }
@@ -80,8 +101,20 @@ class HeldSocket {
     this.#listeners.set(type, [...(this.#listeners.get(type) ?? []), listener]);
   }
 
+  get owedAnswers() {
+    const state = this.#isOver ? CLOSED : this.#real?.readyState;
+    if (state === CONNECTING) {
+      return 1;
+    }
+    return state === OPEN ? this.#owed.size : 0;
+  }
+
   send(data: string) {
-    this.network.pass("out", () => this.#real?.send(data));
+    this.network.pass("out", () => {
+      const { type, id = "" } = readFrame(data);
+      this.#owed.add(ANSWERS[type] + id);
+      this.#real?.send(data);
+    });
   }
 
   close() {

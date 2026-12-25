@@ -28,6 +28,7 @@ type Answer = {
   view: PlayerView | null;
   untilNext: number | null;
   traffic: number;
+  owedAnswers: number;
   trafficChanged: boolean;
 };
 
@@ -210,17 +211,20 @@ class WorkerdTable {
     }
   }
 
+  /**
+   * Waits for every answer that is owed, then for news to the other players. The planted bug keeps
+   * a player's answer back until its analytics call returns.
+   */
   async #untilQuiet() {
-    const traffic = async () =>
-      (await this.#askAll({ do: "observe", read: "status" })).reduce(
-        (sum, answer) => sum + answer.traffic,
-        0,
-      ) + this.server.outbound.count;
     let before = -1;
     for (let samples = 0; samples < QUIET_SAMPLES; samples += 1) {
       await sleep(QUIET_MS);
-      const now = await traffic();
-      samples = now === before ? samples : 0;
+      const answers = await this.#askAll({ do: "observe", read: "status" });
+      const sum = (field: "traffic" | "owedAnswers") =>
+        answers.reduce((total, answer) => total + answer[field], 0);
+      const now = sum("traffic") + this.server.outbound.count;
+      const isAnswered = sum("owedAnswers") <= this.server.outbound.waitingCount;
+      samples = now === before && isAnswered ? samples : 0;
       before = now;
     }
   }
