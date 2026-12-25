@@ -25,7 +25,7 @@ need no Blood toolchain. Vitest and browser tests decode it. The Worker's build 
 because workerd only runs WebAssembly that was compiled when it was deployed.
 
 - `pnpm exec vp run engine:build` rebuilds it, `pnpm exec vp run engine:test` checks the rules.
-- `game/engine/toolchain/mise.lock` pins Blood 0.0.19 and wasi-sdk 35 (`clang` and `wasm-ld`) by
+- `game/engine/toolchain/mise.lock` pins Blood and wasi-sdk 35 (`clang` and `wasm-ld`) by
   checksum. They install under the user's cache directory, outside the global mise setup, because a
   global wasi-sdk puts its own `clang` on `PATH`.
 - The file records a hash of the sources, the lockfile and the build script. A test fails when they

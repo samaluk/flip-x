@@ -23,24 +23,24 @@ url = "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/was
 url_api = "https://api.github.com/repos/WebAssembly/wasi-sdk/releases/assets/867191327"
 
 [[tools."github:anomalyco/blood"]]
-version = "0.0.19"
+version = "0.0.22"
 backend = "github:anomalyco/blood"
-specifiers = ["0.0.19"]
+specifiers = ["v0.0.22"]
 
 [tools."github:anomalyco/blood"."platforms.linux-arm64"]
-checksum = "sha256:248d179c4d42c238a05ab8508b5de2c9ee32782290532274e8056393e46d1e90"
-url = "https://github.com/anomalyco/blood/releases/download/v0.0.19/blood-0.0.19-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/anomalyco/blood/releases/assets/923816015"
+checksum = "sha256:2a40114ff137097ea3910351f8859762712af567d5d4387ccf92ed15071da468"
+url = "https://github.com/anomalyco/blood/releases/download/v0.0.22/blood-0.0.22-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/blood/releases/assets/932567812"
 provenance = "github-attestations"
 
 [tools."github:anomalyco/blood"."platforms.linux-x64"]
-checksum = "sha256:1ed9c1a22f26a5de04901a0cd2ac4e5dc86fc74dc1151231d30cc01f88a1b9c8"
-url = "https://github.com/anomalyco/blood/releases/download/v0.0.19/blood-0.0.19-linux-x86_64.tar.gz"
-url_api = "https://api.github.com/repos/anomalyco/blood/releases/assets/923816013"
+checksum = "sha256:f2189452575967f00d754e8a9c67dc6a915f9d8e8110b65514dcf52547e20b7b"
+url = "https://github.com/anomalyco/blood/releases/download/v0.0.22/blood-0.0.22-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/blood/releases/assets/932567813"
 provenance = "github-attestations"
 
 [tools."github:anomalyco/blood"."platforms.macos-arm64"]
-checksum = "sha256:7cbb55dae59d7224e2d1fb1c6a204a4d360105c258f7a8a0e463637ced922128"
-url = "https://github.com/anomalyco/blood/releases/download/v0.0.19/blood-0.0.19-macos-arm64.tar.gz"
-url_api = "https://api.github.com/repos/anomalyco/blood/releases/assets/923816011"
+checksum = "sha256:c25990eff1787df0a1be04a66173f5f46c32d0c9c90766ec3b28a70d6f17d5c4"
+url = "https://github.com/anomalyco/blood/releases/download/v0.0.22/blood-0.0.22-macos-arm64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/blood/releases/assets/932567815"
 provenance = "github-attestations"
