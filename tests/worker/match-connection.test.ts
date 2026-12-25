@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-p
 
 import { MatchConnection } from "@/game/client/match-connection";
 import { HEARTBEAT_MS, type MatchRequest } from "@/game/protocol/match-protocol";
+import { stackedDeck } from "@/tests/builders/cards";
 import { sessionOf } from "@/tests/builders/match-table";
 
 import { Workerd } from "./workerd";
@@ -34,6 +35,10 @@ class NetworkPath {
 
   get connectionCount() {
     return this.#connections.size;
+  }
+
+  get liveConnectionCount() {
+    return [...this.#connections].filter(({ ends }) => ends.every((end) => !end.destroyed)).length;
   }
 
   /** While blocked, a new connection opens and never gets an answer. */
@@ -150,4 +155,58 @@ it("gives up on a connection that never opens after one heartbeat", async () => 
   await expect.poll(snapshot, { timeout: SOON_MS }).toMatchObject({ matchId });
   connection.disconnect();
   path.stop();
+});
+
+describe("a healthy connection when the network returns", () => {
+  const RETURNS = 20;
+
+  it.each([
+    ["all at once", () => {}],
+    ["while each new connection opens", () => new Promise((resolve) => setImmediate(resolve))],
+    ["after each new connection opened", null],
+  ])("makes one move and keeps one connection through repeated returns %s", async (_, pause) => {
+    const { matchId } = await server.createMatch(host, "Host");
+    await server.send(matchId, guest, { type: "JOIN", playerName: "Guest" });
+    const drawPile = stackedDeck([1, 7, 4, 5, 6]);
+    const deterministicStart = { roundSeed: { drawPile } };
+    await server.send(matchId, host, {
+      type: "START_MATCH",
+      expectedVersion: 0,
+      deterministicStart,
+    });
+    const path = await NetworkPath.to(server.url);
+    const player = new MatchConnection(path.url, matchId, host);
+    const opponent = new MatchConnection(server.url.href, matchId, guest);
+    const versions: number[] = [];
+    player.subscribe(() => versions.push(player.getView().snapshot?.version ?? 0));
+    player.connect();
+    opponent.connect();
+    await expect.poll(() => opponent.getView().snapshot?.players[0]?.isOnline).toBe(true);
+    await expect.poll(() => player.getView().snapshot?.version).toBe(1);
+
+    const reply = player.request({ type: "TAKE_TURN", expectedVersion: 1, action: "hit" });
+    for (let count = 0; count < RETURNS; count += 1) {
+      player.reconnect();
+      await (pause ? pause() : expect.poll(() => player.getView().isConnected).toBe(true));
+    }
+
+    expect(await reply).toMatchObject({ success: { version: 2 } });
+    await expect.poll(() => path.liveConnectionCount).toBe(1);
+    await expect.poll(() => player.getView().snapshot?.players[1]?.isOnline).toBe(true);
+    await expect.poll(() => opponent.getView().snapshot?.players[0]?.isOnline).toBe(true);
+    expect(player.getView()).toMatchObject({ isConnected: true, pending: [] });
+    expect(versions).toEqual(versions.toSorted((left, right) => left - right));
+    expect(path.connectionCount).toBeLessThanOrEqual(1 + RETURNS);
+    const { match } = await server.room(matchId);
+    expect(match).toMatchObject({ version: 2, hands: [{ pointsAtRisk: 5 }, { pointsAtRisk: 7 }] });
+    for (const { snapshot } of [player.getView(), opponent.getView()]) {
+      expect(snapshot).toMatchObject({
+        version: 2,
+        players: [{ pointsAtRisk: 5 }, { pointsAtRisk: 7 }],
+      });
+    }
+    player.disconnect();
+    opponent.disconnect();
+    path.stop();
+  });
 });
