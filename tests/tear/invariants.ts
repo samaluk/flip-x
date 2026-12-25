@@ -114,18 +114,17 @@ function checkRejections(view: TableView) {
 
 function checkPresence(view: TableView, before: Remembered) {
   const longestSilence = PRESENCE_TIMEOUT_MS + HEARTBEAT_MS + 1_000;
+  const observers = seatsOf(view).filter(
+    ({ name, page }) =>
+      page.isConnected && !page.isPaintWaiting && !view.held.some((link) => link.includes(name)),
+  );
   for (const [silent, since] of Object.entries(before.silentSince)) {
     if (view.nowMs - since < longestSilence) {
       continue;
     }
-    for (const { name, page } of seatsOf(view)) {
-      const isWatching =
-        name !== silent &&
-        page.isConnected &&
-        !page.isPaintWaiting &&
-        !view.held.some((link) => link.includes(name));
+    for (const { name, page } of observers) {
       const shown = page.snapshot?.players.find(({ displayName }) => displayName === silent);
-      assert(!isWatching || !shown?.isOnline, "silent-player-goes-offline", silent);
+      assert(name === silent || !shown?.isOnline, "silent-player-goes-offline", silent);
     }
   }
 }

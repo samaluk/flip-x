@@ -18,17 +18,16 @@ advisory or blocking verdict, then remove each probe to restore a clean result.
 `fallow:staged` audits the Git index snapshot against HEAD. Both the pre-commit
 hook and direct invocations exclude unstaged and untracked edits.
 
-Both duplication verdicts use the configured percentage ceiling;
-`--fail-on-issues` and `audit --gate all` do not reject every clone group.
-Do not replace the full gate with the bare combined command: Fallow 3.27
-explicitly reports its duplication threshold as unenforced.
+Both duplication verdicts use the configured percentage ceiling.
+Keep the standalone `fallow duplication` pass without `--fail-on-findings`,
+which would fail on every clone group.
 
 ## Setup regression checks
 
-- `pnpm exec vp run fallow list --entry-points` still discovers all application entries after
+- `pnpm exec vp run fallow project info --entry-points` still discovers all application entries after
   removing redundant Next.js globs. Keep the custom i18n request entry.
-- `pnpm exec vp run fallow type-aware status` resolves the version-matched companion;
-  `pnpm exec vp run fallow config` retains complete semantic evidence and the `all` audit gate.
+- `pnpm exec vp run fallow setup type-aware status` resolves the version-matched companion.
+  `pnpm exec vp run fallow config show` shows the complete-evidence policy and the `all` audit gate.
 - `pnpm exec vp run fallow:health --format json` reports Istanbul coverage with the same
   matched files and thresholds before and after configuration simplification.
   In a second checkout, set `FALLOW_COVERAGE_ROOT` to the producing checkout's

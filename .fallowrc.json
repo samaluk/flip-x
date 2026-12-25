@@ -45,13 +45,31 @@
     "projects": ["tsconfig.json", "tsconfig.tests.json", "worker/tsconfig.json"]
   },
   "rules": {
-    "private-type-leaks": "error",
-    "require-suppression-reason": "error",
-    "stale-suppressions": "error"
+    "private-type-leak": "error",
+    "missing-suppression-reason": "error",
+    "stale-suppression": "error",
+    "unused-enum-member": "error",
+    "unused-class-member": "error",
+    "high-cyclomatic-complexity": "error",
+    "high-cognitive-complexity": "error",
+    "high-crap-score": "error",
+    "long-file": "error",
+    "unresolved-import": "error",
+    "duplicate-export": "error",
+    "unresolved-catalog-reference": "error",
+    "misconfigured-dependency-override": "error",
+    "route-collision": "error",
+    "dynamic-segment-name-conflict": "error"
   },
-  "duplicates": {
-    "ignore": ["game/engine/_generated/**"],
-    "mode": "semantic",
+  "duplication": {
+    "ignore": [
+      "game/engine/_generated/**",
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/__tests__/**",
+      "**/__mocks__/**"
+    ],
+    "mode": "loose",
     "near": true,
     "minLines": 8,
     "minTokens": 60,
@@ -59,14 +77,21 @@
     "ignoreImports": true,
     "threshold": 6.08,
     "ignoredClones": [
-      "dup:2e174d80:2",
-      "dup:33a7c5c4:2",
-      "dup:84e17243:2",
-      "dup:d229393d:2",
-      "dup:ec5a72c6:2",
-      "dup:ec8638c4:2",
-      "dup:7e870437:2"
-    ]
+      "dup:c7a8d4222e174d80:2",
+      "dup:1adbdb5b84e17243:2",
+      "dup:427efd8dd229393d:2",
+      "dup:6ff7a25eec8638c4:2",
+      "dup:ec5a4f697e870437:2"
+    ],
+    "normalization": {
+      "ignoreStringValues": true,
+      "ignoreNumericValues": true,
+      "consistentIdentifiers": false
+    },
+    "ignoreSymlinks": false,
+    "tests": {
+      "ignore": false
+    }
   },
   "health": {
     "coverage": "coverage/coverage-final.json",
@@ -170,5 +195,8 @@
   },
   "audit": {
     "gate": "all"
+  },
+  "security": {
+    "candidates": ["security-sinks", "server-leaks"]
   }
 }
