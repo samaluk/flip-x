@@ -161,6 +161,31 @@ describe("match server on workerd", () => {
     watching!.socket.close();
   });
 
+  it("only announces a player's departure when their last live socket closes", async () => {
+    const { matchId } = await startMatch();
+    const watching = await connect(matchId);
+    watching.send({ type: "hello", sessionId: guest });
+    await expect.poll(() => watching.snapshot()?.version).toBe(1);
+    const first = await connect(matchId);
+    first.send({ type: "hello", sessionId: host });
+    await expect.poll(() => watching.snapshot()?.players[0]?.isOnline).toBe(true);
+    const replacement = await connect(matchId);
+    replacement.send({ type: "hello", sessionId: host });
+    await expect.poll(() => replacement.snapshot()?.isHost).toBe(true);
+
+    first.socket.close(1000);
+    await expect.poll(first.closeCode).toBe(1000);
+    replacement.socket.close(1000);
+    await expect.poll(() => watching.snapshot()?.players[0]?.isOnline).toBe(false);
+
+    expect(watching.frames.map(({ snapshot }) => snapshot?.players[0]?.isOnline)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    watching.socket.close();
+  });
+
   it("shows a silent player as online again after their next heartbeat", async () => {
     const { matchId } = await startMatch();
     const guestSocket = await connect(matchId);
