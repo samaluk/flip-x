@@ -221,8 +221,16 @@ export class MatchRoom implements DurableObject {
   }
 
   async #showDeparture(socket: WebSocket) {
+    const departing = visitorOn(socket);
     socket.serializeAttachment(null);
-    this.broadcast(await this.load());
+    const remaining = this.#visitors();
+    if (
+      remaining.length === 0 ||
+      remaining.some((visitor) => visitor.sessionId === departing?.sessionId && isPresent(visitor))
+    ) {
+      return;
+    }
+    this.broadcast(await this.load(), remaining);
   }
 
   async #import(match: unknown) {
@@ -266,14 +274,11 @@ export class MatchRoom implements DurableObject {
   }
 
   async #greet(socket: WebSocket, sessionId: string) {
-    const wasOnline = this.#presentVisitors().some((visitor) => visitor.sessionId === sessionId);
+    const wasOnline = this.#visitors().some(
+      (visitor) => visitor.sessionId === sessionId && isPresent(visitor),
+    );
     socket.serializeAttachment({ sessionId, lastSeenAt: Date.now() } satisfies Visitor);
-    const room = await this.load();
-    if (wasOnline) {
-      this.#show(socket, room, sessionId);
-    } else {
-      this.broadcast(room);
-    }
+    this.broadcast(await this.load(), this.#visitors(), wasOnline ? socket : undefined);
   }
 
   #dropSilentSockets() {
@@ -287,34 +292,27 @@ export class MatchRoom implements DurableObject {
     return silent.length > 0;
   }
 
-  /** Shows every connected player the match as they may see it. */
-  protected broadcast(room: StoredRoom | null) {
-    for (const socket of this.state.getWebSockets()) {
+  #visitors() {
+    return this.state.getWebSockets().flatMap((socket) => {
       const visitor = visitorOn(socket);
-      if (visitor) {
-        this.#show(socket, room, visitor.sessionId);
+      return visitor ? [{ socket, ...visitor }] : [];
+    });
+  }
+
+  protected broadcast(room: StoredRoom | null, visitors = this.#visitors(), only?: WebSocket) {
+    const online = new Set(
+      visitors
+        .filter(isPresent)
+        .flatMap(({ sessionId }) =>
+          room ? (playerForSession(room.match, sessionId)?.playerId ?? []) : [],
+        ),
+    );
+    for (const { socket, sessionId } of visitors) {
+      if (!only || only === socket) {
+        const snapshot = room && snapshotFor(room.match, sessionId, online);
+        send(socket, { type: "snapshot", snapshot });
       }
     }
-  }
-
-  #presentVisitors() {
-    return this.state
-      .getWebSockets()
-      .flatMap((socket) => visitorOn(socket) ?? [])
-      .filter(isPresent);
-  }
-
-  #show(socket: WebSocket, room: StoredRoom | null, sessionId: string) {
-    const snapshot = room && snapshotFor(room.match, sessionId, this.#onlinePlayerIds(room.match));
-    send(socket, { type: "snapshot", snapshot });
-  }
-
-  #onlinePlayerIds(match: MatchState) {
-    return new Set(
-      this.#presentVisitors().flatMap(
-        ({ sessionId }) => playerForSession(match, sessionId)?.playerId ?? [],
-      ),
-    );
   }
 }
 
