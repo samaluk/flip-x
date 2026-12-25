@@ -16,6 +16,14 @@ The repo is optimized for fast local PR signal first. Pure engine, infrastructur
 
 These suites start no server.
 
+The files of a project share one process and jsdom window per worker (`isolate: false`), because building
+them again for every file took most of the run. `tests/fresh-modules.ts` drops the loaded modules before
+each file, so our modules and mocks never reach the next one. Packages stay loaded. `tests/setup.ts`
+repeats what Testing Library sets up only once per process: unmounting and React's `act` warnings.
+
+Undo changes to globals, `process.env` and `document` in the file that makes them. To look for a leak
+between files, shuffle them: `pnpm exec vp run test --sequence.shuffle.files --sequence.seed=1`.
+
 ## Suite Map
 
 ### Engine Unit
