@@ -16,8 +16,8 @@ pnpm exec vp run fallow:full         # Full-repository dead-code, duplication, a
 pnpm exec vp run fallow:staged       # Index-only gate against HEAD; used by hk
 ```
 
-The three repository gates remain individually runnable as
-`pnpm exec vp run fallow:dead-code`, `pnpm exec vp run fallow:dupes`, and `pnpm exec vp run fallow:health`.
+Run dead code and architecture with `pnpm exec vp run fallow:dead-code`, duplication
+with `pnpm exec vp run fallow:dupes`, and health with `pnpm exec vp run fallow:health`.
 `pnpm exec vp run ci:local` and pre-push generate coverage, then run the audit and full gate.
 Native exit codes propagate: `0` passes, `1` blocks on findings, and `2` reports
 an analyzer/configuration error.
@@ -27,24 +27,25 @@ one package script for every Fallow feature:
 
 ```bash
 pnpm exec vp run fallow doctor
-pnpm exec vp run fallow type-aware status
-pnpm exec vp run fallow recommend
-pnpm exec vp run fallow config
-pnpm exec vp run fallow list --boundaries
-pnpm exec vp run fallow review --base origin/master
+pnpm exec vp run fallow setup type-aware status
+pnpm exec vp run fallow setup recommend
+pnpm exec vp run fallow config show
+pnpm exec vp run fallow project boundaries
+pnpm exec vp run fallow audit --base origin/master --brief
 pnpm exec vp run fallow dead-code --trace <file>:<export>
-pnpm exec vp run fallow dupes --trace dup:<fingerprint>
+pnpm exec vp run fallow duplication --trace dup:<fingerprint>
 pnpm exec vp run fallow health --hotspots --targets
-pnpm exec vp run fallow suppressions
-pnpm exec vp run fallow fix --dry-run
+pnpm exec vp run fallow project suppressions
+pnpm exec vp run fallow fix --dry-run --format json --quiet > fallow-plan.json
 # Review the preview before applying:
-pnpm exec vp run fallow fix --yes
+pnpm exec vp run fallow fix --plan fallow-plan.json --yes
 ```
 
-`review` is advisory and always exits zero; `audit` is the blocking command.
-Run `pnpm exec vp run fallow agent install --without guide --without mcp --without hooks`
+`audit --brief` reports the audit verdict for review. Use plain `audit` to enforce it.
+Both modes require complete type-aware evidence.
+Run `pnpm exec vp run fallow setup agent install --harness codex --without guide --without mcp --without hooks`
 after a version update to refresh the pointer-form skills, then check them with
-`pnpm exec vp run fallow agent status`. This command updates skills only.
+`pnpm exec vp run fallow setup agent status`. The install updates skills only.
 
 ## CI and hooks
 
@@ -53,11 +54,12 @@ after a version update to refresh the pointer-form skills, then check them with
 | Check | Responsibility |
 | --- | --- |
 | Test with coverage | Run the fast Vitest projects once and upload Istanbul coverage. |
-| Fallow gate | Download coverage and run the three full-repository gates. |
+| Fallow gate | Download coverage and run the dead-code, architecture, health and duplication gates. |
 | Fallow PR review | Download coverage and run one native Action audit, including the sticky summary, Check Run, inline comments, and review guidance. |
 
-The Action reads the CLI version from `package.json` and provisions its matching
-TypeScript companion from `typeAware.enabled`. Local and gate runs use the
+The review workflow passes the exact CLI version from `package.json` to the Action.
+The Action provisions the matching TypeScript companion when `typeAware.enabled` is set.
+Local and gate runs use the
 matching `fallow-type-aware` devDependency instead. Coverage comes from
 `health.coverage`; both consumers rebase its absolute paths using the producing
 job's checkout root. The review job exposes the Action's globally installed and
@@ -121,54 +123,38 @@ Health uses Fallow's defaults: cyclomatic `20`, cognitive `15`, CRAP `30`, and
 unit size `60`. Exact, reasoned per-function overrides remain in the config.
 Istanbul coverage supplies CRAP scoring; structural coverage gaps stay advisory.
 
-Duplication retains semantic mode, near-miss detection, eight-line/60-token
-floors, pairs, and ignored imports. Reviewed `ignoredClones` entries and the
-existing `6.08%` ceiling remain unchanged. That ceiling is an aggregate guard,
-not a claim of zero clone debt or an exact current measurement. The changed-file
-`audit` reports clones in touched files and also uses the configured percentage
-to decide whether duplication warns or fails. A new clone below the ceiling can
-therefore warn without failing; `gate: all` does not change that threshold.
-Since Fallow 3.32, `dupes --fail-on-issues` fails on any clone group, so the
-`fallow:dupes` script relies on `duplicates.threshold: 6.08` in the config
-instead of demanding zero clones. The **6.08%** ceiling is a policy to revisit
-later, not a target to raise automatically or a claim that clone debt is gone.
+Fallow v4 represents v3 semantic matching with loose mode and explicit
+normalization settings. The migration preserves the v3 file set, near-miss
+detection, eight-line and 60-token floors, pairs, and ignored imports. It also
+keeps v3's blocking rule severities where v4 defaults to warnings.
+
+The changed-file audit reports clones in touched files and uses
+`duplication.threshold: 6.08` for its verdict. A new clone below the ceiling
+can warn. The standalone duplication pass enforces the same aggregate ceiling.
+`duplication --fail-on-findings` would fail on any clone group.
 
 ### Reviewed clone exceptions
 
-`duplicates.ignoredClones` in `.fallowrc.json` is count-locked at **7** entries.
-The create/join player-name message clone is shared now, so its `c4c437ca`
-exception is retired; the settings editor split also retires its size override.
-The player-lane card-shell refactor retires `776beb96` by parameterizing the
-visual state tests, along with its card and lane health overrides.
-Before adding an exception, run `pnpm exec vp run fallow dupes` and inspect its group with
-`pnpm exec vp run fallow dupes --trace dup:<fingerprint>`. Record why the specific pair is
-intentional; do not add a blanket pattern or raise the ceiling. To add an entry,
-remove an obsolete one in the same change so the count stays 7. To remove an
-entry without replacement, tighten the count lock and update this documentation
-in the same change. Re-run `pnpm exec vp run fallow:dupes` and
-the changed-code audit after either edit; fingerprints and group ordering can
-shift when the ignored list changes. Do not use `--save-baseline` as a substitute.
+`duplication.ignoredClones` in `.fallowrc.json` is count-locked at **5** entries.
+The v4 migration expanded the five matching fingerprints and retired the two
+unmatched keys, `dup:33a7c5c4:2` and `dup:ec5a72c6:2`. The standalone report
+confirmed five ignored groups.
 
-The target-action/Flip Three operation and named replay outcomes remove their
-unsuppressed rule and fixture clones. None of the nine reviewed clone exceptions
-match those files, so this change does not alter the count lock or add an
-exception.
-
-Fallow 3.23 replaced old numeric collision handles with report-scoped `-rN`
-handles ordered by canonical fragments and locations. Those handles can still
-change with the report's group set, so this setup does not replace the ceiling
-with a newly generated suppression list. Existing reviewed patterns include
-Effect error classes, UI primitives, CSS tokens, and test
-fixtures. Review a group with `dupes --trace` before changing its exception.
+Before changing an exception, run `pnpm exec vp run fallow duplication` and inspect
+its group with `pnpm exec vp run fallow duplication --trace dup:<fingerprint>`.
+Record why the specific pair is intentional. To add an entry, retire an obsolete
+one in the same change. If an entry is retired without replacement, update the
+count here. Re-run the standalone duplication pass and the changed-code audit
+after either edit. Fingerprints and collision handles can change when the
+report's group set changes. Keep the **6.08%** ceiling and use specific clone keys
+for reviewed exceptions.
 
 ## Why keep standalone gates?
 
-The [3.27 release](https://github.com/fallow-rs/fallow/releases/tag/v3.27.0)
-propagates native gate outcomes through the Action. Its combined command still
-reports the duplication threshold as **not enforced**, so bare `fallow` cannot
-replace `fallow:full`. Keep `dupes` as a standalone gate and let the Action own
-the changed-code audit once. `fallow:full` runs dead code and health in one process,
-which builds the type-aware program once instead of twice.
+`fallow:full` runs dead code, architecture and health with
+`--fail-on-findings` in one process, sharing the type-aware analysis. Its
+standalone duplication pass enforces the percentage ceiling. The Action runs
+the changed-file audit once using the shared configuration.
 
 Upstream references: [CI setup](https://fallow.tools/docs/integrations/ci/),
 [Action inputs](https://fallow.tools/docs/integrations/ci-github/),
