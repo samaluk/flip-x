@@ -69,6 +69,7 @@ export class MatchConnection {
     const socket = new WebSocket(this.#url);
     this.#socket = socket;
     this.#lastHeardAt = Date.now();
+    this.#startHeartbeat({ isAwaitingPong: true });
     socket.addEventListener("open", () => this.#greet(socket));
     socket.addEventListener("message", ({ data }) => this.#receive(socket, data));
     socket.addEventListener("close", () => this.#lose(socket));
@@ -113,8 +114,7 @@ export class MatchConnection {
       return;
     }
     this.#retries = 0;
-    this.#isAwaitingPong = false;
-    this.#heartbeat = setInterval(() => this.#beat(), HEARTBEAT_MS);
+    this.#startHeartbeat({ isAwaitingPong: false });
     this.#send({ type: "hello", sessionId: this.#sessionId });
     for (const [id, { request }] of this.#pending) {
       this.#send({ type: "request", id, request });
@@ -151,7 +151,16 @@ export class MatchConnection {
     }
   }
 
-  /** A phone that changes networks often keeps a socket that looks open but is dead. */
+  #startHeartbeat({ isAwaitingPong }: { isAwaitingPong: boolean }) {
+    clearInterval(this.#heartbeat);
+    this.#isAwaitingPong = isAwaitingPong;
+    this.#heartbeat = setInterval(() => this.#beat(), HEARTBEAT_MS);
+  }
+
+  /**
+   * A phone that changes networks often keeps a socket that looks open but is dead. A browser also
+   * waits minutes for one that never opens, so opening may take no longer than one heartbeat.
+   */
   #beat() {
     if (this.#isAwaitingPong && this.#socket) {
       const deadSocket = this.#socket;

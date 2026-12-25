@@ -4,7 +4,7 @@ import net from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { MatchConnection } from "@/game/client/match-connection";
-import type { MatchRequest } from "@/game/protocol/match-protocol";
+import { HEARTBEAT_MS, type MatchRequest } from "@/game/protocol/match-protocol";
 import { sessionOf } from "@/tests/builders/match-table";
 
 import { Workerd } from "./workerd";
@@ -15,6 +15,7 @@ const SOON_MS = 1_000;
 
 /** A network path to the server. Connections made before it dies stay open, and carry nothing. */
 class NetworkPath {
+  #isBlocked = false;
   readonly #connections = new Set<{ isDead: boolean; ends: net.Socket[] }>();
 
   private constructor(
@@ -31,6 +32,15 @@ class NetworkPath {
     return path;
   }
 
+  get connectionCount() {
+    return this.#connections.size;
+  }
+
+  /** While blocked, a new connection opens and never gets an answer. */
+  block(isBlocked: boolean) {
+    this.#isBlocked = isBlocked;
+  }
+
   dieSilently() {
     this.#connections.forEach((connection) => {
       connection.isDead = true;
@@ -44,7 +54,7 @@ class NetworkPath {
 
   #join(client: net.Socket, { hostname, port }: URL) {
     const server = net.connect(Number(port), hostname);
-    const connection = { isDead: false, ends: [client, server] };
+    const connection = { isDead: this.#isBlocked, ends: [client, server] };
     this.#connections.add(connection);
     for (const [from, to] of [
       [client, server],
@@ -121,4 +131,23 @@ describe("a connection that died without closing", () => {
     expect(connection.getView().isConnected).toBe(true);
     close();
   });
+});
+
+it("gives up on a connection that never opens after one heartbeat", async () => {
+  const { matchId } = await server.createMatch(host, "Host");
+  const path = await NetworkPath.to(server.url);
+  const connection = new MatchConnection(path.url, matchId, host);
+  const snapshot = () => connection.getView().snapshot;
+  path.block(true);
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  connection.connect();
+  await expect.poll(() => path.connectionCount).toBe(1);
+  path.block(false);
+
+  vi.advanceTimersByTime(HEARTBEAT_MS);
+  vi.useRealTimers();
+
+  await expect.poll(snapshot, { timeout: SOON_MS }).toMatchObject({ matchId });
+  connection.disconnect();
+  path.stop();
 });
