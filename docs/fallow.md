@@ -167,7 +167,8 @@ The [3.27 release](https://github.com/fallow-rs/fallow/releases/tag/v3.27.0)
 propagates native gate outcomes through the Action. Its combined command still
 reports the duplication threshold as **not enforced**, so bare `fallow` cannot
 replace `fallow:full`. Keep `dupes` as a standalone gate and let the Action own
-the changed-code audit once.
+the changed-code audit once. `fallow:full` runs dead code and health in one process,
+which builds the type-aware program once instead of twice.
 
 Upstream references: [CI setup](https://fallow.tools/docs/integrations/ci/),
 [Action inputs](https://fallow.tools/docs/integrations/ci-github/),
