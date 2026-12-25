@@ -9,7 +9,8 @@ export type PlayerCommand =
   | { do: "hold" | "release"; direction: "in" | "out" }
   | { do: "cut" }
   | { do: "advance"; ms: number }
-  | { do: "observe" };
+  | { do: "observe"; read: "status" | "page" }
+  | { do: "paint"; read: "page" };
 
 const [, , sessionId = ""] = process.argv;
 const realTimers = { setTimeout, now: Date.now.bind(Date) };
@@ -94,9 +95,16 @@ function perform(command: PlayerCommand) {
 }
 
 process.on("message", async ({ id, command }: { id: number; command: PlayerCommand }) => {
+  const before = network.traffic;
   perform(command);
   await new Promise((resolve) => realTimers.setTimeout(resolve, 0));
-  const view = page?.describePage() ?? null;
-  process.send!({ id, view, untilNext: clock.untilNext, traffic: network.traffic });
+  const view = "read" in command && command.read === "page" ? (page?.describePage() ?? null) : null;
+  process.send!({
+    id,
+    view,
+    untilNext: clock.untilNext,
+    traffic: network.traffic,
+    trafficChanged: network.traffic !== before,
+  });
 });
-process.send!({ id: 0, view: null, untilNext: null, traffic: 0 });
+process.send!({ id: 0, view: null, untilNext: null, traffic: 0, trafficChanged: false });

@@ -7,6 +7,7 @@ import { stackedDeck } from "@/tests/builders/cards";
 import type { PlayerView } from "@/tests/tear/player-page";
 import {
   FILLER,
+  type EnvStep,
   type PlayerAction,
   type PlayerName,
   sessionOf,
@@ -22,7 +23,13 @@ const PLAYER_PROCESS = path.join(import.meta.dirname, "player-process.ts");
 const QUIET_MS = 15;
 const QUIET_SAMPLES = 3;
 
-type Answer = { id: number; view: PlayerView | null; untilNext: number | null; traffic: number };
+type Answer = {
+  id: number;
+  view: PlayerView | null;
+  untilNext: number | null;
+  traffic: number;
+  trafficChanged: boolean;
+};
 
 class PlayerProcess {
   /** Resolves when something next reaches this player, and is then replaced. */
@@ -109,18 +116,24 @@ class WorkerdTable {
     } else if ("worker" in step) {
       await this.server.hibernate(this.matchId);
     } else if ("env" in step) {
+      if (step.env.kind === "advance") {
+        return this.#advance(step.env.by.ms);
+      }
       await this.#changeNetwork(step.env);
     } else {
       // A trace may click what the page no longer offers, which must do nothing.
       const [[player, action]] = Object.entries(step) as [[PlayerName, PlayerAction]];
-      await this.players.get(player)!.ask(action);
+      const { trafficChanged } = await this.players.get(player)!.ask(action);
+      if (action.do === "paint" && !trafficChanged) {
+        return;
+      }
     }
     await this.#untilQuiet();
   }
 
   async checkWhoIsOnline(trace: MatchTrace, step: number) {
     for (const { seenBy, players } of trace.online?.filter(({ after }) => after === step) ?? []) {
-      const { view } = await this.players.get(seenBy)!.ask({ do: "observe" });
+      const { view } = await this.players.get(seenBy)!.ask({ do: "observe", read: "page" });
       const shown = view!.snapshot!.players.filter(({ isOnline }) => isOnline);
       const names = shown.map(({ displayName }) => displayName);
       assert.deepEqual(names, players, `online for ${seenBy} after step ${step}`);
@@ -130,13 +143,13 @@ class WorkerdTable {
   async outcome(trace: MatchTrace): Promise<Outcome> {
     const views = new Map<PlayerName, PlayerView>();
     for (const [name, player] of this.players) {
-      views.set(name, (await player.ask({ do: "observe" })).view!);
+      views.set(name, (await player.ask({ do: "observe", read: "page" })).view!);
     }
     const { match } = await this.server.room(this.matchId);
     return outcomeOf(match.version, trace.players, (name) => views.get(name)!);
   }
 
-  async #changeNetwork(step: Extract<TableStep, { env: unknown }>["env"]) {
+  async #changeNetwork(step: Exclude<EnvStep, { kind: "advance" }>) {
     switch (step.kind) {
       case "hold":
       case "release": {
@@ -147,9 +160,6 @@ class WorkerdTable {
       }
       case "cut":
         await this.players.get(step.between[0] as PlayerName)!.ask({ do: "cut" });
-        return;
-      case "advance":
-        await this.#advance(step.by.ms);
         return;
       case "restart":
         await this.server.restart();
@@ -163,7 +173,7 @@ class WorkerdTable {
   async #advance(ms: number) {
     let remaining = ms;
     while (remaining > 0) {
-      const answers = await this.#askAll({ do: "observe" });
+      const answers = await this.#askAll({ do: "observe", read: "status" });
       const due = answers.flatMap(({ untilNext }) => untilNext ?? []);
       const step = Math.min(remaining, ...due.map((until) => Math.max(1, Math.ceil(until))));
       await this.server.advanceClock(step);
@@ -190,7 +200,7 @@ class WorkerdTable {
 
   async #untilEveryoneIsOnline() {
     const arrival = Promise.race([...this.players.values()].map((player) => player.arrival()));
-    const answers = await this.#askAll({ do: "paint" });
+    const answers = await this.#askAll({ do: "paint", read: "page" });
     const isEveryoneOnline = answers.every(({ view }) =>
       view?.snapshot?.players.every(({ isOnline }) => isOnline),
     );
@@ -202,8 +212,10 @@ class WorkerdTable {
 
   async #untilQuiet() {
     const traffic = async () =>
-      (await this.#askAll({ do: "observe" })).reduce((sum, answer) => sum + answer.traffic, 0) +
-      this.server.outbound.count;
+      (await this.#askAll({ do: "observe", read: "status" })).reduce(
+        (sum, answer) => sum + answer.traffic,
+        0,
+      ) + this.server.outbound.count;
     let before = -1;
     for (let samples = 0; samples < QUIET_SAMPLES; samples += 1) {
       await sleep(QUIET_MS);
