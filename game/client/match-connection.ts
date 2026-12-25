@@ -12,6 +12,8 @@ import {
 
 const FIRST_RETRY_MS = 500;
 const LONGEST_RETRY_MS = 16_000;
+/** A live connection is never silent for longer, because every heartbeat gets an answer. */
+const LONGEST_SILENCE_MS = HEARTBEAT_MS + 2_000;
 
 const encodeFrame = Schema.encodeSync(Schema.fromJsonString(ClientFrame));
 const decodeFrame = Schema.decodeUnknownSync(Schema.fromJsonString(ServerFrame));
@@ -41,6 +43,7 @@ export class MatchConnection {
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
   #heartbeat: ReturnType<typeof setInterval> | undefined;
   #isAwaitingPong = false;
+  #lastHeardAt = 0;
 
   constructor(matchServerUrl: string, matchId: string, sessionId: string) {
     const url = new URL(`/matches/${matchId}/socket`, matchServerUrl);
@@ -58,7 +61,6 @@ export class MatchConnection {
     };
   };
 
-  /** Connects now, also when the next retry is still far away. */
   readonly connect = () => {
     if (this.#socket) {
       return;
@@ -66,9 +68,26 @@ export class MatchConnection {
     clearTimeout(this.#retryTimer);
     const socket = new WebSocket(this.#url);
     this.#socket = socket;
+    this.#lastHeardAt = Date.now();
     socket.addEventListener("open", () => this.#greet(socket));
     socket.addEventListener("message", ({ data }) => this.#receive(socket, data));
     socket.addEventListener("close", () => this.#lose(socket));
+  };
+
+  /** Connects anew. A socket from before the network changed can look open for long after it died. */
+  readonly reconnect = () => {
+    const oldSocket = this.#socket;
+    this.#forgetSocket();
+    this.#show({ isConnected: false });
+    this.connect();
+    oldSocket?.close();
+  };
+
+  /** Catches up after the page was away, when its heartbeat may have stood still. */
+  readonly resume = () => {
+    if (!this.#socket || Date.now() - this.#lastHeardAt > LONGEST_SILENCE_MS) {
+      this.reconnect();
+    }
   };
 
   readonly disconnect = () => {
@@ -107,6 +126,7 @@ export class MatchConnection {
     if (socket !== this.#socket) {
       return;
     }
+    this.#lastHeardAt = Date.now();
     const frame = decodeFrame(data);
     switch (frame.type) {
       case "snapshot":

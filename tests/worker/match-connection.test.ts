@@ -1,0 +1,124 @@
+/* oxlint-disable landmines/no-test-doubles -- Moves the clock of the player's browser. */
+import net from "node:net";
+
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+
+import { MatchConnection } from "@/game/client/match-connection";
+import type { MatchRequest } from "@/game/protocol/match-protocol";
+import { sessionOf } from "@/tests/builders/match-table";
+
+import { Workerd } from "./workerd";
+
+const host = sessionOf("Host");
+const guest = sessionOf("Guest");
+const SOON_MS = 1_000;
+
+/** A network path to the server. Connections made before it dies stay open, and carry nothing. */
+class NetworkPath {
+  readonly #connections = new Set<{ isDead: boolean; ends: net.Socket[] }>();
+
+  private constructor(
+    private readonly listener: net.Server,
+    readonly url: string,
+  ) {}
+
+  static async to(server: URL) {
+    const listener = net.createServer();
+    await new Promise<void>((resolve) => listener.listen(0, "127.0.0.1", resolve));
+    const { port } = listener.address() as net.AddressInfo;
+    const path = new NetworkPath(listener, `http://127.0.0.1:${port}`);
+    listener.on("connection", (client) => path.#join(client, server));
+    return path;
+  }
+
+  dieSilently() {
+    this.#connections.forEach((connection) => {
+      connection.isDead = true;
+    });
+  }
+
+  stop() {
+    this.listener.close();
+    this.#connections.forEach(({ ends }) => ends.forEach((end) => end.destroy()));
+  }
+
+  #join(client: net.Socket, { hostname, port }: URL) {
+    const server = net.connect(Number(port), hostname);
+    const connection = { isDead: false, ends: [client, server] };
+    this.#connections.add(connection);
+    for (const [from, to] of [
+      [client, server],
+      [server, client],
+    ] as const) {
+      from.on("data", (data) => connection.isDead || to.write(data));
+      from.on("close", () => connection.isDead || to.destroy());
+      from.on("error", () => from.destroy());
+    }
+  }
+}
+
+let server: Workerd;
+
+beforeAll(async () => {
+  server = await Workerd.start();
+}, 60_000);
+afterAll(() => server.stop());
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+/** The guest's app after their connection died unnoticed and the host changed the match. */
+async function openStaleTable() {
+  const { matchId } = await server.createMatch(host, "Host");
+  await server.send(matchId, guest, { type: "JOIN", playerName: "Guest" });
+  const path = await NetworkPath.to(server.url);
+  const connection = new MatchConnection(path.url, matchId, guest);
+  const version = () => connection.getView().snapshot?.version;
+  connection.connect();
+  await expect.poll(version).toBe(0);
+  path.dieSilently();
+  const start: MatchRequest = { type: "START_MATCH", expectedVersion: 0 };
+  expect(await server.send(matchId, host, start)).toEqual({ accepted: { version: 1 } });
+  expect(connection.getView()).toMatchObject({ isConnected: true, snapshot: { version: 0 } });
+  return {
+    connection,
+    version,
+    close: () => {
+      connection.disconnect();
+      path.stop();
+    },
+  };
+}
+
+describe("a connection that died without closing", () => {
+  it("is replaced as soon as the network returns", async () => {
+    const { connection, version, close } = await openStaleTable();
+
+    connection.reconnect();
+
+    expect(connection.getView().isConnected).toBe(false);
+    await expect.poll(version, { timeout: SOON_MS }).toBe(1);
+    expect(connection.getView().isConnected).toBe(true);
+    close();
+  });
+
+  it("is replaced when the page comes back after missing a heartbeat", async () => {
+    const { connection, version, close } = await openStaleTable();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13_000 });
+
+    connection.resume();
+
+    await expect.poll(version, { timeout: SOON_MS }).toBe(1);
+    close();
+  });
+
+  it("is kept when the page comes back before a heartbeat is missed", async () => {
+    const { connection, close } = await openStaleTable();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 9_000 });
+
+    connection.resume();
+
+    expect(connection.getView().isConnected).toBe(true);
+    close();
+  });
+});

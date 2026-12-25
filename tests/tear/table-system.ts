@@ -212,6 +212,10 @@ export function tableSystem({
       ...players.map((player) =>
         choice<TableStep>({ env: { kind: "cut", between: [player, "worker"] } }),
       ),
+      ...players.flatMap((player) => [
+        choice<TableStep>({ [player]: { do: "return", event: "online" } }),
+        choice<TableStep>({ [player]: { do: "return", event: "visibilitychange" } }),
+      ]),
       advance(1_000, isAnyoneOffline ? 6 : 1),
       advance(11_000, 1),
       advance(40_000, 1),

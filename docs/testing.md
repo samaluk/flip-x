@@ -122,7 +122,7 @@ socket client. They play on the Worker we ship, in Tear's emulation of Cloudflar
 click, render, frame, disconnect, timer and restart, and every choice between waiting requests.
 
 ```bash
-pnpm exec vp run test:traces                       # 12 recorded traces on Tear and workerd, about 25 s
+pnpm exec vp run test:traces                       # 13 recorded traces on Tear and workerd, about 25 s
 pnpm exec vp run test:tear                         # 25 trials of each system, about 80 s
 pnpm exec vp run test:tear:explore --seed 42       # 10 minutes; change the seed each run
 ```

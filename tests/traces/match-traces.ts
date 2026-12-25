@@ -27,6 +27,9 @@ const click = (player: PlayerName, control: string): TableStep => ({
 });
 const paint = (...players: PlayerName[]): TableStep[] =>
   players.map((player) => ({ [player]: { do: "paint" } }));
+const comeBack = (player: PlayerName, event: "online" | "visibilitychange"): TableStep => ({
+  [player]: { do: "return", event },
+});
 const hold = (link: string): TableStep => ({ env: { kind: "hold", link } });
 const release = (link: string): TableStep => ({ env: { kind: "release", link } });
 const cut = (player: PlayerName): TableStep => ({
@@ -164,6 +167,30 @@ export const MATCH_TRACES: MatchTrace[] = [
       ...everyone,
     ],
     expected: { version: 2, sent: { ada: ["TAKE_TURN accepted"] } },
+  },
+  {
+    name: "catches up at once when the network or the player comes back, before any retry",
+    players: ["ada", "sam"],
+    cards: [],
+    steps: [
+      cut("sam"),
+      click("ada", "Hit for ada"),
+      ...everyone,
+      comeBack("sam", "visibilitychange"),
+      ...everyone,
+      click("sam", "Hit for sam"),
+      ...everyone,
+      cut("ada"),
+      ...everyone,
+      comeBack("ada", "online"),
+      ...everyone,
+      click("ada", "Hit for ada"),
+      ...everyone,
+    ],
+    expected: {
+      version: 4,
+      sent: { ada: ["TAKE_TURN accepted", "TAKE_TURN accepted"], sam: ["TAKE_TURN accepted"] },
+    },
   },
   {
     name: "keeps a move made offline and sends it after reconnecting",

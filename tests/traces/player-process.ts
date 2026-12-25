@@ -69,12 +69,6 @@ function perform(command: PlayerCommand) {
     case "open":
       page = openPlayer(command.matchId, sessionId);
       return;
-    case "click":
-      page?.clickControl(command.control);
-      return;
-    case "paint":
-      page?.paint();
-      return;
     case "hold":
       network.hold(command.direction);
       return;
@@ -90,7 +84,7 @@ function perform(command: PlayerCommand) {
     case "observe":
       return;
     default:
-      command satisfies never;
+      page?.perform(command);
   }
 }
 
