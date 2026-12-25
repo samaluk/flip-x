@@ -112,6 +112,10 @@ class WorkerdTable {
 
   async perform(step: TableStep) {
     if ("analytics" in step) {
+      const { onceArrived } = step.analytics;
+      if (onceArrived !== undefined) {
+        await this.server.outbound.at(onceArrived - 1);
+      }
       const position = Number(step.analytics.call.split("#")[1]) - 1;
       (await this.server.outbound.at(position)).answer();
     } else if ("worker" in step) {
