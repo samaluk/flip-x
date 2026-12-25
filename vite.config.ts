@@ -139,36 +139,45 @@ export default defineConfig({
       {
         test: {
           name: "engine",
+          isolate: false,
           environment: "node",
+          setupFiles: ["./tests/fresh-modules.ts"],
           include: ["tests/unit/engine/**/*.test.ts"],
         },
       },
       {
         test: {
           name: "infrastructure",
+          isolate: false,
           environment: "node",
+          setupFiles: ["./tests/fresh-modules.ts"],
           include: ["tests/unit/infrastructure/**/*.test.ts", "tests/unit/shared/**/*.test.ts"],
         },
       },
       {
         test: {
           name: "contract",
+          isolate: false,
           environment: "node",
+          setupFiles: ["./tests/fresh-modules.ts"],
           include: ["tests/contract/**/*.test.ts"],
         },
       },
       {
         test: {
           name: "ui",
+          isolate: false,
           environment: "jsdom",
-          setupFiles: ["./tests/setup.ts"],
+          setupFiles: ["./tests/fresh-modules.ts", "./tests/setup.ts"],
           include: ["game/**/*.test.tsx", "tests/integration/**/*.test.tsx"],
         },
       },
       {
         test: {
           name: "match",
+          isolate: false,
           environment: "node",
+          setupFiles: ["./tests/fresh-modules.ts"],
           include: ["tests/unit/match/**/*.test.ts"],
         },
       },
