@@ -38,8 +38,9 @@ const cut = (player: PlayerName): TableStep => ({
 const wait = (ms: number): TableStep => ({ env: { kind: "advance", by: { ms } } });
 const hibernate: TableStep = { worker: { kind: "reset-isolate", isolate: "MatchRoom" } };
 const restart: TableStep = { env: { kind: "restart", host: "worker" } };
-const answerAnalytics = (call: number): TableStep => ({
+const answerAnalytics = (call: number, onceArrived?: number): TableStep => ({
   analytics: {
+    ...(onceArrived === undefined ? {} : { onceArrived }),
     call: `analytics#${call}`,
     part: {
       kind: "respond",
@@ -300,7 +301,7 @@ export const MATCH_TRACES: MatchTrace[] = [
       cut("sam"),
       ...everyone,
       wait(1_000),
-      answerAnalytics(4),
+      answerAnalytics(4, 5),
       ...everyone,
       click("ada", "Hit for ada"),
       answerAnalytics(6),

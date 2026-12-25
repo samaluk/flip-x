@@ -1,13 +1,18 @@
+import * as Schema from "effect/Schema";
+
+import { ClientFrame, ServerFrame } from "@/game/protocol/match-protocol";
+
 const CONNECTING = 0;
 const OPEN = 1;
 const CLOSED = 3;
 
 /** What a player hears back for each frame they send. */
-const ANSWERS: Record<string, string> = { hello: "snapshot", ping: "pong", request: "reply" };
+const ANSWERS = { hello: "snapshot", ping: "pong", request: "reply" } as const;
 
-function readFrame(data: unknown): { type: string; id?: string } {
-  return JSON.parse(String(data));
-}
+const decodeSent = Schema.decodeUnknownSync(Schema.fromJsonString(ClientFrame));
+const decodeReceived = Schema.decodeUnknownSync(Schema.fromJsonString(ServerFrame));
+
+const answerName = (type: string, frame: object) => ("id" in frame ? `${type} ${frame.id}` : type);
 
 type Listener = (event: { data?: unknown; code?: number }) => void;
 
@@ -89,8 +94,8 @@ class HeldSocket {
       this.#real = real;
       real.addEventListener("open", () => this.#receive("open", {}));
       real.addEventListener("message", ({ data }) => {
-        const { type, id = "" } = readFrame(data);
-        this.#owed.delete(type + id);
+        const frame = decodeReceived(data);
+        this.#owed.delete(answerName(frame.type, frame));
         this.#receive("message", { data });
       });
       real.addEventListener("close", ({ code }) => this.#receive("close", { code }));
@@ -111,8 +116,8 @@ class HeldSocket {
 
   send(data: string) {
     this.network.pass("out", () => {
-      const { type, id = "" } = readFrame(data);
-      this.#owed.add(ANSWERS[type] + id);
+      const frame = decodeSent(data);
+      this.#owed.add(answerName(ANSWERS[frame.type], frame));
       this.#real?.send(data);
     });
   }

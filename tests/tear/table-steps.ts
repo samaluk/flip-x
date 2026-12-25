@@ -30,7 +30,8 @@ export type TableStep =
   | Partial<Record<PlayerName, PlayerAction>>
   | { env: EnvStep }
   | { worker: HttpStep | DealStep | HibernateStep }
-  | { analytics: { call: string; part: ServiceAnswer } };
+  /** On workerd, `onceArrived` first waits for another call, which Tear always sees in time. */
+  | { analytics: { call: string; part: ServiceAnswer; onceArrived?: number } };
 
 /** Follows the generated cards, so that a deck never runs out in the first rounds. */
 export const FILLER: CardFace[] = [4, 5, 6, 7, 8, 9, 10, 11, 12, 4, 5, 6, 7, 8, 9, 10, 11, 12];
