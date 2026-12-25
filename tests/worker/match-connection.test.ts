@@ -187,7 +187,9 @@ describe("a healthy connection when the network returns", () => {
     const reply = player.request({ type: "TAKE_TURN", expectedVersion: 1, action: "hit" });
     for (let count = 0; count < RETURNS; count += 1) {
       player.reconnect();
-      await (pause ? pause() : expect.poll(() => player.getView().isConnected).toBe(true));
+      await (pause
+        ? pause()
+        : expect.poll(() => player.getView().isConnected, { interval: 5 }).toBe(true));
     }
 
     expect(await reply).toMatchObject({ success: { version: 2 } });
