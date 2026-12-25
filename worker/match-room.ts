@@ -21,7 +21,7 @@ import { NewMatchRequest, RequestBody } from "../game/protocol/match-http";
 import { invalidAction, matchNotFound, rateLimited } from "../shared/lib/errors/domain";
 import { reportEvents } from "./analytics";
 import type { Env } from "./env";
-import { isWithinLimit } from "./session-limits";
+import { isWithinLimit, type LimitedAction } from "./session-limits";
 
 const ROOM_KEY = "room";
 const REPLY_LIFETIME_MS = 5 * 60 * 1000;
@@ -63,6 +63,8 @@ const choosesDeck = (request: MatchRequest) =>
 
 /** One match. Players talk to it over WebSockets that survive while it sleeps. */
 export class MatchRoom implements DurableObject {
+  readonly #attempts = new Map<string, Promise<boolean>>();
+
   constructor(
     protected readonly state: DurableObjectState,
     protected readonly env: Env,
@@ -195,14 +197,26 @@ export class MatchRoom implements DurableObject {
     };
   }
 
-  /** A request that was already accepted costs nothing when it arrives again. */
+  /** A request that arrives again costs nothing, also while its first copy is still being checked. */
   async #mayAttempt(sessionId: string, id: string, { type }: MatchRequest) {
     if (type !== "JOIN" && type !== "START_MATCH") {
       return true;
     }
+    const key = JSON.stringify([sessionId, id]);
+    const attempt =
+      this.#attempts.get(key) ?? this.#checkLimit(sessionId, id, LIMITED_REQUESTS[type]);
+    this.#attempts.set(key, attempt);
+    try {
+      return await attempt;
+    } finally {
+      this.#attempts.delete(key);
+    }
+  }
+
+  async #checkLimit(sessionId: string, id: string, action: LimitedAction) {
     return (
       earlierReply(await this.load(), sessionId, id) !== undefined ||
-      (await isWithinLimit(this.env, sessionId, LIMITED_REQUESTS[type]))
+      (await isWithinLimit(this.env, sessionId, action))
     );
   }
 

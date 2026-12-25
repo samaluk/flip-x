@@ -31,10 +31,17 @@ export function MatchConnectionProvider({
   const [connection] = useState(() => new MatchConnection(MATCH_SERVER_URL, matchId, sessionId));
 
   useEffect(() => {
+    const resumeWhenShown = () => {
+      if (document.visibilityState !== "hidden") {
+        connection.resume();
+      }
+    };
     connection.connect();
-    window.addEventListener("online", connection.connect);
+    window.addEventListener("online", connection.reconnect);
+    document.addEventListener("visibilitychange", resumeWhenShown);
     return () => {
-      window.removeEventListener("online", connection.connect);
+      window.removeEventListener("online", connection.reconnect);
+      document.removeEventListener("visibilitychange", resumeWhenShown);
       connection.disconnect();
     };
   }, [connection]);

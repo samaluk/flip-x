@@ -17,6 +17,7 @@ import { toast } from "@/shared/ui/toast-queue";
 import { withIntlEn } from "@/tests/test-intl";
 
 import { heldRendering } from "./browser-globals";
+import type { PlayerAction } from "./table-steps";
 import { firstDifference, readPage, type VisibleDifference } from "./visible-page";
 
 const COMMAND_LABEL = /^(Hit|Stay|Draw|Start|Select|Classic|Extended|Big Table)/;
@@ -86,8 +87,20 @@ export class PlayerPage {
     heldRendering.runAnimationFrames();
   }
 
-  clickControl(control: string) {
-    this.#controls().get(control)?.click();
+  perform(action: Exclude<PlayerAction, { do: "open" }>) {
+    switch (action.do) {
+      case "click":
+        this.#controls().get(action.control)?.click();
+        return;
+      case "paint":
+        this.paint();
+        return;
+      case "return":
+        this.#returnTo(action.event);
+        return;
+      default:
+        action satisfies never;
+    }
   }
 
   describePage(): PlayerView {
@@ -138,6 +151,11 @@ export class PlayerPage {
       this.#lastDrawn = { snapshot: drawn, page: drawFromScratch(snapshot) };
     }
     return firstDifference(readPage(this.#page), this.#lastDrawn.page);
+  }
+
+  #returnTo(event: "online" | "visibilitychange") {
+    const target = event === "online" ? window : document;
+    target.dispatchEvent(new window.Event(event));
   }
 
   #controls() {

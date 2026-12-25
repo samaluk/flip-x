@@ -50,14 +50,26 @@ type OutboundRequest = { url: string; body: string; answer: () => void };
 class OutboundRequests {
   readonly #arrivals: Array<PromiseWithResolvers<OutboundRequest>> = [];
   #count = 0;
+  #waitingCount = 0;
 
   get count() {
     return this.#count;
   }
 
-  add(request: OutboundRequest) {
-    this.#arrival(this.#count).resolve(request);
+  get waitingCount() {
+    return this.#waitingCount;
+  }
+
+  add({ url, body, answer }: OutboundRequest) {
+    let isWaiting = true;
+    const answerOnce = () => {
+      this.#waitingCount -= isWaiting ? 1 : 0;
+      isWaiting = false;
+      answer();
+    };
+    this.#arrival(this.#count).resolve({ url, body, answer: answerOnce });
     this.#count += 1;
+    this.#waitingCount += 1;
   }
 
   /** The request at this position, once the Worker makes it. */

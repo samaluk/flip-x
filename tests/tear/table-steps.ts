@@ -5,7 +5,9 @@ export type PlayerName = "ada" | "sam" | "kim";
 export type PlayerAction =
   | { do: "open"; matchId: string }
   | { do: "click"; control: string }
-  | { do: "paint" };
+  | { do: "paint" }
+  /** What the browser reports when the network, or the player, comes back. */
+  | { do: "return"; event: "online" | "visibilitychange" };
 
 export type ServiceAnswer = { kind: "respond" | "send"; text?: string } | { kind: "end" | "cut" };
 

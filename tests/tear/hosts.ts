@@ -20,19 +20,12 @@ export const playerHost = () =>
     env: ({ urls }) => ({ NEXT_PUBLIC_MATCH_SERVER_URL: urls["worker"] }),
     start: async () => ({ open: (await import("./open-player")).openPlayer, page: null }),
     act: (app, action, { node }) => {
-      switch (action.do) {
-        case "open":
-          app.page = app.open(action.matchId, sessionOf(node));
-          return null;
-        case "click":
-          app.page?.clickControl(action.control);
-          return null;
-        case "paint":
-          app.page?.paint();
-          return null;
-        default:
-          return action satisfies never;
+      if (action.do === "open") {
+        app.page = app.open(action.matchId, sessionOf(node));
+      } else {
+        app.page?.perform(action);
       }
+      return null;
     },
     observe: (app) => app.page?.describePage() ?? null,
     stop: (app) => app.page?.leave(),

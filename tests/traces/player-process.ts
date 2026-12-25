@@ -69,12 +69,6 @@ function perform(command: PlayerCommand) {
     case "open":
       page = openPlayer(command.matchId, sessionId);
       return;
-    case "click":
-      page?.clickControl(command.control);
-      return;
-    case "paint":
-      page?.paint();
-      return;
     case "hold":
       network.hold(command.direction);
       return;
@@ -90,7 +84,7 @@ function perform(command: PlayerCommand) {
     case "observe":
       return;
     default:
-      command satisfies never;
+      page?.perform(command);
   }
 }
 
@@ -104,7 +98,15 @@ process.on("message", async ({ id, command }: { id: number; command: PlayerComma
     view,
     untilNext: clock.untilNext,
     traffic: network.traffic,
+    owedAnswers: network.owedAnswers,
     trafficChanged: network.traffic !== before,
   });
 });
-process.send!({ id: 0, view: null, untilNext: null, traffic: 0, trafficChanged: false });
+process.send!({
+  id: 0,
+  view: null,
+  untilNext: null,
+  traffic: 0,
+  owedAnswers: 0,
+  trafficChanged: false,
+});
