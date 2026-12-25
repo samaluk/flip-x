@@ -36,14 +36,14 @@ pnpm exec vp run fallow dead-code --trace <file>:<export>
 pnpm exec vp run fallow duplication --trace dup:<fingerprint>
 pnpm exec vp run fallow health --hotspots --targets
 pnpm exec vp run fallow project suppressions
-pnpm exec vp run fallow fix --dry-run --format json --quiet > fallow-plan.json
-# Review the preview before applying:
-pnpm exec vp run fallow fix --plan fallow-plan.json --yes
+pnpm exec fallow fix --dry-run --format json --quiet > fallow-plan.json
+# Review the preview before applying.
+pnpm exec fallow fix --plan fallow-plan.json --yes
 ```
 
 `audit --brief` reports the audit verdict for review. Use plain `audit` to enforce it.
 Both modes require complete type-aware evidence.
-Run `pnpm exec vp run fallow setup agent install --harness codex --without guide --without mcp --without hooks`
+Run `pnpm exec fallow setup agent install --harness codex --harness claude --without guide --without mcp --without hooks`
 after a version update to refresh the pointer-form skills, then check them with
 `pnpm exec vp run fallow setup agent status`. The install updates skills only.
 
