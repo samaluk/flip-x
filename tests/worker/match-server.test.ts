@@ -206,6 +206,25 @@ describe("match server on workerd", () => {
     }
   });
 
+  it("accepts both copies of a player's last allowed join when they arrive together", async () => {
+    const { matchId } = await openMatch();
+    const visitors = Array.from({ length: 10 }, (_, index) => `hurried-${index}`);
+
+    const copies = await Promise.all(
+      visitors.map(async (session) => {
+        const join = { type: "JOIN", playerName: session } as const;
+        for (let attempt = 0; attempt < 9; attempt += 1) {
+          await send(matchId, session, join);
+        }
+        return await Promise.all([1, 2].map(() => send(matchId, session, join, "last")));
+      }),
+    );
+
+    expect(copies.flat().filter((outcome) => !("accepted" in outcome))).toEqual([]);
+    const join = { type: "JOIN", playerName: visitors[0]! } as const;
+    expect((await send(matchId, visitors[0]!, join)).rejected?._tag).toBe("RateLimited");
+  });
+
   it("imports a match once, only with the token, and lets its players go on", async () => {
     const table = MatchTable.started(["Host", "Guest"], stackedDeck([1, 7, 4, 5, 6]));
     const match = { ...table.state, matchId: "from-convex", lobbyCode: "WXYZ" };
