@@ -1,6 +1,6 @@
 [tools]
 bun = "1.5.0"
-hk = "2.18.0"
+hk = "2.19.0"
 pitchfork = "2.41.0"
 "github:mongodb/kingfisher" = "2.25.0"
 
