@@ -152,7 +152,10 @@ priv enum RequestWire {
     },
     Score { hands: Vec<HandWire> },
     Create { input: Create },
-    Perform { state: State, session: str, request: Request, seed: SeedWire, keys: Vec<str> },
+    Perform { state: State, session: str, request: Request, seed: SeedWire, keys: Vec<str>, delivery: Option<Delivery> },
+    Earlier { replies: Vec<Reply>, session: str, id: str, now: i64 },
+    Lobby { state: State },
+    Code { random: u32 },
     Snapshot { state: State, session: str, online: Vec<str> },
 }
 
@@ -191,7 +194,11 @@ priv enum ResponseWire {
         events: Vec<EventWire>,
         scores: Option<Vec<ScoreWire>>,
     },
-    Changed { state: State },
+    Changed { state: State, replies: Vec<Reply> },
+    Replayed { version: i64 },
+    Known { found: bool },
+    Lookup { lobby: Option<Lobby> },
+    Generated { code: str },
     View { snapshot: Snapshot },
     Rejected { reason: flipx.Rejection },
     Scored { scores: Vec<ScoreWire> },
@@ -440,15 +447,23 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
             }
         }
         .Create { input } => match move (try create(move input)) {
-            .Ok(s) => .Changed { state: s }
+            .Ok(s) => .Changed { state: s, replies: [] }
             .Err(reason) => .Rejected { reason }
         }
-        .Perform { state, session, request, seed, keys } => {
+        .Earlier { replies, session, id, now } => .Known { found: earlier(replies, session, id, now).is_some() }
+        .Lobby { state } => .Lookup { lobby: lobby(state) }
+        .Code { random } => .Generated { code: code(random) }
+        .Perform { state, session, request, seed, keys, delivery } => {
+            if delivery is .Some(d) {
+                if !d.allow_stacked && request.deterministic_start.is_some() { return .Rejected { reason: .InvalidAction } }
+                if earlier(d.replies, session, d.id, d.now) is .Some(version) { return .Replayed { version } }
+            }
             try { perform(mut state, session, request, seed, keys)? } catch {
                 std.json.Bad { at, expected, .. } => return .Malformed { offset: at, expected },
                 reason => return .Rejected { reason },
             }
-            .Changed { state }
+            let replies: Vec<Reply> = if delivery is .Some(d) { remember(d, session, state.version) } else { [] }
+            .Changed { state, replies }
         }
         .Snapshot { state, session, online } => .View { snapshot: snapshot(state, session, online)? }
         .Score { hands } => {

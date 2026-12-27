@@ -5,7 +5,7 @@ import { MatchState } from "../game/logic/match-state";
 import { CreatedMatch, CreateMatchBody, Lobby, RequestBody } from "../game/protocol/match-http";
 import { MatchOutcome } from "../game/protocol/match-protocol";
 import { lobbyCodeUnavailable, rateLimited } from "../shared/lib/errors/domain";
-import { generateLobbyCode } from "../shared/lib/lobby-code";
+import { generateLobbyCode } from "../game/application/match-room";
 import type { Env } from "./env";
 import { isWithinLimit } from "./session-limits";
 

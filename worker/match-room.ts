@@ -5,11 +5,13 @@ import * as Schema from "effect/Schema";
 import { eventsAfter, matchCreatedEvent } from "../game/application/match-analytics";
 import {
   createMatch,
-  performRequest,
+  decideRequest,
+  hasReply,
+  lobbyFor,
+  StoredRoom,
   playerForSession,
   snapshotFor,
 } from "../game/application/match-room";
-import { MatchState } from "../game/logic/match-state";
 import {
   ClientFrame,
   MatchOutcome,
@@ -24,7 +26,7 @@ import type { Env } from "./env";
 import { isWithinLimit, type LimitedAction } from "./session-limits";
 
 const ROOM_KEY = "room";
-const REPLY_LIFETIME_MS = 5 * 60 * 1000;
+
 const UNREADABLE_FRAME = 1007;
 const NO_HEARTBEAT = 4000;
 const NORMAL_CLOSURE = 1000;
@@ -32,17 +34,6 @@ const NORMAL_CLOSURE = 1000;
 const NO_CODE = 1005;
 const CONNECTION_LOST = 1006;
 const LIMITED_REQUESTS = { JOIN: "joinMatch", START_MATCH: "startMatch" } as const;
-
-const RecentReply = Schema.Struct({
-  sessionId: Schema.String,
-  id: Schema.String,
-  version: Schema.Number,
-  expiresAt: Schema.Number,
-});
-
-/** One stored value, so a match and the replies it already gave are always saved together. */
-const StoredRoom = Schema.Struct({ match: MatchState, replies: Schema.Array(RecentReply) });
-export type StoredRoom = (typeof StoredRoom)["Type"];
 
 const Visitor = Schema.Struct({ sessionId: Schema.String, lastSeenAt: Schema.Number });
 type Visitor = (typeof Visitor)["Type"];
@@ -57,9 +48,6 @@ const decodeBody = Schema.decodeUnknownSync(RequestBody);
 
 const rejected = (error: Extract<MatchOutcome, { rejected: unknown }>["rejected"]) =>
   ({ rejected: error }) satisfies MatchOutcome;
-
-const choosesDeck = (request: MatchRequest) =>
-  "deterministicStart" in request && request.deterministicStart !== undefined;
 
 /** One match. Players talk to it over WebSockets that survive while it sleeps. */
 export class MatchRoom implements DurableObject {
@@ -176,25 +164,11 @@ export class MatchRoom implements DurableObject {
     if (!room) {
       return { outcome: rejected(matchNotFound({ matchId: this.state.id.toString() })) };
     }
-    if (choosesDeck(request) && this.env.ALLOW_STACKED_DECKS !== "true") {
-      return { outcome: rejected(invalidAction()) };
-    }
-    const now = Date.now();
-    const replies = room.replies.filter(({ expiresAt }) => expiresAt > now);
-    const earlier = earlierReply(room, sessionId, id);
-    if (earlier) {
-      return { outcome: { accepted: { version: earlier.version } } };
-    }
-    const result = Effect.runSync(Effect.result(performRequest(room.match, sessionId, request)));
-    if (Result.isFailure(result)) {
-      return { outcome: rejected(result.failure) };
-    }
-    const match = result.success;
-    const reply = { sessionId, id, version: match.version, expiresAt: now + REPLY_LIFETIME_MS };
-    return {
-      outcome: { accepted: { version: match.version } },
-      next: { match, replies: [...replies, reply] },
-    };
+    return decideRequest(room, sessionId, request, {
+      id,
+      now: Date.now(),
+      allowStacked: this.env.ALLOW_STACKED_DECKS === "true",
+    });
   }
 
   /** A request that arrives again costs nothing, also while its first copy is still being checked. */
@@ -215,7 +189,7 @@ export class MatchRoom implements DurableObject {
 
   async #checkLimit(sessionId: string, id: string, action: LimitedAction) {
     return (
-      earlierReply(await this.load(), sessionId, id) !== undefined ||
+      hasReply(await this.load(), sessionId, id, Date.now()) ||
       (await isWithinLimit(this.env, sessionId, action))
     );
   }
@@ -265,12 +239,7 @@ export class MatchRoom implements DurableObject {
 
   async #lobby() {
     const room = await this.load();
-    if (!room || room.match.status === "completed") {
-      return null;
-    }
-    const { matchId, lobbyCode, status, players } = room.match;
-    const usedColorIds = players.flatMap(({ colorId }) => (colorId === undefined ? [] : [colorId]));
-    return { matchId, lobbyCode, status, usedColorIds };
+    return room && lobbyFor(room.match);
   }
 
   async #greet(socket: WebSocket, sessionId: string) {
@@ -315,11 +284,6 @@ export class MatchRoom implements DurableObject {
     }
   }
 }
-
-const earlierReply = (room: StoredRoom | null, sessionId: string, id: string) =>
-  room?.replies.find(
-    (reply) => reply.sessionId === sessionId && reply.id === id && reply.expiresAt > Date.now(),
-  );
 
 /** Sending to a socket that is closing throws, which would keep the news from everyone after it. */
 function send(socket: WebSocket, frame: (typeof ServerFrame)["Type"]) {

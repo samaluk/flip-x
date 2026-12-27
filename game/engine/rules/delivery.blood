@@ -1,0 +1,55 @@
+namespace flipx.wire
+
+@derive(std.Json)
+priv struct Reply {
+    @std.Json(rename_all: "camelCase") session_id: str,
+    id: str,
+    version: i64,
+    expires_at: i64,
+}
+
+@derive(std.Json)
+priv struct Delivery {
+    @std.Json(rename_all: "camelCase") id: str,
+    now: i64,
+    replies: Vec<Reply>,
+    allow_stacked: bool,
+}
+
+priv fn earlier(replies: Vec<Reply>, session: str, id: str, now: i64) -> Option<i64> {
+    for r in replies {
+        if r.expires_at > now && r.session_id == session && r.id == id { return .Some(r.version) }
+    }
+    .None
+}
+
+priv fn remember(d: Delivery, session: str, version: i64) -> Vec<Reply> {
+    let replies: Vec<Reply> = [r.clone() for r in d.replies if r.expires_at > d.now]
+    replies.push(Reply { session_id: session.clone(), id: d.id.clone(), version, expires_at: d.now + 300000 })
+    replies
+}
+
+@derive(std.Json)
+priv struct Lobby {
+    @std.Json(rename_all: "camelCase") match_id: str,
+    lobby_code: str,
+    status: flipx.MatchStatus,
+    used_color_ids: Vec<str>,
+}
+
+priv fn lobby(s: State) -> Option<Lobby> {
+    if s.status == .Completed { return .None }
+    let used: Vec<str> = []
+    for p in s.players { if p.color_id is .Some(c) { used.push(c.clone()) } }
+    .Some(Lobby { match_id: s.match_id.clone(), lobby_code: s.lobby_code.clone(), status: s.status, used_color_ids: used })
+}
+
+priv fn code(random: u32) -> str {
+    let chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    let result: str = ""
+    for i in 0..4 {
+        let index = (random.to_u64() >> (5 * i)) & 31
+        result.push(chars[index..index+1])
+    }
+    result
+}

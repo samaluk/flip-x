@@ -1,7 +1,7 @@
 import { Effect, Result } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createMatch } from "@/game/application/match-room";
+import { createMatch, decideRequest, hasReply } from "@/game/application/match-room";
 import { stackedDeck } from "@/tests/builders/cards";
 import { MatchTable, sessionOf } from "@/tests/builders/match-table";
 
@@ -223,5 +223,27 @@ describe("game", () => {
     expect(seen).not.toContain(sessionOf("Host"));
     expect(seen).not.toContain(sessionOf("Guest"));
     expect(seen).not.toContain("card-2");
+  });
+});
+
+it("honors stored replies at upgrade and expires them at the exact deadline", () => {
+  const table = MatchTable.open("Host", "Guest");
+  const sessionId = sessionOf("Host");
+  const reply = { sessionId, id: "before-upgrade", version: 0, expiresAt: 300000 };
+  const room = { match: table.state, replies: [reply] };
+  const request = {
+    type: "UPDATE_SETTINGS",
+    expectedVersion: 0,
+    patch: { targetScore: 250 },
+  } as const;
+  const retry = (now: number) =>
+    decideRequest(room, sessionId, request, { id: reply.id, now, allowStacked: false });
+  expect(hasReply(room, sessionId, reply.id, 299999)).toBe(true);
+  expect(hasReply(room, sessionOf("Guest"), reply.id, 299999)).toBe(false);
+  expect(retry(299999)).toEqual({ outcome: { accepted: { version: 0 } } });
+  expect(hasReply(room, sessionId, reply.id, 300000)).toBe(false);
+  expect(retry(300000)).toMatchObject({
+    outcome: { accepted: { version: 1 } },
+    next: { match: { targetScore: 250 }, replies: [{ ...reply, version: 1, expiresAt: 600000 }] },
   });
 });
