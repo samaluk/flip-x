@@ -4,7 +4,7 @@ import { useExtracted } from "next-intl";
 import { startTransition, useEffect, useReducer } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
-import { createMatch, findLobby, joinByCode } from "@/game/client/match-server";
+import { createMatch, findLobby, joinByCode, type JoinedMatch } from "@/game/client/match-server";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 import { setupScreen, updateHome } from "@/game/client/setup";
 import { playerNameIssueMessage } from "@/shared/lib/player-name-issue-message";
@@ -78,20 +78,20 @@ export function useHomeMatchSetup() {
       return;
     }
     dispatch({ kind: "submit" });
-    let reason: string | undefined;
+    let result: JoinedMatch | undefined;
     try {
-      const result = join ? await joinByCode(join) : create ? await createMatch(create) : undefined;
-      if (!result) throw new Error("Missing lobby submission");
-      if (Result.isFailure(result)) {
-        reason = result.failure._tag;
-        toast.error(translateError(result.failure));
-        return;
-      }
-      startTransition(() => prefetchAndPushGameMatch(router, result.success.matchId));
+      result = join ? await joinByCode(join) : create ? await createMatch(create) : undefined;
     } catch {
+      result = undefined;
+    }
+    const reason = result && Result.isFailure(result) ? result.failure._tag : undefined;
+    dispatch({ kind: "finish", reason });
+    if (!result) {
       toast.error(join ? t("Could not join the game.") : t("Could not create the match."));
-    } finally {
-      dispatch({ kind: "finish", reason });
+    } else if (Result.isFailure(result)) {
+      toast.error(translateError(result.failure));
+    } else {
+      startTransition(() => prefetchAndPushGameMatch(router, result.success.matchId));
     }
   }
   return {
