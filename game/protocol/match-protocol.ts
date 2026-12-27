@@ -50,7 +50,6 @@ export const ClientFrame = Schema.Union([
   Schema.Struct({ type: Schema.Literal("request"), ...RequestEnvelope }),
   Schema.Struct({ type: Schema.Literal("ping") }),
 ]);
-export type ClientFrame = (typeof ClientFrame)["Type"];
 
 export const MatchOutcome = Schema.Union([
   Schema.Struct({ accepted: Schema.Struct({ version: Schema.Number }) }),

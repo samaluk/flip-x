@@ -99,7 +99,7 @@ export const Rejection = Schema.Literals([
   "StaleGameState",
 ]);
 const Permission = Schema.NullOr(Rejection);
-export const Permissions = Schema.Struct({
+const Permissions = Schema.Struct({
   join: Permission,
   updateSettings: Permission,
   startMatch: Permission,

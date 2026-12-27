@@ -44,9 +44,6 @@ class InvalidGameSettings extends Schema.TaggedError<InvalidGameSettings>()("Inv
   message: Schema.String,
 }) {}
 
-export const invalidGameSettings = (): AppError =>
-  new InvalidGameSettings({ message: W.InvalidGameSettings });
-
 class LobbyCodeUnavailable extends Schema.TaggedError<LobbyCodeUnavailable>()(
   "LobbyCodeUnavailable",
   { message: Schema.String },
