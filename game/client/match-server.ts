@@ -38,8 +38,18 @@ export async function createMatch(match: CreateMatchBody): Promise<JoinedMatch> 
   return joined(matchId, outcome);
 }
 
-export async function findLobby(lobbyCode: string, signal?: AbortSignal): Promise<Lobby | null> {
-  return decodeLobby(await call(`/lobbies/${encodeURIComponent(lobbyCode)}`, { signal }));
+export async function findLobby(
+  lobbyCode: string,
+  sessionId: string,
+  signal?: AbortSignal,
+): Promise<Lobby | null> {
+  return decodeLobby(
+    await call(`/lobbies/${encodeURIComponent(lobbyCode)}`, {
+      method: "POST",
+      body: JSON.stringify({ sessionId }),
+      signal,
+    }),
+  );
 }
 
 export type JoinByCode = {
@@ -54,7 +64,7 @@ export async function joinByCode({
   lobbyCode,
   ...player
 }: JoinByCode): Promise<JoinedMatch> {
-  const lobby = await findLobby(lobbyCode);
+  const lobby = await findLobby(lobbyCode, sessionId);
   if (!lobby) {
     return Result.fail(lobbyNotFound());
   }

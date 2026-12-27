@@ -14,7 +14,7 @@ export type GamePageContentProps = {
   matchId: string;
   snapshot: MatchSnapshot;
   playerName: string;
-  selectedColorId: PlayerColorId;
+  selectedColorId: PlayerColorId | null;
   usedColorIds: string[];
   isJoining: boolean;
   joinFormAction: () => void;

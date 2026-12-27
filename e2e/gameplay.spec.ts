@@ -60,13 +60,40 @@ test.describe("gameplay", () => {
       "Lobby code copied!",
     );
 
-    await guestPage.goto(`/?code=${lobbyCode}`, { waitUntil: "domcontentloaded" });
-    const joinForm = await waitForHydratedJoinByCodeForm(guestPage, lobbyCode);
+    const requests: string[] = [];
+    guestPage.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith("/lobbies/") || pathname.endsWith("/requests"))
+        requests.push(pathname);
+    });
+    await guestPage.goto("/?code=A%21BC", { waitUntil: "domcontentloaded" });
+    const joinForm = await waitForHydratedJoinByCodeForm(guestPage, "A!BC");
     const guestName = `Guest ${suffix}`;
     const nameInput = joinForm.locator("#playerName");
     await nameInput.fill(guestName);
     await expect(nameInput).toHaveValue(guestName);
 
+    const code = joinForm.locator("#joinCode");
+    await expect(code).toHaveAccessibleDescription("Enter 4 characters using A–Z or 0–9.");
+    const joinButton = joinForm.getByRole("button", { name: /Join Game/i });
+    await expect(joinButton).toBeDisabled();
+    await code.press("Enter");
+    for (const invalid of ["ſABC", "AB12!"]) {
+      await code.fill(invalid);
+      await expect(code).toHaveValue(invalid);
+      await expect(code).toHaveAccessibleDescription("Enter 4 characters using A–Z or 0–9.");
+      await expect(joinButton).toBeDisabled();
+    }
+    expect(requests).toEqual([]);
+    await code.selectText();
+    await code.pressSequentially(lobbyCode.toLowerCase());
+    await expect(code).toHaveAccessibleDescription("");
+    await code.press("X");
+    await expect(code).toHaveValue(`${lobbyCode}X`);
+    await expect(joinButton).toBeDisabled();
+    await code.press("Backspace");
+    await expect(code).toHaveAccessibleDescription("");
+    await nameInput.focus();
     await expect(joinForm.getByRole("radio", { name: "Cyan" })).toBeDisabled();
     const firstAvailableColor = joinForm.getByRole("radio", { name: "Mint" });
     await nameInput.press("Tab");
@@ -76,7 +103,6 @@ test.describe("gameplay", () => {
     await expect(guestColor).toBeFocused();
     await expect(guestColor).toHaveAttribute("aria-checked", "true");
 
-    const joinButton = joinForm.getByRole("button", { name: /Join Game/i });
     await waitForEnabled(joinButton);
     await joinButton.press("Enter");
 

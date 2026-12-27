@@ -157,6 +157,11 @@ msgid "Player color"
 msgstr "Color del jugador"
 
 #: game/ui/_generated/messages.ts
+msgctxt "MatchSetup.Q9xe5r"
+msgid "All player colors are taken. This game is full."
+msgstr "Todos los colores están ocupados. La partida está llena."
+
+#: game/ui/_generated/messages.ts
 msgctxt "MatchSetup.oeFpdf"
 msgid "Create New Game"
 msgstr "Crear nueva partida"
@@ -185,6 +190,11 @@ msgstr "Entrar"
 msgctxt "Lobby.vaiSyy"
 msgid "Lobby code"
 msgstr "Codigo de la sala"
+
+#: game/ui/_generated/messages.ts
+msgctxt "Lobby.fwCEJr"
+msgid "Enter 4 characters using A–Z or 0–9."
+msgstr "Escribe 4 caracteres usando A–Z o 0–9."
 
 #: game/ui/_generated/messages.ts
 msgctxt "Lobby.SexVvY"

@@ -162,6 +162,8 @@ const attributes = new Set([
   "aria-hidden",
   "data-session-ready",
   "aria-live",
+  "aria-invalid",
+  "aria-describedby",
   "data-testid",
   "data-slot",
   "data-status",

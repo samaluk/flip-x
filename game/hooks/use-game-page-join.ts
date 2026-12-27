@@ -43,7 +43,7 @@ export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
   });
 
   const [, joinFormAction, isJoining] = useActionState(async () => {
-    if (!seat) {
+    if (!seat || !selectedColorId) {
       if (issue && issue !== "code") toast.error(getPlayerNameIssueToast(issue));
       return null;
     }

@@ -1,19 +1,13 @@
 import { expect, it } from "vite-plus/test";
 
-import {
-  claimCode,
-  limitedAction,
-  presence,
-  reserve,
-  spend,
-  validLobbyCode,
-} from "@/game/application/delivery";
+import { claimCode, limitedAction, presence, reserve, spend } from "@/game/application/delivery";
+import { readLobbyCode } from "@/game/logic/lobby-code";
 
 it("keeps imported codes usable even when they contain letters the generator avoids", () => {
-  expect(validLobbyCode("I0O1")).toBe(true);
-  expect(validLobbyCode("AB C")).toBe(false);
-  expect(validLobbyCode("ÁBC")).toBe(false);
-  expect(validLobbyCode("ABCDE")).toBe(false);
+  expect(readLobbyCode("i0o1")).toEqual({ valid: true, normalized: "I0O1" });
+  for (const code of ["AB C", "ÁBC", "ABCDE", "ſABC", "ß12"]) {
+    expect(readLobbyCode(code)).toEqual({ valid: false, normalized: code });
+  }
 });
 
 it("preserves the session buckets and their fractional refill across restarts", () => {

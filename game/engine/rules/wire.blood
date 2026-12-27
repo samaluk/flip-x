@@ -158,7 +158,7 @@ priv enum RequestWire {
     Spend { action: str, now: i64, bucket: Option<Bucket> },
     Validate { code: str },
     Earlier { replies: Vec<Reply>, session: str, id: str, now: i64 },
-    Lobby { state: State },
+    Lobby { state: State, session: Option<str> },
     Reserve { previous: Option<Reservation>, success: bool, random: u32 },
     Claim { owner: Option<str>, id: str },
     Loading { game: bool },
@@ -227,7 +227,7 @@ priv enum ResponseWire {
     Presence { plan: Presence },
     Limit { action: Option<str> },
     Spend { next: Option<Bucket> },
-    Valid { code: bool },
+    Valid { code: bool, normalized: str },
     Known { found: bool },
     Lookup { lobby: Option<Lobby> },
     Reserve { plan: Reservation },
@@ -499,9 +499,12 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Presence { visitors, now, event, index, previous } => .Presence { plan: presence(visitors, now, event, index, previous) }
         .Limit { kind } => .Limit { action: limited_action(kind) }
         .Spend { action, now, bucket } => .Spend { next: spend(action, now, bucket) }
-        .Validate { code } => .Valid { code: valid_code(code) }
+        .Validate { code } => {
+            let normalized = normalize_code(code)
+            .Valid { code: valid_code(normalized), normalized }
+        }
         .Earlier { replies, session, id, now } => .Known { found: earlier(replies, session, id, now).is_some() }
-        .Lobby { state } => .Lookup { lobby: lobby(state) }
+        .Lobby { state, session } => .Lookup { lobby: lobby(state, session) }
         .Loading { game } => .Tree { root: if game { game_loading() } else { home_loading() } }
         .HomePage { view, name, code, ready } => .Tree { root: home_view(view, name, code, ready) }
         .Panel { snapshot, settings, busy } => .Tree { root: settings_panel(snapshot,settings,busy) }

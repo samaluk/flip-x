@@ -1,6 +1,7 @@
 import { expect, it } from "vite-plus/test";
 
 import { setupScreen, updateHome } from "@/game/client/setup";
+import { MatchTable } from "@/tests/builders/match-table";
 import { interact } from "@/game/client/screen";
 
 it("ignores a lobby lookup after cancellation, a code change or a color conflict", () => {
@@ -51,6 +52,31 @@ it("keeps a rejected color out of the next join even before the first lookup", (
     disabled: false,
   });
   expect(setupScreen({ ...input, code: "B0AT" }).join?.playerColorId).toBe("cyan");
+});
+
+it("emits no join or seat request after the last color is taken", () => {
+  const table = MatchTable.open(...Array.from({ length: 20 }, (_, i) => `Player ${i}`));
+  const { players, permissions } = table.seenBy("Visitor");
+  const used = players.slice(1).map((player) => player.colorId!);
+  const player = { name: "Ada", session: "browser", color: "cyan" } as const;
+  const code = "ABCD";
+  const found = { kind: "found", code, revision: 0, used } as const;
+  const home = updateHome(updateHome(undefined, { kind: "init", code }), found);
+  expect(setupScreen({ ...home, ...player, code }).join?.playerColorId).toBe("cyan");
+  const full = updateHome(home, {
+    kind: "finish",
+    revision: 0,
+    reason: "PlayerColorAlreadyTaken",
+    color: "cyan",
+  });
+  const blocked = { disabled: true, selectedColorId: null, join: null, seat: null, create: null };
+  expect(setupScreen({ ...full, ...player, code })).toMatchObject(blocked);
+  expect(updateHome(full, found)).toEqual(full);
+  expect(setupScreen({ ...player, players })).toMatchObject(blocked);
+  expect(permissions?.join).toBe("PlayerColorAlreadyTaken");
+  expect(table.seenBy("Player 0").permissions?.join).toBeNull();
+  const refreshed = updateHome(full, { ...found, revision: full.revision });
+  expect(setupScreen({ ...refreshed, ...player, code }).join?.playerColorId).toBe("cyan");
 });
 
 it("issues one command at a time across different controls on the same table", () => {

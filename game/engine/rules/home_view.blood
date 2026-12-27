@@ -1,15 +1,21 @@
 namespace flipx.wire
 
-priv fn color_picker(label: str, selected: str, used: Vec<str>) -> Node {
+priv fn color_picker(label: str, selection: Option<str>, used: Vec<str>) -> Node {
+    let selected = selection.clone().unwrap_or("")
     let items: Vec<Node> = []
     for color in palette() {
         items.push(el("RadioGroupItem","",[]).key(color).attr("value",color)
             .attr("swatch",color).attr("variant","swatch").disabled(color != selected && used.contains(color)))
     }
+    let group = el("RadioGroup","grid-cols-10", move items).attr("value",selected)
+        .attr("choose","color").bind("aria-label",msg(label))
+    if selection.is_none() { group = group.attr("aria-describedby","colorHint") }
     div("flex flex-col gap-2", [
         div("text-sm font-medium text-foreground",[msg(label)]),
-        el("RadioGroup","grid-cols-10", move items).attr("value",selected)
-            .attr("choose","color").bind("aria-label",msg(label))
+        group,
+        if selection.is_none() {
+            paragraph("text-sm text-foreground",msg("MatchSetup.full")).attr("id","colorHint").attr("role","status")
+        } else { empty() }
     ])
 }
 
@@ -28,16 +34,22 @@ priv fn create_form(disabled: bool) -> Node {
     ])
 }
 
-priv fn join_form(code: str, disabled: bool) -> Node {
+priv fn join_form(code: str, view: SetupView) -> Node {
+    let invalid = !code.is_empty() && view.issue == .Some("code")
+    let field = el("Input","",[]).attr("id","joinCode").attr("value",code).attr("change","code")
+        .bind("placeholder",msg("Lobby.example")).attr("variant","code")
+    if invalid { field = field.attr("aria-invalid","true").attr("aria-describedby","joinCodeHint") }
     el("form","space-y-4", [
         div("flex flex-col gap-2", [
             el("label","text-sm font-medium text-foreground",[msg("Lobby.code")]).attr("htmlFor","joinCode"),
-            el("Input","",[]).attr("id","joinCode").attr("value",code).attr("change","code")
-                .bind("placeholder",msg("Lobby.example")).attr("variant","code").attr("maxLength","4")
+            field,
+            if invalid {
+                paragraph("text-sm text-foreground",msg("Lobby.format")).attr("id","joinCodeHint").attr("role","status")
+            } else { empty() }
         ]),
         div("flex gap-3", [
             button("xl","outline","flex-1",[msg("MatchSetup.cancel")]).attr("type","button").attr("click","cancel"),
-            button("xl","default","flex-1",[msg("MatchSetup.join")]).attr("type","submit").disabled(disabled)
+            button("xl","default","flex-1",[msg("MatchSetup.join")]).attr("type","submit").disabled(view.disabled)
         ])
     ]).attr("submit","submit")
 }
@@ -58,7 +70,7 @@ priv fn home_view(view: SetupView, name: str, code: str, ready: bool) -> Node {
                         .bind("placeholder",msg("MatchSetup.placeholder")).attr("maxLength","20")
                 ]),
                 color_picker("MatchSetup.color",view.selected_color_id,view.used_color_ids),
-                if joining { join_form(code,view.disabled) } else { create_form(view.disabled) }
+                if joining { join_form(code,view) } else { create_form(view.disabled) }
             ])
         ])
     ]).attr("data-session-ready", if ready { "true" } else { "false" })

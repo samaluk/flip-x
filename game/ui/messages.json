@@ -6,6 +6,7 @@
     "name": "Your name",
     "placeholder": "Enter your name",
     "color": "Player color",
+    "full": "All player colors are taken. This game is full.",
     "create": "Create New Game",
     "or": "or",
     "open": "Join Existing Game",
@@ -14,6 +15,7 @@
   },
   "Lobby": {
     "code": "Lobby code",
+    "format": "Enter 4 characters using A–Z or 0–9.",
     "example": "ABCD"
   },
   "Game": {

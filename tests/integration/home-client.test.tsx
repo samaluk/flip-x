@@ -11,6 +11,7 @@ import {
   nameAlreadyTaken,
   playerColorAlreadyTaken,
 } from "@/shared/lib/errors/domain";
+import { getPlayerColor } from "@/shared/lib/player-colors";
 import { withIntlEn } from "@/tests/test-intl";
 
 const mockPrefetch = vi.fn();
@@ -289,6 +290,32 @@ describe("HomeClient", () => {
     expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/match-123");
   });
 
+  it("explains a full lobby and blocks another submit if the last color is rejected", async () => {
+    mockInitialQueryCode = "GAME";
+    mockFindLobby
+      .mockResolvedValueOnce({
+        usedColorIds: Array.from({ length: 19 }, (_, i) => getPlayerColor(null, i + 1)!.id),
+      })
+      .mockRejectedValueOnce(new Error("Disconnected"));
+    mockJoinByCode.mockResolvedValueOnce(Result.fail(playerColorAlreadyTaken({ colorId: "cyan" })));
+    render(withIntlEn(<HomeClient />));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Mint" })).toBeDisabled());
+    const join = screen.getByRole("button", { name: "Join Game" });
+    await act(async () => {
+      fireEvent.click(join);
+    });
+    expect(join).toBeDisabled();
+    expect(screen.getByRole("radiogroup")).toHaveAccessibleDescription(
+      "All player colors are taken. This game is full.",
+    );
+    expect(screen.queryByRole("radio", { checked: true })).toBeNull();
+    await act(async () => {
+      fireEvent.submit(join.closest("form")!);
+    });
+    expect(mockJoinByCode.mock.calls.map(([request]) => request.playerColorId)).toEqual(["cyan"]);
+  });
+
   it.each(["🎲", "ÁBC", "A!BC"])(
     "blocks invalid code %s before lookup or submission",
     async (code) => {
@@ -296,12 +323,22 @@ describe("HomeClient", () => {
       render(withIntlEn(<HomeClient />));
       fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
       expect(screen.getByRole("button", { name: "Join Game" })).toBeDisabled();
+      const field = screen.getByLabelText("Lobby code");
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription("Enter 4 characters using A–Z or 0–9.");
       await act(async () => {
-        fireEvent.submit(screen.getByLabelText("Lobby code").closest("form")!);
+        fireEvent.submit(field.closest("form")!);
       });
       expect(mockToast.error).toHaveBeenCalledWith("Please enter a 4-character code.");
       expect(mockFindLobby).not.toHaveBeenCalled();
       expect(mockJoinByCode).not.toHaveBeenCalled();
+      await act(async () => {
+        fireEvent.change(field, { target: { value: "ab12" } });
+      });
+      expect(field).not.toHaveAttribute("aria-invalid", "true");
+      expect(field).not.toHaveAccessibleDescription();
+      expect(screen.getByRole("button", { name: "Join Game" })).toBeEnabled();
+      expect(mockFindLobby.mock.calls.map(([code]) => code)).toEqual(["AB12"]);
     },
   );
 

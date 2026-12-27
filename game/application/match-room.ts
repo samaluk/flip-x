@@ -64,8 +64,8 @@ function changedState(result: ReturnType<typeof decodeChange>) {
   return result.changed.state;
 }
 
-export function lobbyFor(state: MatchState) {
-  return decodeLobby(callEngine({ lobby: { state } })).lookup.lobby;
+export function lobbyFor(state: MatchState, session?: string) {
+  return decodeLobby(callEngine({ lobby: { state, session } })).lookup.lobby;
 }
 
 export function hasReply(room: StoredRoom | null, session: string, id: string, now: number) {
@@ -101,7 +101,7 @@ function attempt(
     const seed = yield* Effect.all({ high: randomWord, low: randomWord });
     const details =
       request.type === "JOIN"
-        ? { name: request.playerName, colorId: request.playerColorId }
+        ? { name: request.playerName, colorId: request.playerColorId ?? "" }
         : { expectedVersion: request.expectedVersion, actualVersion: state.version };
     return yield* change(
       { perform: { state, session, request, keys, seed, delivery } },
