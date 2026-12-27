@@ -19,6 +19,9 @@ priv struct BrowserPlayer {
 priv struct BrowserTable {
     @std.Json(rename_all: "camelCase") status: flipx.MatchStatus,
     version: i64,
+    current_round_number: i64,
+    target_score: i64,
+    latest_event: Option<Latest>,
     is_host: Option<bool>,
     lobby_code: Option<str>,
     dealer_seat: i64,
@@ -68,7 +71,6 @@ priv struct Controls {
 priv struct Screen {
     @std.Json(rename_all: "camelCase") page: Vec<str>,
     header: Vec<str>,
-    table: Vec<str>,
     viewer: Option<Lane>,
     opponents: Vec<Lane>,
     active: Option<u64>,
@@ -185,7 +187,6 @@ priv fn render(t: BrowserTable, busy: bool) -> Screen {
     let bar = controls(t, active)
     let page: Vec<str> = ["header"]
     let header: Vec<str> = []
-    let table: Vec<str> = ["hud"]
     let edit = t.status == .Setup && t.is_host == .Some(true)
     let disabled = t.players.len() < flipx.MIN_PLAYERS
     if t.permissions is .Some(a) {
@@ -199,12 +200,8 @@ priv fn render(t: BrowserTable, busy: bool) -> Screen {
         page.push("settings")
     }
     page.push("table")
-    if !opponents.is_empty() { table.push("opponents") }
-    if own.is_some() { table.push("hand") }
-    table.push("history")
-    if !bar.buttons.is_empty() || bar.prompt.is_some() { table.push("desktop"); table.push("mobile") }
     Screen { lobby_actions: t.status == .Setup || own.is_none(), finished: t.status == .Completed,
-        page, header, table, viewer: own, columns: std.num.min(opponents.len(), 5), opponents, active, winner,
+        page, header, viewer: own, columns: std.num.min(opponents.len(), 5), opponents, active, winner,
         announcement: announce(t, winner, active), controls: bar, pending: busy || t.optimistic_turn.is_some(),
         can_edit: edit, start_disabled: disabled, invite: if t.lobby_code is .Some(code) { .Some("?code=$code") } else { .None } }
 }

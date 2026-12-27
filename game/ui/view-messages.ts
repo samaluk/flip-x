@@ -227,6 +227,71 @@ function usePlayerLaneMessages(): Messages {
     "PlayerLane.target": ({ name }) => t("Select {name} as target", { name }),
   };
 }
+function useGameTableMessages(): Messages {
+  const t = useExtracted("GameTable");
+  return {
+    "GameTable.hand": () => t("Your hand"),
+    "GameTable.actions": () => t("Turn actions"),
+    "GameTable.won": ({ points }) => t("You win the match with {points} points!", { points }),
+    "GameTable.winner": ({ name, points }) =>
+      t("{name} wins the match with {points} points!", { name, points }),
+    "GameTable.over": () => t("The match is over."),
+    "GameTable.scored": () => t("The round is scored and ready for the next deal."),
+    "GameTable.deciding": ({ name }) =>
+      t("{name} is deciding whether to push or bank points.", { name }),
+    "GameTable.waiting": () => t("Waiting for the next resolution."),
+    "GameTable.title": ({ id }) => t("Match {id}", { id }),
+    "GameTable.setup": () => t("setup"),
+    "GameTable.in_progress": () => t("in progress"),
+    "GameTable.completed": () => t("completed"),
+    "GameTable.race": ({ round, target }) =>
+      t("Round {round} of a race to {target} points.", { round, target }),
+    "GameTable.dealer": ({ n }) => t("Dealer position {n}", { n }),
+    "GameTable.winnerName": ({ name }) => t("Winner: {name}", { name }),
+    "GameTable.turn": ({ name }) => t("Turn: {name}", { name }),
+    "GameTable.updating": () => t("Updating"),
+    "GameTable.call": () => t("Table call"),
+    "GameTable.viewer": ({ name }) => t("You are playing as {name}", { name }),
+    "GameTable.observer": () => t("Join this game on this device to take turns."),
+    "GameTable.latest": () => t("Latest resolution"),
+    "GameTable.opponents": () => t("Opponents"),
+  };
+}
+function useEventsMessages(): Messages {
+  const t = useExtracted("Events");
+  return {
+    "Events.none": () => t("No table event has been logged yet."),
+    "Events.pending_action": ({ action }) => t("{action} is waiting for a target.", { action }),
+    "Events.second_chance_used": ({ duplicate }) =>
+      t("Second Chance discarded duplicate {duplicate} instead of busting the player.", {
+        duplicate,
+      }),
+    "Events.freeze_applied": () => t("Frozen! Points banked and out of round."),
+    "Events.flip_three_targeted": ({ cardsRemaining }) =>
+      t("Flip Three targeted! {cardsRemaining} cards to draw.", { cardsRemaining }),
+    "Events.flip3_hit": () => t("Card drawn."),
+    "Events.flip3_completed": () => t("Flip Three completed!"),
+    "Events.deferred_action": ({ action }) =>
+      t("{action} was queued until Flip Three finished.", { action }),
+    "Events.duplicate_bust": ({ duplicate }) =>
+      t("Drew duplicate {duplicate} — bust!", { duplicate }),
+    "Events.number_drawn": ({ numberValue }) =>
+      t("Revealed number {numberValue}.", { numberValue }),
+    "Events.flip7": () => t("Triggered flip-x!"),
+    "Events.modifier_drawn": ({ modifier }) =>
+      t("Player revealed modifier {modifier}.", { modifier }),
+    "Events.second_chance_held": () => t("Player stored a Second Chance card."),
+    "Events.second_chance_discarded": () =>
+      t("Extra Second Chance was discarded because no eligible recipient existed."),
+    "Events.second_chance_passed": () =>
+      t("Extra Second Chance was passed to another active player."),
+    "Events.initial_deal": ({ card }) =>
+      t("Initial deal revealed {card} for the player.", { card }),
+    "Events.stay": () => t("Stayed and banked points."),
+    "Events.hit": ({ card }) => t("Hit and revealed {card}.", { card }),
+    "Events.round_scored": ({ score }) => t("Round scored at {score} points.", { score }),
+  };
+}
 export function useViewMessages() {
   const messages: Messages = {
     ...useMatchSetupMessages(),
@@ -240,6 +305,8 @@ export function useViewMessages() {
     ...useRoundHistoryMessages(),
     ...useTurnControlsMessages(),
     ...usePlayerLaneMessages(),
+    ...useGameTableMessages(),
+    ...useEventsMessages(),
   };
   return (key: string, args: Record<string, string> = {}) => {
     const lookup = messages[key];

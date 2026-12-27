@@ -171,6 +171,8 @@ priv enum RequestWire {
     Summary { players: Vec<PublicPlayer> },
     Controls { snapshot: BrowserTable },
     PlayerLane { player: PublicPlayer, opts: LaneStyle, hand: HandView, dealing: Vec<str>, interactive: bool },
+    Table { snapshot: BrowserTable, busy: bool, id: str, frozen: bool },
+    Event { event: Option<Latest> },
     Card { card: flipx.Card, display: CardDisplay },
     ErrorPage { message: str },
     Home { state: Option<Home>, event: HomeEvent },
@@ -179,7 +181,6 @@ priv enum RequestWire {
     Hand { input: HandInput },
     Scoreboard { players: Vec<BrowserPlayer>, rounds: Vec<History>, winner: Option<str> },
     Sections { previous: Option<flipx.Phase>, current: Option<flipx.Phase>, opened: Option<Vec<str>> },
-    Render { snapshot: BrowserTable, busy: bool },
     Optimistic { snapshot: BrowserTable, pending: Vec<Request> },
     Interact { input: Interaction, busy: bool },
     Network { connection: Option<Connection>, event: NetworkEvent },
@@ -237,7 +238,6 @@ priv enum ResponseWire {
     Editor { view: Editor },
     Hand { view: HandView },
     Sections { opened: Vec<str> },
-    Rendered { screen: Screen },
     Preview { turn: Option<Optimistic> },
     Send { request: Option<Request> },
     Network { connection: Connection, effects: Effects },
@@ -512,6 +512,8 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Summary { players } => .Tree { root: score_summary(players) }
         .Controls { snapshot } => .Tree { root: turn_controls(render(snapshot,false).controls) }
         .PlayerLane { player, opts, hand, dealing, interactive } => .Tree { root: player_lane(player,opts,hand,dealing,interactive) }
+        .Table { snapshot, busy, id, frozen } => .Tree { root: table_view(snapshot,busy,id,frozen) }
+        .Event { event } => .Tree { root: event_text(event) }
         .Card { card, display } => .Tree { root: card_view(card,display) }
         .ErrorPage { message } => .Tree { root: error_view(message) }
         .Home { state, event } => .Home { state: home(move state, move event) }
@@ -520,7 +522,6 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Hand { input } => .Hand { view: hand_view(move input) }
         .Scoreboard { players, rounds, winner } => .Tree { root: history_table(players, rounds, winner) }
         .Sections { previous, current, opened } => .Sections { opened: sections(previous, current, opened) }
-        .Render { snapshot, busy } => .Rendered { screen: render(snapshot, busy) }
         .Optimistic { snapshot, pending } => .Preview { turn: optimistic(snapshot, pending) }
         .Interact { input, busy } => .Send { request: if busy { .None } else { .Some(command_for(move input)?) } }
         .Network { connection, event } => {

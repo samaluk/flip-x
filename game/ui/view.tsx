@@ -19,6 +19,11 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import {
   AlertCircleIcon,
+  AlertTriangleIcon,
+  CircleDotIcon,
+  TrophyIcon,
+  UserRoundIcon,
+  UsersIcon,
   CrosshairIcon,
   UserIcon,
   RefreshCwIcon,
@@ -35,6 +40,7 @@ import { createElement, type ElementType, type ReactNode, type SyntheticEvent } 
 
 import { callEngine } from "@/game/logic/wasm-module";
 import { Avatar, AvatarBadge, AvatarFallback } from "@/shared/ui/avatar";
+import { Card, CardContent } from "@/shared/ui/card";
 import { Badge } from "@/shared/ui/badge";
 import { getPlayerColor, playerInitials } from "@/shared/lib/player-colors";
 import { Button } from "@/shared/ui/button";
@@ -58,6 +64,8 @@ const Node: Schema.Codec<ViewNode> = Schema.Struct({
 });
 const decode = Schema.decodeUnknownSync(Schema.Struct({ tree: Schema.Struct({ root: Node }) }));
 const elements: Record<string, ElementType> = {
+  Card,
+  CardContent,
   table: "table",
   thead: "thead",
   tbody: "tbody",
@@ -103,6 +111,11 @@ const elements: Record<string, ElementType> = {
   RadioGroup,
   RadioGroupItem,
   AlertCircleIcon,
+  AlertTriangleIcon,
+  CircleDotIcon,
+  TrophyIcon,
+  UserRoundIcon,
+  UsersIcon,
   CrosshairIcon,
   UserIcon,
   RefreshCwIcon,
@@ -120,6 +133,7 @@ const elements: Record<string, ElementType> = {
 };
 
 export type Bindings = {
+  selection?: Record<string, { value: string[]; onValueChange: (value: string[]) => void }>;
   slots?: Record<string, (data: string) => ReactNode>;
   click?: Record<string, (value: string) => void>;
   change?: Record<string, (value: string) => void>;
@@ -150,6 +164,7 @@ const attributes = new Set([
   "aria-live",
   "data-testid",
   "data-slot",
+  "data-status",
   "role",
   "fill",
   "stroke",
@@ -169,6 +184,20 @@ const styles = new Set([
 ]);
 const spring = { type: "spring", stiffness: 300, damping: 20 };
 const motions: Record<string, object> = {
+  list: {
+    initial: "hidden",
+    animate: "show",
+    variants: {
+      hidden: { opacity: 0 },
+      show: { opacity: 1, transition: { staggerChildren: 0.06 } },
+    },
+  },
+  item: {
+    variants: {
+      hidden: { opacity: 0, y: 10 },
+      show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 120, damping: 20 } },
+    },
+  },
   tap: { whileTap: { scale: 0.97 }, transition: spring },
   hover: { whileHover: { scale: 1.04, y: -2 }, transition: spring },
   hoverSmall: { whileHover: { scale: 1.03, y: -1 }, transition: spring },
@@ -227,6 +256,9 @@ function eventProperty(
   data: string,
 ) {
   switch (key) {
+    case "selection":
+      Object.assign(props, bindings.selection?.[value]);
+      return;
     case "action":
       props.action = bindings.submit?.[value];
       return;

@@ -1,16 +1,16 @@
-import { renderHook } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { LatestRoundEvent } from "@/game/logic/latest-round-event";
-import { useLatestRoundEventBody } from "@/game/ui/use-round-event-format";
+import { View } from "@/game/ui/view";
 import { IntlEnProvider } from "@/tests/test-intl";
 
-describe("useLatestRoundEventBody", () => {
+describe("Blood event messages", () => {
   function formatEvent(event: LatestRoundEvent | null): string {
-    const { result } = renderHook(() => useLatestRoundEventBody(event), {
+    const { container } = render(<View request={{ event: { event } }} />, {
       wrapper: IntlEnProvider,
     });
-    return result.current;
+    return container.textContent;
   }
 
   it("returns default message when latest event is null", () => {
