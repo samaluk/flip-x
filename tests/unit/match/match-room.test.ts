@@ -6,6 +6,36 @@ import { stackedDeck } from "@/tests/builders/cards";
 import { MatchTable, sessionOf } from "@/tests/builders/match-table";
 
 describe("lobby", () => {
+  it("changes who can start without consuming a version when a second player joins", () => {
+    const table = MatchTable.open("Host");
+    const start = { type: "START_MATCH", expectedVersion: 0 } as const;
+    const edit = {
+      type: "UPDATE_SETTINGS",
+      expectedVersion: 0,
+      patch: { targetScore: 250 },
+    } as const;
+    expect(table.rejection("Host", start)).toBe("InsufficientPlayers");
+    expect(table.rejection("Host", edit)).toBeNull();
+
+    table.send("Guest", { type: "JOIN", playerName: "Guest" });
+
+    expect(table.seenBy("Host")).toMatchObject({
+      viewerPlayerId: "match-1:0",
+      version: 0,
+      isHost: true,
+    });
+    expect(table.seenBy("Guest")).toMatchObject({
+      viewerPlayerId: "match-1:1",
+      version: 0,
+      isHost: false,
+    });
+    expect(table.rejection("Observer", start)).toBe("PlayerNotJoined");
+    expect(table.rejection("Observer", edit)).toBe("NotHost");
+    expect(table.rejection("Guest", start)).toBe("NotHost");
+    expect(table.rejection("Guest", edit)).toBe("NotHost");
+    expect(table.send("Host", start)).toMatchObject({ version: 1, status: "in_progress" });
+  });
+
   it("opens with the host seated and lets a guest join in their color", () => {
     const table = MatchTable.open("Host");
     expect(table.seenBy("Host")).toMatchObject({
