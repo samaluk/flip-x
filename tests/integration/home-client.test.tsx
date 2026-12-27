@@ -296,12 +296,22 @@ describe("HomeClient", () => {
       render(withIntlEn(<HomeClient />));
       fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
       expect(screen.getByRole("button", { name: "Join Game" })).toBeDisabled();
+      const field = screen.getByLabelText("Lobby code");
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription("Enter 4 characters using A–Z or 0–9.");
       await act(async () => {
-        fireEvent.submit(screen.getByLabelText("Lobby code").closest("form")!);
+        fireEvent.submit(field.closest("form")!);
       });
       expect(mockToast.error).toHaveBeenCalledWith("Please enter a 4-character code.");
       expect(mockFindLobby).not.toHaveBeenCalled();
       expect(mockJoinByCode).not.toHaveBeenCalled();
+      await act(async () => {
+        fireEvent.change(field, { target: { value: "ab12" } });
+      });
+      expect(field).not.toHaveAttribute("aria-invalid", "true");
+      expect(field).not.toHaveAccessibleDescription();
+      expect(screen.getByRole("button", { name: "Join Game" })).toBeEnabled();
+      expect(mockFindLobby.mock.calls.map(([code]) => code)).toEqual(["AB12"]);
     },
   );
 

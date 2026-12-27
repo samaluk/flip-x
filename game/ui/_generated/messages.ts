@@ -21,6 +21,7 @@ function useLobbyMessages(): Lookup {
   const t = useExtracted("Lobby");
   return {
     "Lobby.code": () => t("Lobby code"),
+    "Lobby.format": () => t("Enter 4 characters using A–Z or 0–9."),
     "Lobby.example": () => t("ABCD"),
   };
 }

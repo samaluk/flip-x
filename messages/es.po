@@ -187,6 +187,11 @@ msgid "Lobby code"
 msgstr "Codigo de la sala"
 
 #: game/ui/_generated/messages.ts
+msgctxt "Lobby.fwCEJr"
+msgid "Enter 4 characters using A–Z or 0–9."
+msgstr "Escribe 4 caracteres usando A–Z o 0–9."
+
+#: game/ui/_generated/messages.ts
 msgctxt "Lobby.SexVvY"
 msgid "ABCD"
 msgstr "ABCD"
