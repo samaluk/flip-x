@@ -119,132 +119,11 @@ msgctxt "Game.OAc2rT"
 msgid "The requested match is unavailable or has not been created yet."
 msgstr "The requested match is unavailable or has not been created yet."
 
-#: game/screens/game-page-content.tsx
+#: game/screens/game-settings-panel.tsx
 #: game/ui/view-messages.ts
-msgctxt "Game.rtACcE"
-msgid "Copy invite link"
-msgstr "Copy invite link"
-
-#: game/screens/game-page-content.tsx
-#: game/ui/view-messages.ts
-msgctxt "Game.rGvOhK"
-msgid "Join the game"
-msgstr "Join the game"
-
-#: game/screens/game-page-content.tsx
-#: game/ui/view-messages.ts
-msgctxt "Game.A7KXYH"
-msgid "Enter your name to claim a seat at the table."
-msgstr "Enter your name to claim a seat at the table."
-
-#: game/screens/game-page-content.tsx
-#: game/ui/view-messages.ts
-msgctxt "Game.vlKhIl"
-msgid "Your name"
-msgstr "Your name"
-
-#: game/screens/game-page-content.tsx
-#: game/ui/view-messages.ts
-msgctxt "Game.7ERAwR"
-msgid "Join Game"
-msgstr "Join Game"
-
-#: game/screens/game-page-content.tsx
-#: game/ui/view-messages.ts
-msgctxt "Game.7rG3A8"
-msgid "Player color"
-msgstr "Player color"
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.HJEJo0"
-msgid "Classic"
-msgstr "Classic"
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.fUDl2h"
-msgid "Extended"
-msgstr "Extended"
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.59CWbw"
-msgid "Big Table"
-msgstr "Big Table"
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.V5yUQX"
-msgid "Official baseline. Best for 2-4 players."
-msgstr "Official baseline. Best for 2-4 players."
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.fkQcQo"
-msgid "Better for 4-5 players. More cards and a slightly longer match."
-msgstr "Better for 4-5 players. More cards and a slightly longer match."
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.12G277"
-msgid "Better for 6+ players. Larger deck, higher ceiling, longer match."
-msgstr "Better for 6+ players. Larger deck, higher ceiling, longer match."
-
-#: game/screens/game-settings-editor.tsx
 msgctxt "GameSettings.GY8bVw"
 msgid "Could not update game settings."
 msgstr "Could not update game settings."
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.LlUFYE"
-msgid "Recommended for this lobby: {preset}"
-msgstr "Recommended for this lobby: {preset}"
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.VKfWR3"
-msgid "Recommended"
-msgstr "Recommended"
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.3Rx6Qo"
-msgid "Advanced"
-msgstr "Advanced"
-
-#: game/screens/game-settings-editor.tsx
-#: game/screens/game-settings-summary.tsx
-msgctxt "GameSettings.37dv3i"
-msgid "Points to win"
-msgstr "Points to win"
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.zM-PPA"
-msgid "Max number card"
-msgstr "Max number card"
-
-#: game/screens/game-settings-editor.tsx
-msgctxt "GameSettings.gAhnbT"
-msgid "Cards will include numbers 0-{maxNumberCardValue}. Modifiers will go up to +{maxModifierValue}, plus x2."
-msgstr "Cards will include numbers 0-{maxNumberCardValue}. Modifiers will go up to +{maxModifierValue}, plus x2."
-
-#: game/screens/game-settings-panel.tsx
-msgctxt "GameSettings.ixKAYF"
-msgid "Game settings"
-msgstr "Game settings"
-
-#: game/screens/game-settings-summary.tsx
-msgctxt "GameSettings.oL0rU6"
-msgid "Locked"
-msgstr "Locked"
-
-#: game/screens/game-settings-summary.tsx
-msgctxt "GameSettings.d9iNyj"
-msgid "Cards"
-msgstr "Cards"
-
-#: game/screens/game-settings-summary.tsx
-msgctxt "GameSettings.BIAFqd"
-msgid "Modifiers"
-msgstr "Modifiers"
-
-#: game/screens/game-settings-summary.tsx
-msgctxt "GameSettings.mrOnjM"
-msgid "Mode"
-msgstr "Mode"
 
 #: game/screens/game-table-view.tsx
 msgctxt "GameTable.LdEa65"
@@ -373,44 +252,22 @@ msgid "Detailed scoring for the active or most recently completed round."
 msgstr "Detailed scoring for the active or most recently completed round."
 
 #: game/screens/lobby-code-display.tsx
+#: game/ui/view-messages.ts
 msgctxt "LobbyCodeDisplay.NilGOF"
 msgid "Lobby code copied!"
 msgstr "Lobby code copied!"
 
 #: game/screens/lobby-code-display.tsx
+#: game/ui/view-messages.ts
 msgctxt "LobbyCodeDisplay.acjeOD"
 msgid "Could not copy the code."
 msgstr "Could not copy the code."
 
-#: game/screens/lobby-code-display.tsx
-msgctxt "LobbyCodeDisplay.vaiSyy"
-msgid "Lobby code"
-msgstr "Lobby code"
-
-#: game/screens/lobby-code-display.tsx
-msgctxt "LobbyCodeDisplay.p556q3"
-msgid "Copied"
-msgstr "Copied"
-
-#: game/screens/lobby-code-display.tsx
-msgctxt "LobbyCodeDisplay.4l6vz1"
-msgid "Copy"
-msgstr "Copy"
-
 #: game/screens/start-game-button.tsx
+#: game/ui/view-messages.ts
 msgctxt "StartGameButton.-bi6ia"
 msgid "Could not start the game."
 msgstr "Could not start the game."
-
-#: game/screens/start-game-button.tsx
-msgctxt "StartGameButton.3qXa2f"
-msgid "Starting..."
-msgstr "Starting..."
-
-#: game/screens/start-game-button.tsx
-msgctxt "StartGameButton.MxeQIj"
-msgid "Start Game"
-msgstr "Start Game"
 
 #: game/ui/player-lane-sections.tsx
 msgctxt "PlayerLane.1PCThj"
@@ -863,6 +720,36 @@ msgid "Try again"
 msgstr "Try again"
 
 #: game/ui/view-messages.ts
+msgctxt "Game.rtACcE"
+msgid "Copy invite link"
+msgstr "Copy invite link"
+
+#: game/ui/view-messages.ts
+msgctxt "Game.rGvOhK"
+msgid "Join the game"
+msgstr "Join the game"
+
+#: game/ui/view-messages.ts
+msgctxt "Game.A7KXYH"
+msgid "Enter your name to claim a seat at the table."
+msgstr "Enter your name to claim a seat at the table."
+
+#: game/ui/view-messages.ts
+msgctxt "Game.vlKhIl"
+msgid "Your name"
+msgstr "Your name"
+
+#: game/ui/view-messages.ts
+msgctxt "Game.7ERAwR"
+msgid "Join Game"
+msgstr "Join Game"
+
+#: game/ui/view-messages.ts
+msgctxt "Game.7rG3A8"
+msgid "Player color"
+msgstr "Player color"
+
+#: game/ui/view-messages.ts
 msgctxt "Cards.nm-yce"
 msgid "PLAY ON AN ACTIVE PLAYER"
 msgstr "PLAY ON AN ACTIVE PLAYER"
@@ -1036,6 +923,116 @@ msgstr "Action"
 msgctxt "Cards.CuXNi7"
 msgid "No. {label}"
 msgstr "No. {label}"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.HJEJo0"
+msgid "Classic"
+msgstr "Classic"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.fUDl2h"
+msgid "Extended"
+msgstr "Extended"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.59CWbw"
+msgid "Big Table"
+msgstr "Big Table"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.V5yUQX"
+msgid "Official baseline. Best for 2-4 players."
+msgstr "Official baseline. Best for 2-4 players."
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.fkQcQo"
+msgid "Better for 4-5 players. More cards and a slightly longer match."
+msgstr "Better for 4-5 players. More cards and a slightly longer match."
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.12G277"
+msgid "Better for 6+ players. Larger deck, higher ceiling, longer match."
+msgstr "Better for 6+ players. Larger deck, higher ceiling, longer match."
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.LlUFYE"
+msgid "Recommended for this lobby: {preset}"
+msgstr "Recommended for this lobby: {preset}"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.VKfWR3"
+msgid "Recommended"
+msgstr "Recommended"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.3Rx6Qo"
+msgid "Advanced"
+msgstr "Advanced"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.37dv3i"
+msgid "Points to win"
+msgstr "Points to win"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.zM-PPA"
+msgid "Max number card"
+msgstr "Max number card"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.gAhnbT"
+msgid "Cards will include numbers 0-{maxNumberCardValue}. Modifiers will go up to +{maxModifierValue}, plus x2."
+msgstr "Cards will include numbers 0-{maxNumberCardValue}. Modifiers will go up to +{maxModifierValue}, plus x2."
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.ixKAYF"
+msgid "Game settings"
+msgstr "Game settings"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.oL0rU6"
+msgid "Locked"
+msgstr "Locked"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.d9iNyj"
+msgid "Cards"
+msgstr "Cards"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.BIAFqd"
+msgid "Modifiers"
+msgstr "Modifiers"
+
+#: game/ui/view-messages.ts
+msgctxt "GameSettings.mrOnjM"
+msgid "Mode"
+msgstr "Mode"
+
+#: game/ui/view-messages.ts
+msgctxt "StartGameButton.3qXa2f"
+msgid "Starting..."
+msgstr "Starting..."
+
+#: game/ui/view-messages.ts
+msgctxt "StartGameButton.MxeQIj"
+msgid "Start Game"
+msgstr "Start Game"
+
+#: game/ui/view-messages.ts
+msgctxt "LobbyCodeDisplay.vaiSyy"
+msgid "Lobby code"
+msgstr "Lobby code"
+
+#: game/ui/view-messages.ts
+msgctxt "LobbyCodeDisplay.p556q3"
+msgid "Copied"
+msgstr "Copied"
+
+#: game/ui/view-messages.ts
+msgctxt "LobbyCodeDisplay.4l6vz1"
+msgid "Copy"
+msgstr "Copy"
 
 #: shared/connectivity/offline-feedback.tsx
 msgctxt "Connectivity.xEhFzj"

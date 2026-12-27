@@ -64,7 +64,7 @@ export function renderTable(snapshot: MatchSnapshot, busy = false) {
 
 export type Interaction =
   | { kind: "start" | "next" | "hit" | "stay"; version: number }
-  | { kind: "target"; version: number; target: string }
+  | { kind: "target" | "preset"; version: number; target: string }
   | {
       kind: "settings";
       version: number;

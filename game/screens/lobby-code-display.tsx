@@ -1,11 +1,10 @@
 "use client";
 
-import { CopyIcon, CheckIcon } from "lucide-react";
 import { useExtracted } from "next-intl";
 import { useState } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
-import { Button } from "@/shared/ui/button";
+import { View } from "@/game/ui/view";
 
 export interface LobbyCodeDisplayProps {
   code: string;
@@ -27,15 +26,9 @@ export function LobbyCodeDisplay({ code }: LobbyCodeDisplayProps) {
   }
 
   return (
-    <output
-      aria-label={t("Lobby code")}
-      className="surface-elevated flex items-center gap-3 rounded-xl px-5 py-3"
-    >
-      <span className="font-mono text-3xl font-bold tracking-widest text-foreground">{code}</span>
-      <Button variant="outline" size="sm" onClick={() => void copyCode()}>
-        {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
-        {copied ? t("Copied") : t("Copy")}
-      </Button>
-    </output>
+    <View
+      request={{ code: { code, copied } }}
+      bindings={{ click: { copy: () => void copyCode() } }}
+    />
   );
 }

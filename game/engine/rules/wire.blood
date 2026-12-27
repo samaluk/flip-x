@@ -163,6 +163,11 @@ priv enum RequestWire {
     Claim { owner: Option<str>, id: str },
     Loading { game: bool },
     HomePage { view: SetupView, name: str, code: str, ready: bool },
+    Panel { snapshot: BrowserTable, settings: Settings, busy: bool },
+    MatchPage { snapshot: BrowserTable, fields: JoinFields },
+    Code { code: str, copied: bool },
+    StartButton { disabled: bool, pending: bool },
+    Alert { title: str, body: str },
     Card { card: flipx.Card, display: CardDisplay },
     ErrorPage { message: str },
     Home { state: Option<Home>, event: HomeEvent },
@@ -497,6 +502,11 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Lobby { state } => .Lookup { lobby: lobby(state) }
         .Loading { game } => .Tree { root: if game { game_loading() } else { home_loading() } }
         .HomePage { view, name, code, ready } => .Tree { root: home_view(view, name, code, ready) }
+        .Panel { snapshot, settings, busy } => .Tree { root: settings_panel(snapshot,settings,busy) }
+        .MatchPage { snapshot, fields } => .Tree { root: match_page(snapshot,fields) }
+        .Code { code, copied } => .Tree { root: lobby_code(code,copied) }
+        .StartButton { disabled, pending } => .Tree { root: start_button(disabled,pending) }
+        .Alert { title, body } => .Tree { root: alert_view(title,body) }
         .Card { card, display } => .Tree { root: card_view(card,display) }
         .ErrorPage { message } => .Tree { root: error_view(message) }
         .Home { state, event } => .Home { state: home(move state, move event) }

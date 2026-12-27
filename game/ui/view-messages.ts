@@ -94,12 +94,63 @@ function useCardsMessages(): Messages {
     "Cards.label": ({ label }) => t("No. {label}", { label }),
   };
 }
+function useGameSettingsMessages(): Messages {
+  const t = useExtracted("GameSettings");
+  return {
+    "GameSettings.classic": () => t("Classic"),
+    "GameSettings.extended": () => t("Extended"),
+    "GameSettings.big-table": () => t("Big Table"),
+    "GameSettings.classicTip": () => t("Official baseline. Best for 2-4 players."),
+    "GameSettings.extendedTip": () =>
+      t("Better for 4-5 players. More cards and a slightly longer match."),
+    "GameSettings.big-tableTip": () =>
+      t("Better for 6+ players. Larger deck, higher ceiling, longer match."),
+    "GameSettings.failed": () => t("Could not update game settings."),
+    "GameSettings.recommendedFor": ({ preset }) =>
+      t("Recommended for this lobby: {preset}", { preset }),
+    "GameSettings.recommended": () => t("Recommended"),
+    "GameSettings.advanced": () => t("Advanced"),
+    "GameSettings.target": () => t("Points to win"),
+    "GameSettings.max": () => t("Max number card"),
+    "GameSettings.deck": ({ maxNumberCardValue, maxModifierValue }) =>
+      t(
+        "Cards will include numbers 0-{maxNumberCardValue}. Modifiers will go up to +{maxModifierValue}, plus x2.",
+        { maxNumberCardValue, maxModifierValue },
+      ),
+    "GameSettings.title": () => t("Game settings"),
+    "GameSettings.locked": () => t("Locked"),
+    "GameSettings.cards": () => t("Cards"),
+    "GameSettings.modifiers": () => t("Modifiers"),
+    "GameSettings.mode": () => t("Mode"),
+  };
+}
+function useStartGameButtonMessages(): Messages {
+  const t = useExtracted("StartGameButton");
+  return {
+    "StartGameButton.failed": () => t("Could not start the game."),
+    "StartGameButton.pending": () => t("Starting..."),
+    "StartGameButton.start": () => t("Start Game"),
+  };
+}
+function useLobbyCodeDisplayMessages(): Messages {
+  const t = useExtracted("LobbyCodeDisplay");
+  return {
+    "LobbyCodeDisplay.copiedToast": () => t("Lobby code copied!"),
+    "LobbyCodeDisplay.failed": () => t("Could not copy the code."),
+    "LobbyCodeDisplay.label": () => t("Lobby code"),
+    "LobbyCodeDisplay.copied": () => t("Copied"),
+    "LobbyCodeDisplay.copy": () => t("Copy"),
+  };
+}
 export function useViewMessages() {
   const messages: Messages = {
     ...useMatchSetupMessages(),
     ...useLobbyMessages(),
     ...useGameMessages(),
     ...useCardsMessages(),
+    ...useGameSettingsMessages(),
+    ...useStartGameButtonMessages(),
+    ...useLobbyCodeDisplayMessages(),
   };
   return (key: string, args: Record<string, string> = {}) => {
     const lookup = messages[key];

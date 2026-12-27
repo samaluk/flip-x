@@ -10,7 +10,21 @@ import {
   PadlockIcon,
   ZeroGlyph,
 } from "@/game/cards/card-graphics";
-import { AlertCircleIcon } from "lucide-react";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionContent,
+  AccordionTrigger,
+} from "@/shared/ui/accordion";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
+import {
+  AlertCircleIcon,
+  Settings2Icon,
+  CopyIcon,
+  CheckIcon,
+  LinkIcon,
+  PlayIcon,
+} from "lucide-react";
 import { createElement, type ElementType, type ReactNode, type SyntheticEvent } from "react";
 
 import { callEngine } from "@/game/logic/wasm-module";
@@ -36,6 +50,26 @@ const Node: Schema.Codec<ViewNode> = Schema.Struct({
 });
 const decode = Schema.decodeUnknownSync(Schema.Struct({ tree: Schema.Struct({ root: Node }) }));
 const elements: Record<string, ElementType> = {
+  section: "section",
+  select: "select",
+  option: "option",
+  dl: "dl",
+  dt: "dt",
+  dd: "dd",
+  output: "output",
+  motionForm: m.form,
+  Accordion,
+  AccordionItem,
+  AccordionContent,
+  AccordionTrigger,
+  Alert,
+  AlertTitle,
+  AlertDescription,
+  Settings2Icon,
+  CopyIcon,
+  CheckIcon,
+  LinkIcon,
+  PlayIcon,
   div: "div",
   span: "span",
   h1: "h1",
@@ -60,6 +94,7 @@ const elements: Record<string, ElementType> = {
 };
 
 export type Bindings = {
+  slots?: Record<string, (data: string) => ReactNode>;
   click?: Record<string, (value: string) => void>;
   change?: Record<string, (value: string) => void>;
   submit?: Record<string, () => void>;
@@ -104,6 +139,7 @@ const styles = new Set([
 ]);
 const spring = { type: "spring", stiffness: 300, damping: 20 };
 const motions: Record<string, object> = {
+  tap: { whileTap: { scale: 0.97 }, transition: spring },
   hover: { whileHover: { scale: 1.04, y: -2 }, transition: spring },
   hoverSmall: { whileHover: { scale: 1.03, y: -1 }, transition: spring },
 };
@@ -138,6 +174,28 @@ function property(
     case "maxLength":
       props.maxLength = Number(value);
       return;
+    case "swatch": {
+      const color = getPlayerColor(value);
+      props.className = color.swatchClass;
+      props["aria-label"] = color.label;
+      return;
+    }
+    default:
+      eventProperty(key, value, props, bindings, data);
+  }
+}
+
+function eventProperty(
+  key: string,
+  value: string,
+  props: Record<string, unknown>,
+  bindings: Bindings,
+  data: string,
+) {
+  switch (key) {
+    case "action":
+      props.action = bindings.submit?.[value];
+      return;
     case "click":
       props.onClick = () => bindings.click?.[value](data);
       return;
@@ -154,12 +212,6 @@ function property(
       props.onChange = (event: SyntheticEvent<HTMLInputElement>) =>
         bindings.change?.[value](event.currentTarget.value);
       return;
-    case "swatch": {
-      const color = getPlayerColor(value);
-      props.className = color.swatchClass;
-      props["aria-label"] = color.label;
-      return;
-    }
     default:
       throw new Error(`Unexpected view property ${key}`);
   }
@@ -167,6 +219,7 @@ function property(
 
 function draw(node: ViewNode, translate: Translate, bindings: Bindings): ReactNode {
   const { tag, body, children = [] } = node;
+  if (tag === "slot") return bindings.slots?.[body](node.props?.data ?? "");
   if (tag === "-") return null;
   if (tag === "@" || tag === "#") return content(node, translate);
   if (!Object.hasOwn(elements, tag)) throw new Error(`Unexpected view element ${tag}`);

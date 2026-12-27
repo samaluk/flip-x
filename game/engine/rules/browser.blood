@@ -226,6 +226,11 @@ priv fn command_for(move input: Interaction) -> Request fails { std.json.Bad } {
     match input.kind {
         "start" => { r.kind = "START_MATCH" }
         "next" => { r.kind = "START_NEXT_ROUND" }
+        "preset" => {
+            r.kind = "UPDATE_SETTINGS"
+            for p in editor(0,0,0).presets { if input.target == .Some(p.id.clone()) { r.patch = .Some(p.settings.clone()) } }
+            if r.patch.is_none() { return missing("preset")? }
+        }
         "settings" => { r.kind = "UPDATE_SETTINGS"; r.patch = input.patch }
         "hit" | "stay" => {
             r.kind = "TAKE_TURN"
