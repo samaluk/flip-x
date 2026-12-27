@@ -9,11 +9,21 @@ This app follows a domain-first layout inspired by [The Vertical Codebase](https
 - `game/logic/` — Shared types, Effect codecs and the synchronous WebAssembly bridge.
 - `game/application/` — Typed bindings for match requests and delivery, plus analytics.
 - `game/protocol/` — The messages between a player and a match, as Effect schemas.
-- `game/client/` — Browser bindings for the socket, timers and Blood rendering plans. `connection.blood` owns the queue and reconnects. `setup.blood`, `browser.blood`, `hand_view.blood` and `scoreboard.blood` select the controls, cards, badges and score rows.
-- `game/cards/` — Card rendering (frames, palettes, per-type content).
-- `game/ui/` — Composed game UI (table lanes, turn controls, `FlipXCard`, colocated VRT assets).
-- `game/screens/` — Flow-level screens (match setup, join, lobby code, game page shell, table orchestration).
-- `game/hooks/` — Game-specific hooks (e.g. sending one command at a time).
+- `game/client/` — Socket, timer, HTTP and schema adapters. `connection.blood` decides when to connect, how to retry and which frames to send.
+- `game/cards/` — SVG artwork for the card faces. `card_view.blood` builds the faces, backs, frames and labels.
+- `game/ui/` — The React adapter, animation hooks, translation dictionary and visual fixtures.
+- `game/screens/` and `game/hooks/` — Bind Blood views to the current route, session, clipboard, local preferences and match connection.
+
+### How a screen reaches the browser
+
+`setup.blood` handles lobby events and chooses the submission. `browser.blood` derives the viewer's controls from the snapshot and turns interactions into requests. A change of seats can change permissions without changing the version, so use the current snapshot even when the version stays the same.
+
+The `*_view.blood` files build trees of elements defined in `elements.blood`. Each element has a tag, a body, string properties and children. Blood supplies the layout, classes, keys, accessible labels, control states and names of events. The data stays local to the browser. WebSocket messages still carry match data.
+
+- `txt` makes a literal text node. Use it for names and other untrusted text. `msg` names a translated message. See [the i18n workflow](i18n-check.md) for the dictionary and generated next-intl calls.
+- `game/ui/view.tsx` decodes the tree, checks tag and property names and creates React elements. React escapes text and reconciles keyed elements so edits preserve focus. There is no HTML parser in this path.
+- A slot mounts a subtree with its own bindings or lifetime. For example, each player lane tracks which cards just arrived for the deal animation. Blood supplies stable card keys, including separate keys for identical action cards.
+- The host owns browser APIs and React lifecycle state. Blood decides the visible effect of a pending command, stale lobby lookup or change of round. The app shell under `app/` supplies Next.js routing, metadata, locale providers and error boundaries.
 
 ## `shared/` — Cross-cutting app shell
 

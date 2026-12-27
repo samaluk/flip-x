@@ -18,6 +18,14 @@ and delivery.
 The module is deterministic and imports nothing from the host. A shuffled deck needs a 64-bit seed,
 which the host draws from Effect's `Random`.
 
+## Browser views
+
+The browser runs the same module as the Worker. It can build the home page before opening a socket,
+then render a viewer's match from a snapshot. Blood builds keyed element trees and names the actions.
+The React adapter applies those trees through a fixed set of elements, design-system components and
+event bindings. This keeps focus, keyboard input, localization and animation on their existing platform
+implementations. [Repository layout](../repo-layout.md) describes the boundary.
+
 ## The committed artifact
 
 `game/engine/_generated/wasm.ts` holds the module as base64, so Vercel and `pnpm install`

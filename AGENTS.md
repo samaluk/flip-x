@@ -27,10 +27,12 @@ Architecture references:
 - One Durable Object owns each match. See `docs/adr/0002-durable-object-matches.md`.
 - `game/application/` binds the match Worker to Blood. `worker/` handles storage and sockets.
   `game/protocol/` holds the messages.
-- Match rules, delivery and browser rendering plans are Blood code in `game/engine/rules/`. See
+- Match rules, delivery and browser views are Blood code in `game/engine/rules/`. See
   `docs/adr/0001-blood-game-engine.md`.
 - `game/logic/` holds shared types, event codecs and the WebAssembly bridge.
-- `game/client/` connects Blood to the browser socket, timers and React.
+- `game/client/` connects Blood to browser sockets, HTTP and timers.
+- `game/ui/view.tsx` maps Blood element trees to React. Edit game views in `game/engine/rules/`.
+  For translated view text, edit `game/ui/messages.json` and run `pnpm exec vp run i18n:generate`.
 
 ## Required Reading
 
