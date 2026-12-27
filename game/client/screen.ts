@@ -24,11 +24,7 @@ const decodeCommand = Schema.decodeUnknownSync(
 export type Interaction =
   | { kind: "start" | "next" | "hit" | "stay"; version: number }
   | { kind: "target" | "preset"; version: number; target: string }
-  | {
-      kind: "settings";
-      version: number;
-      patch: { targetScore?: number; maxNumberCardValue?: number };
-    }
+  | { kind: "points" | "maximum"; version: number; value: number }
   | { kind: "join"; name: string; color: string };
 
 export function interact(input: Interaction, busy: boolean) {

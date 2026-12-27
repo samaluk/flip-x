@@ -33,7 +33,8 @@ export function GamePageContent(p: GamePageContentProps) {
     name: p.playerName,
     color: p.selectedColorId,
     used: p.usedColorIds,
-    disabled: p.isJoining || !p.playerName.trim(),
+    busy: p.isJoining,
+    trimmed: p.playerName.trim(),
   };
   return (
     <MatchCommandProvider key={p.matchId}>

@@ -15,16 +15,8 @@ export function GameSettingsPanel({ snapshot }: { snapshot: MatchSnapshot }) {
       bindings={{
         click: { preset: (target) => void send({ kind: "preset", version, target }, failure) },
         change: {
-          target: (value) =>
-            void send(
-              { kind: "settings", version, patch: { targetScore: Number(value) } },
-              failure,
-            ),
-          max: (value) =>
-            void send(
-              { kind: "settings", version, patch: { maxNumberCardValue: Number(value) } },
-              failure,
-            ),
+          target: (value) => void send({ kind: "points", version, value: Number(value) }, failure),
+          max: (value) => void send({ kind: "maximum", version, value: Number(value) }, failure),
         },
       }}
     />

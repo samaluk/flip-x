@@ -17,7 +17,7 @@ it("ignores a lobby lookup after cancellation, a code change or a color conflict
 });
 
 it("issues one command at a time across different controls on the same table", () => {
-  expect(interact({ kind: "settings", version: 0, patch: { targetScore: 250 } }, false)).toEqual({
+  expect(interact({ kind: "points", version: 0, value: 250 }, false)).toEqual({
     type: "UPDATE_SETTINGS",
     expectedVersion: 0,
     patch: { targetScore: 250 },
@@ -28,4 +28,19 @@ it("issues one command at a time across different controls on the same table", (
     expectedVersion: 1,
   });
   expect(interact({ kind: "target", version: 3, target: "guest" }, true)).toBeNull();
+});
+
+it("sends a seat request instead of creating another lobby from an invite", () => {
+  const fields = { players: [], session: "browser", name: "  Val  ", color: "cyan" } as const;
+  expect(setupScreen(fields)).toMatchObject({
+    form: "seat",
+    create: null,
+    join: null,
+    seat: { type: "JOIN", playerName: "Val", playerColorId: "cyan" },
+  });
+  expect(setupScreen({ ...fields, name: " " })).toMatchObject({
+    disabled: true,
+    seat: null,
+    issue: "empty",
+  });
 });

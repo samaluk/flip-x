@@ -76,6 +76,7 @@ priv struct SetupView {
     issue: Option<str>,
     create: Option<HostBody>,
     join: Option<GuestBody>,
+    seat: Option<Request>,
 }
 
 priv fn name_issue(name: str, session: Option<str>) -> Option<str> {
@@ -96,13 +97,15 @@ priv fn setup(input: SetupInput) -> SetupView {
     let color = if used.contains(input.color) { available(used) } else { input.color.clone() }
     let issue: Option<str> = if joining && !valid_code { .Some("code") } else { name_issue(input.name, input.session) }
     let form = SetupView {
-        form: if joining { "join" } else { "create" },
+        form: if input.players.is_some() { "seat" } else if joining { "join" } else { "create" },
         disabled: input.busy || input.name.is_empty() || input.session.is_none() || (joining && !valid_code),
         lookup: if valid_code { .Some(code.clone()) } else { .None },
-        used_color_ids: used, selected_color_id: color.clone(), issue, create: .None, join: .None,
+        used_color_ids: used, selected_color_id: color.clone(), issue, create: .None, join: .None, seat: .None,
     }
     if form.issue.is_none() && input.session is .Some(id) {
-        if joining {
+        if input.players.is_some() {
+            form.seat = .Some(join_request(input.name,color))
+        } else if joining {
             form.join = .Some(GuestBody { session_id: id.clone(), lobby_code: code, player_name: input.name.clone(), player_color_id: color })
         } else {
             form.create = .Some(HostBody { session_id: id.clone(), host_name: input.name.clone(), host_color_id: color })

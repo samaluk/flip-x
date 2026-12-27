@@ -84,7 +84,7 @@ priv fn start_button(disabled: bool, pending: bool) -> Node {
 }
 
 @derive(std.Json)
-priv struct JoinFields { name: str, color: str, used: Vec<str>, disabled: bool }
+priv struct JoinFields { name: str, color: str, used: Vec<str>, busy: bool, trimmed: str }
 
 priv fn seat_form(fields: JoinFields) -> Node {
     div("surface-elevated rounded-2xl p-6",[
@@ -93,7 +93,7 @@ priv fn seat_form(fields: JoinFields) -> Node {
         el("form","flex flex-col gap-4 sm:max-w-md",[
             div("flex gap-3",[
                 el("Input","max-w-xs",[]).attr("value",fields.name).attr("change","name").bind("placeholder",msg("Game.name")).attr("maxLength","20"),
-                el("Button","",[msg("Game.join")]).attr("type","submit").disabled(fields.disabled)
+                el("Button","",[msg("Game.join")]).attr("type","submit").disabled(fields.busy || fields.trimmed.is_empty())
             ]),
             color_picker("Game.color",fields.color,fields.used)
         ]).attr("action","join")

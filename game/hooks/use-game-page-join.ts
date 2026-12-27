@@ -1,5 +1,4 @@
 "use client";
-import { joinRequest } from "@/game/client/screen";
 
 import * as Result from "effect/Result";
 import { useExtracted } from "next-intl";
@@ -10,7 +9,7 @@ import { useMatchRequest } from "@/game/client/match-connection-provider";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { setupScreen } from "@/game/client/setup";
 import { usePlayerLocalPrefs } from "@/shared/lib/use-player-local-prefs";
-import type { PlayerColorId } from "@/shared/lib/player-colors";
+
 import { useSessionId } from "@/shared/lib/use-session-id";
 import { toastResultMutationFailure } from "@/shared/lib/result-mutation-toast";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
@@ -36,7 +35,7 @@ export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
   const t = useExtracted("Game");
   const { translateToast: translateError } = useAppErrors();
   const getPlayerNameIssueToast = useGamePlayerNameIssueToast();
-  const { selectedColorId, issue, usedColorIds } = setupScreen({
+  const { selectedColorId, issue, usedColorIds, seat } = setupScreen({
     name: playerName,
     color: colorId,
     session: sessionId,
@@ -44,20 +43,15 @@ export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
   });
 
   const [, joinFormAction, isJoining] = useActionState(async () => {
-    const trimmedName = playerName.trim();
-    const nameIssue = issue;
-    if (nameIssue && nameIssue !== "code") {
-      toast.error(getPlayerNameIssueToast(nameIssue));
+    if (!seat) {
+      if (issue && issue !== "code") toast.error(getPlayerNameIssueToast(issue));
       return null;
     }
 
-    const result = await toastResultMutationFailure(
-      request(joinRequest(trimmedName, selectedColorId)),
-      {
-        missingMessage: t("Could not join the game."),
-        translateError,
-      },
-    );
+    const result = await toastResultMutationFailure(request(seat), {
+      missingMessage: t("Could not join the game."),
+      translateError,
+    });
     if (!result || Result.isFailure(result)) {
       return null;
     }
@@ -75,13 +69,5 @@ export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
     setColorId,
     setPlayerName,
     usedColorIds: [...usedColorIds],
-  } satisfies {
-    joinFormAction: typeof joinFormAction;
-    isJoining: boolean;
-    playerName: string;
-    selectedColorId: PlayerColorId;
-    setColorId: (colorId: PlayerColorId) => void;
-    setPlayerName: (value: string) => void;
-    usedColorIds: string[];
   };
 }

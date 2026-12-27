@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { callEngine } from "@/game/logic/wasm-module";
+import { RequestEnvelope } from "@/game/protocol/match-protocol";
 import { CreateMatchBody } from "@/game/protocol/match-http";
 import { isPlayerColorId, type PlayerColorId } from "@/shared/lib/player-colors";
 
@@ -30,13 +31,14 @@ const decodeSetup = Schema.decodeUnknownSync(
   Schema.Struct({
     setup: Schema.Struct({
       view: Schema.Struct({
-        form: Schema.Literals(["create", "join"]),
+        form: Schema.Literals(["create", "join", "seat"]),
         disabled: Schema.Boolean,
         lookup: Schema.NullOr(Schema.String),
         usedColorIds: Schema.Array(Schema.String),
         selectedColorId: Schema.String,
         issue: Schema.NullOr(Schema.Literals(["empty", "too_long", "no_session", "code"])),
         create: Schema.NullOr(CreateMatchBody),
+        seat: Schema.NullOr(RequestEnvelope.request),
         join: Schema.NullOr(
           Schema.Struct({
             sessionId: Schema.String,
