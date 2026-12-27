@@ -1,0 +1,65 @@
+namespace flipx.wire
+
+priv fn color_picker(label: str, selected: str, used: Vec<str>) -> Node {
+    let items: Vec<Node> = []
+    for color in palette() {
+        items.push(el("RadioGroupItem","",[]).key(color).attr("value",color)
+            .attr("swatch",color).attr("variant","swatch").disabled(color != selected && used.contains(color)))
+    }
+    div("flex flex-col gap-2", [
+        div("text-sm font-medium text-foreground",[msg(label)]),
+        el("RadioGroup","grid-cols-10", move items).attr("value",selected)
+            .attr("choose","color").bind("aria-label",msg(label))
+    ])
+}
+
+priv fn create_form(disabled: bool) -> Node {
+    div("space-y-6", [
+        el("form","",[
+            button("xl","default","w-full",[msg("MatchSetup.create")]).attr("type","submit").disabled(disabled)
+        ]).attr("submit","submit"),
+        div("relative",[
+            div("absolute inset-0 flex items-center",[div("w-full border-bs",[])]),
+            div("relative flex justify-center text-xs uppercase",[
+                span("bg-background px-2 text-muted-foreground",[msg("MatchSetup.or")])
+            ])
+        ]),
+        button("xl","outline","w-full",[msg("MatchSetup.open")]).attr("click","open")
+    ])
+}
+
+priv fn join_form(code: str, disabled: bool) -> Node {
+    el("form","space-y-4", [
+        div("flex flex-col gap-2", [
+            el("label","text-sm font-medium text-foreground",[msg("Lobby.code")]).attr("htmlFor","joinCode"),
+            el("Input","",[]).attr("id","joinCode").attr("value",code).attr("change","code")
+                .bind("placeholder",msg("Lobby.example")).attr("variant","code").attr("maxLength","4")
+        ]),
+        div("flex gap-3", [
+            button("xl","outline","flex-1",[msg("MatchSetup.cancel")]).attr("type","button").attr("click","cancel"),
+            button("xl","default","flex-1",[msg("MatchSetup.join")]).attr("type","submit").disabled(disabled)
+        ])
+    ]).attr("submit","submit")
+}
+
+priv fn home_view(view: SetupView, name: str, code: str, ready: bool) -> Node {
+    let joining = view.form == "join"
+    let subtitle = if joining { "MatchSetup.joinSubtitle" } else { "MatchSetup.createSubtitle" }
+    el("main","relative flex flex-1 items-center justify-center px-6 selection:bg-primary/20", [
+        div("w-full max-w-md space-y-10", [
+            div("text-center",[
+                el("h1","text-5xl font-medium tracking-tighter text-foreground",[msg("MatchSetup.title")]),
+                paragraph("mbs-2 text-sm text-muted-foreground",msg(subtitle))
+            ]),
+            div("space-y-6",[
+                div("flex flex-col gap-2",[
+                    el("label","text-sm font-medium text-foreground",[msg("MatchSetup.name")]).attr("htmlFor","playerName"),
+                    el("Input","h-12",[]).attr("id","playerName").attr("value",name).attr("change","name")
+                        .bind("placeholder",msg("MatchSetup.placeholder")).attr("maxLength","20")
+                ]),
+                color_picker("MatchSetup.color",view.selected_color_id,view.used_color_ids),
+                if joining { join_form(code,view.disabled) } else { create_form(view.disabled) }
+            ])
+        ])
+    ]).attr("data-session-ready", if ready { "true" } else { "false" })
+}

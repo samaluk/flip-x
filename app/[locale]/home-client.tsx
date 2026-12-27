@@ -1,62 +1,32 @@
 "use client";
 
-import { CreateForm } from "./create-form";
-import { HomeHeader } from "./home-header";
-import { HomePlayerFields } from "./home-player-fields";
-import { JoinForm } from "./join-form";
+import { View } from "@/game/ui/view";
+import { isPlayerColorId } from "@/shared/lib/player-colors";
 import { useHomeMatchSetup } from "./use-home-match-setup";
 
 export function HomeClient() {
   const setup = useHomeMatchSetup();
-  const { labels } = setup;
-
   return (
-    <main
-      data-session-ready={setup.sessionId ? "true" : "false"}
-      className="relative flex flex-1 items-center justify-center px-6 selection:bg-primary/20"
-    >
-      <div className="w-full max-w-md space-y-10">
-        <HomeHeader
-          title={labels.title}
-          subtitle={setup.isJoinMode ? labels.subtitleJoin : labels.subtitleCreate}
-        />
-
-        <div className="space-y-6">
-          <HomePlayerFields
-            name={setup.name}
-            onNameChange={setup.setName}
-            nameLabel={labels.yourName}
-            namePlaceholder={labels.namePlaceholder}
-            colorId={setup.selectedColorId}
-            onColorChange={setup.setColorId}
-            usedColorIds={setup.usedColorIds}
-            colorLabel={labels.playerColor}
-          />
-
-          {!setup.isJoinMode ? (
-            <CreateForm
-              onSubmit={(event) => void setup.submit(event)}
-              onOpenJoinFlow={setup.openJoin}
-              disabled={setup.disabled}
-              createButtonLabel={labels.createNewGame}
-              dividerLabel={labels.or}
-              joinButtonLabel={labels.joinExistingGame}
-            />
-          ) : (
-            <JoinForm
-              joinCode={setup.joinCode ?? ""}
-              onJoinCodeChange={(code) => void setup.setJoinCode(code)}
-              onSubmit={(event) => void setup.submit(event)}
-              onCancel={setup.cancelJoin}
-              disabled={setup.disabled}
-              lobbyCodeLabel={labels.lobbyCode}
-              codePlaceholder={labels.codePlaceholder}
-              cancelLabel={labels.cancel}
-              joinButtonLabel={labels.joinGame}
-            />
-          )}
-        </div>
-      </div>
-    </main>
+    <View
+      request={{
+        homePage: {
+          view: setup.view,
+          name: setup.name,
+          code: setup.joinCode ?? "",
+          ready: !!setup.sessionId,
+        },
+      }}
+      bindings={{
+        change: {
+          name: setup.setName,
+          code: (code) => void setup.setJoinCode(code.toUpperCase()),
+          color: (id) => {
+            if (isPlayerColorId(id)) setup.setColorId(id);
+          },
+        },
+        click: { open: setup.openJoin, cancel: setup.cancelJoin },
+        submit: { submit: () => void setup.submit() },
+      }}
+    />
   );
 }

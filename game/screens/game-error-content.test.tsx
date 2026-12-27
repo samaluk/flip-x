@@ -36,7 +36,7 @@ describe("GameErrorContent", () => {
   });
 
   it("renders the error title, message, and try-again control", () => {
-    const error = new Error("Match fetch failed");
+    const error = new Error("<strong>Match fetch failed</strong>");
 
     render(
       withIntlEn(
@@ -45,7 +45,7 @@ describe("GameErrorContent", () => {
     );
 
     expect(screen.getByRole("heading", { name: /could not load the match/i })).toBeInTheDocument();
-    expect(screen.getByText("Match fetch failed")).toBeInTheDocument();
+    expect(screen.getByText("<strong>Match fetch failed</strong>")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /try again/i })).toBeInTheDocument();
   });
 

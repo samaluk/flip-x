@@ -27,96 +27,37 @@ msgid "Shared-table web app for playing flip-x with live scoring."
 msgstr "Aplicación web de mesa compartida para jugar a flip-x con puntuación en vivo."
 
 #: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.e_6mlg"
 msgid "Please enter your name."
 msgstr "Escribe tu nombre."
 
 #: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.aURH8N"
 msgid "Name must be 20 characters or less."
 msgstr "El nombre debe tener 20 caracteres o menos."
 
 #: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.AbM0BV"
 msgid "Session not available."
 msgstr "Sesión no disponible."
 
 #: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.a05Y4b"
-msgid "flip-x"
-msgstr "flip-x"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.DslkPE"
-msgid "Enter your name and join the game"
-msgstr "Escribe tu nombre y únete a la partida"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.XzIePt"
-msgid "Create a game or join an existing one"
-msgstr "Crea una partida o únete a una existente"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.vlKhIl"
-msgid "Your name"
-msgstr "Tu nombre"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.DX9QSt"
-msgid "Enter your name"
-msgstr "Escribe tu nombre"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.7rG3A8"
-msgid "Player color"
-msgstr "Color del jugador"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.oeFpdf"
-msgid "Create New Game"
-msgstr "Crear nueva partida"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.Ntjkqd"
-msgid "or"
-msgstr "o"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.ANvEa8"
-msgid "Join Existing Game"
-msgstr "Unirse a una partida existente"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "Lobby.vaiSyy"
-msgid "Lobby code"
-msgstr "Codigo de la sala"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "Lobby.SexVvY"
-msgid "ABCD"
-msgstr "ABCD"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.47FYwb"
-msgid "Cancel"
-msgstr "Cancelar"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.7ERAwR"
-msgid "Join Game"
-msgstr "Entrar"
-
-#: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.QFyPhb"
 msgid "Please enter a 4-character code."
 msgstr "Introduce un código de 4 caracteres."
 
 #: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.pQvtX8"
 msgid "Could not join the game."
 msgstr "No se pudo unir a la partida."
 
 #: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.c1GqDU"
 msgid "Could not create the match."
 msgstr "No se pudo crear la partida."
@@ -307,76 +248,79 @@ msgid "TWENTY"
 msgstr "VEINTE"
 
 #: game/hooks/use-game-page-join.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.e_6mlg"
 msgid "Please enter your name."
 msgstr "Escribe tu nombre."
 
 #: game/hooks/use-game-page-join.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.aURH8N"
 msgid "Name must be 20 characters or less."
 msgstr "El nombre debe tener 20 caracteres o menos."
 
 #: game/hooks/use-game-page-join.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.AbM0BV"
 msgid "Session not available."
 msgstr "Sesión no disponible."
 
 #: game/hooks/use-game-page-join.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.pQvtX8"
 msgid "Could not join the game."
 msgstr "No se pudo unir a la partida."
 
 #: game/hooks/use-game-page-state.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.3pP4Fg"
 msgid "Invite link copied."
 msgstr "Enlace copiado."
 
 #: game/hooks/use-game-page-state.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.A7txUi"
 msgid "Could not copy the invite link."
 msgstr "No se pudo copiar el enlace."
 
 #: game/hooks/use-game-page-state.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.OAc2rT"
 msgid "The requested match is unavailable or has not been created yet."
 msgstr "La partida no está disponible o aún no se ha creado."
 
-#: game/screens/game-error-content.tsx
-msgctxt "Game.M7q8Xk"
-msgid "Could not load the match"
-msgstr "No se pudo cargar la partida"
-
-#: game/screens/game-error-content.tsx
-msgctxt "Game.FazwRl"
-msgid "Try again"
-msgstr "Reintentar"
-
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.rtACcE"
 msgid "Copy invite link"
 msgstr "Copiar enlace de invitación"
 
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.rGvOhK"
 msgid "Join the game"
 msgstr "Unirse a la partida"
 
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.A7KXYH"
 msgid "Enter your name to claim a seat at the table."
 msgstr "Escribe tu nombre para ocupar un sitio en la mesa."
 
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.vlKhIl"
 msgid "Your name"
 msgstr "Tu nombre"
 
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.7ERAwR"
 msgid "Join Game"
 msgstr "Entrar"
 
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.7rG3A8"
 msgid "Player color"
 msgstr "Color del jugador"
@@ -1020,6 +964,81 @@ msgstr "Pidió carta y reveló {card}."
 msgctxt "Events.1rq-xO"
 msgid "Round scored at {score} points."
 msgstr "Ronda puntuada con {score} puntos."
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.a05Y4b"
+msgid "flip-x"
+msgstr "flip-x"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.DslkPE"
+msgid "Enter your name and join the game"
+msgstr "Escribe tu nombre y únete a la partida"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.XzIePt"
+msgid "Create a game or join an existing one"
+msgstr "Crea una partida o únete a una existente"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.vlKhIl"
+msgid "Your name"
+msgstr "Tu nombre"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.DX9QSt"
+msgid "Enter your name"
+msgstr "Escribe tu nombre"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.7rG3A8"
+msgid "Player color"
+msgstr "Color del jugador"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.oeFpdf"
+msgid "Create New Game"
+msgstr "Crear nueva partida"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.Ntjkqd"
+msgid "or"
+msgstr "o"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.ANvEa8"
+msgid "Join Existing Game"
+msgstr "Unirse a una partida existente"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.47FYwb"
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.7ERAwR"
+msgid "Join Game"
+msgstr "Entrar"
+
+#: game/ui/view-messages.ts
+msgctxt "Lobby.vaiSyy"
+msgid "Lobby code"
+msgstr "Codigo de la sala"
+
+#: game/ui/view-messages.ts
+msgctxt "Lobby.SexVvY"
+msgid "ABCD"
+msgstr "ABCD"
+
+#: game/ui/view-messages.ts
+msgctxt "Game.M7q8Xk"
+msgid "Could not load the match"
+msgstr "No se pudo cargar la partida"
+
+#: game/ui/view-messages.ts
+msgctxt "Game.FazwRl"
+msgid "Try again"
+msgstr "Reintentar"
 
 #: shared/connectivity/offline-feedback.tsx
 msgctxt "Connectivity.xEhFzj"

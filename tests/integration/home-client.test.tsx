@@ -343,3 +343,15 @@ describe("HomeClient", () => {
     expect(mockJoinByCode).not.toHaveBeenCalled();
   });
 });
+
+it("keeps typed markup literal and preserves focus while the home view changes", () => {
+  render(withIntlEn(<HomeClient />));
+  const field = screen.getByLabelText("Your name");
+  field.focus();
+  fireEvent.change(field, { target: { value: "<b>Ada</b>" } });
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue("<b>Ada</b>");
+  fireEvent.click(screen.getByRole("button", { name: "Join Existing Game" }));
+  expect(screen.getByLabelText("Your name")).toBe(field);
+  expect(document.querySelector("b")).toBeNull();
+});

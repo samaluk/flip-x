@@ -1,7 +1,7 @@
 import * as Result from "effect/Result";
 import { parseAsString, useQueryState } from "nuqs";
 import { useExtracted } from "next-intl";
-import { type SubmitEvent, startTransition, useEffect, useReducer } from "react";
+import { startTransition, useEffect, useReducer } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
 import { createMatch, findLobby, joinByCode } from "@/game/client/match-server";
@@ -37,27 +37,6 @@ function useMatchSetupPlayerNameIssueToast() {
     });
 }
 
-function useHomeMatchSetupLabels() {
-  const t = useExtracted("MatchSetup");
-  const tLobby = useExtracted("Lobby");
-
-  return {
-    title: t("flip-x"),
-    subtitleJoin: t("Enter your name and join the game"),
-    subtitleCreate: t("Create a game or join an existing one"),
-    yourName: t("Your name"),
-    namePlaceholder: t("Enter your name"),
-    playerColor: t("Player color"),
-    createNewGame: t("Create New Game"),
-    or: t("or"),
-    joinExistingGame: t("Join Existing Game"),
-    lobbyCode: tLobby("Lobby code"),
-    codePlaceholder: tLobby("ABCD"),
-    cancel: t("Cancel"),
-    joinGame: t("Join Game"),
-  };
-}
-
 export function useHomeMatchSetup() {
   const router = useRouter();
   const sessionId = useSessionId();
@@ -65,11 +44,10 @@ export function useHomeMatchSetup() {
   const { joinCode, setJoinCode, state, dispatch } = useHomeLobbyState();
   const t = useExtracted("MatchSetup");
   const { translateToast: translateError } = useAppErrors();
-  const labels = useHomeMatchSetupLabels();
   const getPlayerNameIssueToast = useMatchSetupPlayerNameIssueToast();
 
   const view = setupScreen({ ...state, name, color: colorId, session: sessionId, code: joinCode });
-  const { selectedColorId, issue, create, join, lookup, usedColorIds } = view;
+  const { selectedColorId, issue, create, join, lookup } = view;
   useEffect(() => {
     if (!lookup) return undefined;
     const controller = new AbortController();
@@ -88,8 +66,7 @@ export function useHomeMatchSetup() {
     return () => controller.abort();
   }, [lookup, state.revision, dispatch]);
 
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit() {
     if (issue === "code") {
       toast.error(t("Please enter a 4-character code."));
       return;
@@ -122,11 +99,8 @@ export function useHomeMatchSetup() {
     setName,
     joinCode,
     setJoinCode,
-    isJoinMode: view.form === "join",
-    disabled: view.disabled,
-    selectedColorId,
+    view,
     setColorId,
-    usedColorIds,
     sessionId,
     openJoin: () => dispatch({ kind: "open" }),
     cancelJoin: () => {
@@ -134,6 +108,5 @@ export function useHomeMatchSetup() {
       void setJoinCode(null);
     },
     submit,
-    labels,
   };
 }

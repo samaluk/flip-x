@@ -27,96 +27,37 @@ msgid "Shared-table web app for playing flip-x with live scoring."
 msgstr "Shared-table web app for playing flip-x with live scoring."
 
 #: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.e_6mlg"
 msgid "Please enter your name."
 msgstr "Please enter your name."
 
 #: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.aURH8N"
 msgid "Name must be 20 characters or less."
 msgstr "Name must be 20 characters or less."
 
 #: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.AbM0BV"
 msgid "Session not available."
 msgstr "Session not available."
 
 #: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.a05Y4b"
-msgid "flip-x"
-msgstr "flip-x"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.DslkPE"
-msgid "Enter your name and join the game"
-msgstr "Enter your name and join the game"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.XzIePt"
-msgid "Create a game or join an existing one"
-msgstr "Create a game or join an existing one"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.vlKhIl"
-msgid "Your name"
-msgstr "Your name"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.DX9QSt"
-msgid "Enter your name"
-msgstr "Enter your name"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.7rG3A8"
-msgid "Player color"
-msgstr "Player color"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.oeFpdf"
-msgid "Create New Game"
-msgstr "Create New Game"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.Ntjkqd"
-msgid "or"
-msgstr "or"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.ANvEa8"
-msgid "Join Existing Game"
-msgstr "Join Existing Game"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "Lobby.vaiSyy"
-msgid "Lobby code"
-msgstr "Lobby code"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "Lobby.SexVvY"
-msgid "ABCD"
-msgstr "ABCD"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.47FYwb"
-msgid "Cancel"
-msgstr "Cancel"
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.7ERAwR"
-msgid "Join Game"
-msgstr "Join Game"
-
-#: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.QFyPhb"
 msgid "Please enter a 4-character code."
 msgstr "Please enter a 4-character code."
 
 #: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.pQvtX8"
 msgid "Could not join the game."
 msgstr "Could not join the game."
 
 #: app/[locale]/use-home-match-setup.ts
+#: game/ui/view-messages.ts
 msgctxt "MatchSetup.c1GqDU"
 msgid "Could not create the match."
 msgstr "Could not create the match."
@@ -307,76 +248,79 @@ msgid "TWENTY"
 msgstr "TWENTY"
 
 #: game/hooks/use-game-page-join.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.e_6mlg"
 msgid "Please enter your name."
 msgstr "Please enter your name."
 
 #: game/hooks/use-game-page-join.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.aURH8N"
 msgid "Name must be 20 characters or less."
 msgstr "Name must be 20 characters or less."
 
 #: game/hooks/use-game-page-join.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.AbM0BV"
 msgid "Session not available."
 msgstr "Session not available."
 
 #: game/hooks/use-game-page-join.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.pQvtX8"
 msgid "Could not join the game."
 msgstr "Could not join the game."
 
 #: game/hooks/use-game-page-state.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.3pP4Fg"
 msgid "Invite link copied."
 msgstr "Invite link copied."
 
 #: game/hooks/use-game-page-state.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.A7txUi"
 msgid "Could not copy the invite link."
 msgstr "Could not copy the invite link."
 
 #: game/hooks/use-game-page-state.ts
+#: game/ui/view-messages.ts
 msgctxt "Game.OAc2rT"
 msgid "The requested match is unavailable or has not been created yet."
 msgstr "The requested match is unavailable or has not been created yet."
 
-#: game/screens/game-error-content.tsx
-msgctxt "Game.M7q8Xk"
-msgid "Could not load the match"
-msgstr "Could not load the match"
-
-#: game/screens/game-error-content.tsx
-msgctxt "Game.FazwRl"
-msgid "Try again"
-msgstr "Try again"
-
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.rtACcE"
 msgid "Copy invite link"
 msgstr "Copy invite link"
 
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.rGvOhK"
 msgid "Join the game"
 msgstr "Join the game"
 
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.A7KXYH"
 msgid "Enter your name to claim a seat at the table."
 msgstr "Enter your name to claim a seat at the table."
 
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.vlKhIl"
 msgid "Your name"
 msgstr "Your name"
 
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.7ERAwR"
 msgid "Join Game"
 msgstr "Join Game"
 
 #: game/screens/game-page-content.tsx
+#: game/ui/view-messages.ts
 msgctxt "Game.7rG3A8"
 msgid "Player color"
 msgstr "Player color"
@@ -1020,6 +964,81 @@ msgstr "Hit and revealed {card}."
 msgctxt "Events.1rq-xO"
 msgid "Round scored at {score} points."
 msgstr "Round scored at {score} points."
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.a05Y4b"
+msgid "flip-x"
+msgstr "flip-x"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.DslkPE"
+msgid "Enter your name and join the game"
+msgstr "Enter your name and join the game"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.XzIePt"
+msgid "Create a game or join an existing one"
+msgstr "Create a game or join an existing one"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.vlKhIl"
+msgid "Your name"
+msgstr "Your name"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.DX9QSt"
+msgid "Enter your name"
+msgstr "Enter your name"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.7rG3A8"
+msgid "Player color"
+msgstr "Player color"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.oeFpdf"
+msgid "Create New Game"
+msgstr "Create New Game"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.Ntjkqd"
+msgid "or"
+msgstr "or"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.ANvEa8"
+msgid "Join Existing Game"
+msgstr "Join Existing Game"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.47FYwb"
+msgid "Cancel"
+msgstr "Cancel"
+
+#: game/ui/view-messages.ts
+msgctxt "MatchSetup.7ERAwR"
+msgid "Join Game"
+msgstr "Join Game"
+
+#: game/ui/view-messages.ts
+msgctxt "Lobby.vaiSyy"
+msgid "Lobby code"
+msgstr "Lobby code"
+
+#: game/ui/view-messages.ts
+msgctxt "Lobby.SexVvY"
+msgid "ABCD"
+msgstr "ABCD"
+
+#: game/ui/view-messages.ts
+msgctxt "Game.M7q8Xk"
+msgid "Could not load the match"
+msgstr "Could not load the match"
+
+#: game/ui/view-messages.ts
+msgctxt "Game.FazwRl"
+msgid "Try again"
+msgstr "Try again"
 
 #: shared/connectivity/offline-feedback.tsx
 msgctxt "Connectivity.xEhFzj"

@@ -1,0 +1,42 @@
+namespace flipx.wire
+
+priv fn skeleton(radius: str, cls: str) -> Node { el("Skeleton",cls,[]).attr("radius",radius) }
+
+priv fn game_loading() -> Node {
+    div("mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8", [
+        div("flex flex-wrap items-center justify-between gap-4", [
+            div("flex items-center gap-4", [skeleton("xl","h-12 w-36"), skeleton("lg","h-10 w-28")]),
+            skeleton("lg","h-9 w-36")
+        ]),
+        div("surface-elevated rounded-2xl p-5", [
+            div("flex items-start justify-between gap-4 border-be border-border pbe-4", [
+                div("space-y-2", [skeleton("lg","h-6 w-44"), skeleton("lg","h-4 w-64")]),
+                div("flex gap-2", [skeleton("full","h-6 w-20"), skeleton("full","h-6 w-24")])
+            ]),
+            div("grid gap-5 pbs-5 xl:grid-cols-3", [
+                div("space-y-4 xl:col-span-2", [
+                    skeleton("xl","h-24 w-full"),
+                    div("space-y-3", [skeleton("xl","h-28 w-full") for _ in 0..3])
+                ]),
+                div("space-y-4", [skeleton("xl","h-36 w-full"), skeleton("xl","h-24 w-full")])
+            ])
+        ]),
+        skeleton("2xl","h-48 w-full")
+    ])
+}
+
+priv fn home_loading() -> Node {
+    el("main","relative flex flex-1 items-center justify-center px-6", [
+        div("w-full max-w-md space-y-10", [
+            div("text-center", [skeleton("xl","mx-auto h-12 w-40"), skeleton("lg","mx-auto mbs-2 h-4 w-64")]),
+            div("space-y-6", [
+                div("space-y-2", [skeleton("lg","h-4 w-24"), skeleton("lg","h-10 w-full")]),
+                div("space-y-2", [
+                    skeleton("lg","h-4 w-28"),
+                    div("flex gap-2", [skeleton("full","size-10") for _ in 0..5])
+                ]),
+                skeleton("lg","h-11 w-full")
+            ])
+        ])
+    ])
+}

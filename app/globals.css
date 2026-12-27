@@ -1,6 +1,7 @@
 @layer ui-sdk;
 
 @import "tailwindcss";
+@source "../game/engine/rules/*.blood";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
