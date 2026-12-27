@@ -19,6 +19,9 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import {
   AlertCircleIcon,
+  CrosshairIcon,
+  UserIcon,
+  RefreshCwIcon,
   HandIcon,
   BanIcon,
   SparklesIcon,
@@ -31,7 +34,9 @@ import {
 import { createElement, type ElementType, type ReactNode, type SyntheticEvent } from "react";
 
 import { callEngine } from "@/game/logic/wasm-module";
-import { getPlayerColor } from "@/shared/lib/player-colors";
+import { Avatar, AvatarBadge, AvatarFallback } from "@/shared/ui/avatar";
+import { Badge } from "@/shared/ui/badge";
+import { getPlayerColor, playerInitials } from "@/shared/lib/player-colors";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
@@ -59,6 +64,12 @@ const elements: Record<string, ElementType> = {
   tr: "tr",
   th: "th",
   td: "td",
+  Avatar,
+  AvatarFallback,
+  AvatarBadge,
+  Badge,
+  aside: "aside",
+  h3: "h3",
   section: "section",
   select: "select",
   option: "option",
@@ -92,6 +103,9 @@ const elements: Record<string, ElementType> = {
   RadioGroup,
   RadioGroupItem,
   AlertCircleIcon,
+  CrosshairIcon,
+  UserIcon,
+  RefreshCwIcon,
   HandIcon,
   BanIcon,
   SparklesIcon,
@@ -135,6 +149,8 @@ const attributes = new Set([
   "data-session-ready",
   "aria-live",
   "data-testid",
+  "data-slot",
+  "role",
   "fill",
   "stroke",
   "bodyFill",
@@ -185,8 +201,12 @@ function property(
     case "disabled":
       props.disabled = value === "true";
       return;
+    case "colorToken":
+      props.className = getPlayerColor(value, Number(data)).swatchClass;
+      return;
+    case "tabIndex":
     case "maxLength":
-      props.maxLength = Number(value);
+      props[key] = Number(value);
       return;
     case "swatch": {
       const color = getPlayerColor(value);
@@ -210,6 +230,15 @@ function eventProperty(
     case "action":
       props.action = bindings.submit?.[value];
       return;
+    case "activate":
+      props.onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          bindings.click?.[value](data);
+        }
+      };
+      props.onClick = () => bindings.click?.[value](data);
+      return;
     case "click":
       props.onClick = () => bindings.click?.[value](data);
       return;
@@ -232,14 +261,22 @@ function eventProperty(
 }
 
 function draw(node: ViewNode, translate: Translate, bindings: Bindings): ReactNode {
-  const { tag, body, children = [] } = node;
+  const { tag, body } = node;
+  if (tag === "initials") return playerInitials(body);
   if (tag === "slot") return bindings.slots?.[body](node.props?.data ?? "");
   if (tag === "-") return null;
   if (tag === "@" || tag === "#") return content(node, translate);
+  return drawElement(node, translate, bindings);
+}
+function drawElement(
+  { tag, body, props: attrs = {}, children = [] }: ViewNode,
+  translate: Translate,
+  bindings: Bindings,
+): ReactNode {
   if (!Object.hasOwn(elements, tag)) throw new Error(`Unexpected view element ${tag}`);
   const props: Record<string, unknown> = body ? { className: body } : {};
-  for (const [key, value] of Object.entries(node.props ?? {}))
-    property(key, value, props, bindings, node.props?.data ?? "");
+  for (const [key, value] of Object.entries(attrs))
+    property(key, value, props, bindings, attrs.data ?? "");
   return createElement(elements[tag], props, ...drawChildren(children, props, translate, bindings));
 }
 

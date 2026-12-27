@@ -271,76 +271,6 @@ msgctxt "StartGameButton.-bi6ia"
 msgid "Could not start the game."
 msgstr "Could not start the game."
 
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.1PCThj"
-msgid "Busted"
-msgstr "Busted"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.g7If5t"
-msgid "Banked"
-msgstr "Banked"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.rzZR_J"
-msgid "Frozen"
-msgstr "Frozen"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.ERnpdU"
-msgid "Scored"
-msgstr "Scored"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.dZd8H_"
-msgid "Waiting"
-msgstr "Waiting"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.xbovKX"
-msgid "Dealer"
-msgstr "Dealer"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.kJ5W29"
-msgid "You"
-msgstr "You"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.ccU6l_"
-msgid "Online"
-msgstr "Online"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.ErxWra"
-msgid "Self"
-msgstr "Self"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.YDkqMJ"
-msgid "Incoming"
-msgstr "Incoming"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.oZTIL7"
-msgid "{count} to draw"
-msgstr "{count} to draw"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.yb45j-"
-msgid "Total score {score}"
-msgstr "Total score {score}"
-
-#: game/ui/player-lane-sections.tsx
-msgctxt "PlayerLane.PL2m0r"
-msgid "Points at risk"
-msgstr "Points at risk"
-
-#: game/ui/player-lane.tsx
-msgctxt "PlayerLane.EVPZb7"
-msgid "Select {name} as target"
-msgstr "Select {name} as target"
-
 #: game/ui/use-round-event-format.ts
 #: game/ui/view-messages.ts
 msgctxt "Cards.85hyTu"
@@ -1035,6 +965,76 @@ msgstr "Freeze being resolved..."
 msgctxt "TurnControls.4o5bSn"
 msgid "Flip 3 being resolved..."
 msgstr "Flip 3 being resolved..."
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.1PCThj"
+msgid "Busted"
+msgstr "Busted"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.g7If5t"
+msgid "Banked"
+msgstr "Banked"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.rzZR_J"
+msgid "Frozen"
+msgstr "Frozen"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.ERnpdU"
+msgid "Scored"
+msgstr "Scored"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.dZd8H_"
+msgid "Waiting"
+msgstr "Waiting"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.xbovKX"
+msgid "Dealer"
+msgstr "Dealer"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.kJ5W29"
+msgid "You"
+msgstr "You"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.ccU6l_"
+msgid "Online"
+msgstr "Online"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.ErxWra"
+msgid "Self"
+msgstr "Self"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.YDkqMJ"
+msgid "Incoming"
+msgstr "Incoming"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.oZTIL7"
+msgid "{count} to draw"
+msgstr "{count} to draw"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.yb45j-"
+msgid "Total score {score}"
+msgstr "Total score {score}"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.PL2m0r"
+msgid "Points at risk"
+msgstr "Points at risk"
+
+#: game/ui/view-messages.ts
+msgctxt "PlayerLane.EVPZb7"
+msgid "Select {name} as target"
+msgstr "Select {name} as target"
 
 #: shared/connectivity/offline-feedback.tsx
 msgctxt "Connectivity.xEhFzj"

@@ -208,6 +208,25 @@ function useTurnControlsMessages(): Messages {
     "TurnControls.flipping": () => t("Flip 3 being resolved..."),
   };
 }
+function usePlayerLaneMessages(): Messages {
+  const t = useExtracted("PlayerLane");
+  return {
+    "PlayerLane.busted": () => t("Busted"),
+    "PlayerLane.banked": () => t("Banked"),
+    "PlayerLane.frozen": () => t("Frozen"),
+    "PlayerLane.scored": () => t("Scored"),
+    "PlayerLane.waiting": () => t("Waiting"),
+    "PlayerLane.dealer": () => t("Dealer"),
+    "PlayerLane.you": () => t("You"),
+    "PlayerLane.online": () => t("Online"),
+    "PlayerLane.self": () => t("Self"),
+    "PlayerLane.incoming": () => t("Incoming"),
+    "PlayerLane.draw": ({ count }) => t("{count} to draw", { count }),
+    "PlayerLane.total": ({ score }) => t("Total score {score}", { score }),
+    "PlayerLane.risk": () => t("Points at risk"),
+    "PlayerLane.target": ({ name }) => t("Select {name} as target", { name }),
+  };
+}
 export function useViewMessages() {
   const messages: Messages = {
     ...useMatchSetupMessages(),
@@ -220,6 +239,7 @@ export function useViewMessages() {
     ...useScoreSummaryMessages(),
     ...useRoundHistoryMessages(),
     ...useTurnControlsMessages(),
+    ...usePlayerLaneMessages(),
   };
   return (key: string, args: Record<string, string> = {}) => {
     const lookup = messages[key];
