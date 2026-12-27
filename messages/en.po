@@ -782,11 +782,6 @@ msgid "Seat {seat}"
 msgstr "Seat {seat}"
 
 #: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.h0NFb4"
-msgid "{points} to target"
-msgstr "{points} to target"
-
-#: game/ui/round-history-table.tsx
 msgctxt "RoundHistory.H-vBOj"
 msgid "Winner"
 msgstr "Winner"
@@ -795,6 +790,11 @@ msgstr "Winner"
 msgctxt "RoundHistory.eGMVxz"
 msgid "Target reached"
 msgstr "Target reached"
+
+#: game/ui/round-history-table.tsx
+msgctxt "RoundHistory.h0NFb4"
+msgid "{points} to target"
+msgstr "{points} to target"
 
 #: game/ui/round-history-table.tsx
 msgctxt "RoundHistory.yw99BZ"
@@ -862,44 +862,19 @@ msgid "Final round score: {score}"
 msgstr "Final round score: {score}"
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.gkK9tw"
-msgid "Start next round"
-msgstr "Start next round"
+msgctxt "TurnControls.lbABe3"
+msgid "Hit for {name}"
+msgstr "Hit for {name}"
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.RpSV9W"
-msgid "Choose who banks their points and freezes out of the round."
-msgstr "Choose who banks their points and freezes out of the round."
+msgctxt "TurnControls.bw08-c"
+msgid "Stay for {name}"
+msgstr "Stay for {name}"
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.7J5JOV"
-msgid "Choose who must keep drawing until three cards resolve."
-msgstr "Choose who must keep drawing until three cards resolve."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.AnLRFx"
-msgid "Click a player lane to select target"
-msgstr "Click a player lane to select target"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.nsOvDk"
-msgid "Freeze being resolved..."
-msgstr "Freeze being resolved..."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.4o5bSn"
-msgid "Flip 3 being resolved..."
-msgstr "Flip 3 being resolved..."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.zNaDqb"
-msgid "Join the game from this device to play."
-msgstr "Join the game from this device to play."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.Y1J46T"
-msgid "Waiting for {name}."
-msgstr "Waiting for {name}."
+msgctxt "TurnControls.PUQyyG"
+msgid "Draw ({count})"
+msgstr "Draw ({count})"
 
 #: game/ui/turn-controls.tsx
 msgctxt "TurnControls.V67QH_"
@@ -912,19 +887,44 @@ msgid "Staying..."
 msgstr "Staying..."
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.PUQyyG"
-msgid "Draw ({count})"
-msgstr "Draw ({count})"
+msgctxt "TurnControls.gkK9tw"
+msgid "Start next round"
+msgstr "Start next round"
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.lbABe3"
-msgid "Hit for {name}"
-msgstr "Hit for {name}"
+msgctxt "TurnControls.zNaDqb"
+msgid "Join the game from this device to play."
+msgstr "Join the game from this device to play."
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.bw08-c"
-msgid "Stay for {name}"
-msgstr "Stay for {name}"
+msgctxt "TurnControls.Y1J46T"
+msgid "Waiting for {name}."
+msgstr "Waiting for {name}."
+
+#: game/ui/turn-controls.tsx
+msgctxt "TurnControls.AnLRFx"
+msgid "Click a player lane to select target"
+msgstr "Click a player lane to select target"
+
+#: game/ui/turn-controls.tsx
+msgctxt "TurnControls.RpSV9W"
+msgid "Choose who banks their points and freezes out of the round."
+msgstr "Choose who banks their points and freezes out of the round."
+
+#: game/ui/turn-controls.tsx
+msgctxt "TurnControls.7J5JOV"
+msgid "Choose who must keep drawing until three cards resolve."
+msgstr "Choose who must keep drawing until three cards resolve."
+
+#: game/ui/turn-controls.tsx
+msgctxt "TurnControls.nsOvDk"
+msgid "Freeze being resolved..."
+msgstr "Freeze being resolved..."
+
+#: game/ui/turn-controls.tsx
+msgctxt "TurnControls.4o5bSn"
+msgid "Flip 3 being resolved..."
+msgstr "Flip 3 being resolved..."
 
 #: game/ui/use-round-event-format.ts
 msgctxt "Events.n3XQ56"

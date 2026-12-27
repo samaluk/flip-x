@@ -782,11 +782,6 @@ msgid "Seat {seat}"
 msgstr "Puesto {seat}"
 
 #: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.h0NFb4"
-msgid "{points} to target"
-msgstr "{points} para la meta"
-
-#: game/ui/round-history-table.tsx
 msgctxt "RoundHistory.H-vBOj"
 msgid "Winner"
 msgstr "Ganador"
@@ -795,6 +790,11 @@ msgstr "Ganador"
 msgctxt "RoundHistory.eGMVxz"
 msgid "Target reached"
 msgstr "Meta alcanzada"
+
+#: game/ui/round-history-table.tsx
+msgctxt "RoundHistory.h0NFb4"
+msgid "{points} to target"
+msgstr "{points} para la meta"
 
 #: game/ui/round-history-table.tsx
 msgctxt "RoundHistory.yw99BZ"
@@ -862,44 +862,19 @@ msgid "Final round score: {score}"
 msgstr "Puntuación final de la ronda: {score}"
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.gkK9tw"
-msgid "Start next round"
-msgstr "Empezar siguiente ronda"
+msgctxt "TurnControls.lbABe3"
+msgid "Hit for {name}"
+msgstr "Pedir carta para {name}"
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.RpSV9W"
-msgid "Choose who banks their points and freezes out of the round."
-msgstr "Elige quién asegura sus puntos y queda fuera de la ronda."
+msgctxt "TurnControls.bw08-c"
+msgid "Stay for {name}"
+msgstr "Plantarse con {name}"
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.7J5JOV"
-msgid "Choose who must keep drawing until three cards resolve."
-msgstr "Elige quién debe seguir robando hasta resolver tres cartas."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.AnLRFx"
-msgid "Click a player lane to select target"
-msgstr "Haz clic en un carril de jugador para elegir objetivo"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.nsOvDk"
-msgid "Freeze being resolved..."
-msgstr "Resolviendo Congelar..."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.4o5bSn"
-msgid "Flip 3 being resolved..."
-msgstr "Resolviendo Tres más..."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.zNaDqb"
-msgid "Join the game from this device to play."
-msgstr "Únete a la partida desde este dispositivo para jugar."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.Y1J46T"
-msgid "Waiting for {name}."
-msgstr "Esperando a {name}."
+msgctxt "TurnControls.PUQyyG"
+msgid "Draw ({count})"
+msgstr "Robar ({count})"
 
 #: game/ui/turn-controls.tsx
 msgctxt "TurnControls.V67QH_"
@@ -912,19 +887,44 @@ msgid "Staying..."
 msgstr "Plantándose..."
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.PUQyyG"
-msgid "Draw ({count})"
-msgstr "Robar ({count})"
+msgctxt "TurnControls.gkK9tw"
+msgid "Start next round"
+msgstr "Empezar siguiente ronda"
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.lbABe3"
-msgid "Hit for {name}"
-msgstr "Pedir carta para {name}"
+msgctxt "TurnControls.zNaDqb"
+msgid "Join the game from this device to play."
+msgstr "Únete a la partida desde este dispositivo para jugar."
 
 #: game/ui/turn-controls.tsx
-msgctxt "TurnControls.bw08-c"
-msgid "Stay for {name}"
-msgstr "Plantarse con {name}"
+msgctxt "TurnControls.Y1J46T"
+msgid "Waiting for {name}."
+msgstr "Esperando a {name}."
+
+#: game/ui/turn-controls.tsx
+msgctxt "TurnControls.AnLRFx"
+msgid "Click a player lane to select target"
+msgstr "Haz clic en un carril de jugador para elegir objetivo"
+
+#: game/ui/turn-controls.tsx
+msgctxt "TurnControls.RpSV9W"
+msgid "Choose who banks their points and freezes out of the round."
+msgstr "Elige quién asegura sus puntos y queda fuera de la ronda."
+
+#: game/ui/turn-controls.tsx
+msgctxt "TurnControls.7J5JOV"
+msgid "Choose who must keep drawing until three cards resolve."
+msgstr "Elige quién debe seguir robando hasta resolver tres cartas."
+
+#: game/ui/turn-controls.tsx
+msgctxt "TurnControls.nsOvDk"
+msgid "Freeze being resolved..."
+msgstr "Resolviendo Congelar..."
+
+#: game/ui/turn-controls.tsx
+msgctxt "TurnControls.4o5bSn"
+msgid "Flip 3 being resolved..."
+msgstr "Resolviendo Tres más..."
 
 #: game/ui/use-round-event-format.ts
 msgctxt "Events.n3XQ56"
