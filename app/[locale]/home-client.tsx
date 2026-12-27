@@ -25,7 +25,7 @@ export function HomeClient() {
           },
         },
         click: { open: setup.openJoin, cancel: setup.cancelJoin },
-        submit: { submit: () => void setup.submit() },
+        submit: { submit: setup.submit },
       }}
     />
   );

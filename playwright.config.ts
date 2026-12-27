@@ -33,7 +33,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: `node_modules/.bin/wrangler dev --config worker/wrangler.toml --port ${workerPort} --persist-to ${workerStorage}`,
+      command: `node_modules/.bin/wrangler dev --local --config worker/wrangler.toml --var ALLOW_STACKED_DECKS:true --port ${workerPort} --persist-to ${workerStorage}`,
       url: `${workerUrl}/lobbies/none`,
       reuseExistingServer: false,
       timeout: 60_000,

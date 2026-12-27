@@ -1,3 +1,4 @@
+import { getPlayerColor } from "../shared/lib/player-colors";
 import { expect, test } from "./fixtures";
 
 import {
@@ -110,4 +111,47 @@ test.describe("gameplay", () => {
     await expect(guestPage.getByRole("heading", { name: /join the game/i })).not.toBeVisible();
     await expect(guestPage.getByText(`You are playing as Guest ${suffix}`).first()).toBeVisible();
   });
+});
+
+test("a fresh lookup can close the lobby before a join is sent", async ({ page }) => {
+  const first = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/requests"))
+      requests.push(request.postData() ?? "");
+  });
+  let lookups = 0;
+  await page.route("**/lobbies/FULL", async (route) => {
+    const preview = ++lookups === 1;
+    if (preview) {
+      first.resolve();
+      await release.promise;
+    }
+    await route.fulfill({
+      json: {
+        lobbyCode: "FULL",
+        matchId: "full-table",
+        status: "setup",
+        usedColorIds: preview
+          ? []
+          : Array.from({ length: 20 }, (_, i) => getPlayerColor(null, i).id),
+      },
+    });
+  });
+  await page.goto("/?code=FULL");
+  const form = await waitForHydratedJoinByCodeForm(page, "FULL");
+  await first.promise;
+  const code = form.locator("#joinCode");
+  await form.locator("#playerName").fill("Alex");
+  try {
+    await code.press("Enter");
+    await expect(form.getByText("All player colors are taken. This game is full.")).toBeVisible();
+  } finally {
+    release.resolve();
+  }
+  await code.press("Enter");
+  await expect(form.getByRole("button", { name: "Join Game" })).toBeDisabled();
+  expect(lookups).toBe(2);
+  expect(requests).toEqual([]);
 });

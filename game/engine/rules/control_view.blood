@@ -16,7 +16,8 @@ priv fn turn_controls(c: Controls) -> Node {
         ]).key(b.action).attr("click",b.action).disabled(b.disabled))
     }
     if c.hint is .Some(hint) {
-        let note = div("text-xs text-muted-foreground",[msg("TurnControls.$hint").attr("name",c.name)])
+        let label = if hint == "full" { msg("MatchSetup.full") } else { msg("TurnControls.$hint").attr("name",c.name) }
+        let note = div("text-xs text-muted-foreground",[label])
         children.push(if c.announce { note.attr("aria-live","polite") } else { note })
     }
     div(cls,move children)

@@ -1,6 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { GameTableView } from "@/game/screens/game-table-view";
+import { stackedDeck } from "@/tests/builders/cards";
+import { MatchTable } from "@/tests/builders/match-table";
 import { TurnControls } from "@/game/ui/turn-controls";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { withIntlEn } from "@/tests/test-intl";
@@ -121,4 +124,34 @@ it("disables a draw when the room reports an exhausted deck and still allows sta
   });
   expect(screen.getByRole("button", { name: /hit for alex/i })).toBeDisabled();
   expect(screen.getByRole("button", { name: /stay for alex/i })).toBeEnabled();
+});
+
+it("replaces both spectator invitations when the last color is taken during a turn", () => {
+  const table = MatchTable.started(["Ada", "Sam"], stackedDeck([1, 2, 3, 4]));
+  const view = () =>
+    withIntlEn(
+      <GameTableView
+        snapshot={table.seenBy("Visitor")}
+        onHit={() => {}}
+        onStay={() => {}}
+        onResolveAction={() => {}}
+        onStartNextRound={() => {}}
+      />,
+    );
+  const { rerender } = render(view());
+  expect(screen.getByText(/Join this game on this device/)).toBeInTheDocument();
+  expect(screen.getAllByText(/Join the game from this device/).length).toBeGreaterThan(0);
+
+  for (let i = 2; i < 20; i++) {
+    table.send(`Guest ${i}`, { type: "JOIN", playerName: `Guest ${i}` });
+  }
+  rerender(view());
+  expect(screen.queryByText(/^Join (this|the) game/)).not.toBeInTheDocument();
+  for (const controls of screen.getAllByRole("region", { name: "Turn actions" })) {
+    expect(
+      within(controls).getByText("All player colors are taken. This game is full."),
+    ).toBeInTheDocument();
+    expect(within(controls).getByRole("button", { name: /hit for/i })).toBeDisabled();
+    expect(within(controls).getByRole("button", { name: /stay for/i })).toBeDisabled();
+  }
 });
