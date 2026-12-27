@@ -219,8 +219,6 @@ priv struct Interaction {
     version: Option<i64>,
     target: Option<str>,
     value: Option<f64>,
-    name: Option<str>,
-    color: Option<str>,
 }
 
 priv fn request_template(kind: str) -> Request {
@@ -260,7 +258,6 @@ priv fn command_for(move input: Interaction) -> Request fails { std.json.Bad } {
             r.action = if input.kind == "hit" { .Some(.Hit) } else { .Some(.Stay) }
         }
         "target" => { r.kind = "RESOLVE_ACTION"; r.target_player_id = input.target }
-        "join" => return join_request(input.name ?? missing("name")?,input.color ?? missing("color")?),
         _ => return missing("interaction")?,
     }
     r

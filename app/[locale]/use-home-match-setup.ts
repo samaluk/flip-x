@@ -1,10 +1,12 @@
 import * as Result from "effect/Result";
 import { parseAsString, useQueryState } from "nuqs";
 import { useExtracted } from "next-intl";
-import { startTransition, useEffect, useReducer } from "react";
+import { startTransition, useEffect, useEffectEvent, useReducer } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
-import { createMatch, findLobby, joinByCode, type JoinedMatch } from "@/game/client/match-server";
+import { createMatch, findLobby, joinMatch, type JoinedMatch } from "@/game/client/match-server";
+import { lobbyNotFound } from "@/shared/lib/errors/domain";
+import { isPlayerColorId } from "@/shared/lib/player-colors";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 import { readLobbyCode } from "@/game/logic/lobby-code";
 import { setupScreen, updateHome } from "@/game/client/setup";
@@ -53,25 +55,8 @@ export function useHomeMatchSetup() {
 
   const view = setupScreen({ ...state, name, color: colorId, session: sessionId, code: joinCode });
   const { selectedColorId, issue, create, join, lookup } = view;
-  useEffect(() => {
-    if (!lookup || !sessionId) return undefined;
-    const controller = new AbortController();
-    findLobby(lookup, sessionId, controller.signal).then(
-      (lobby) => {
-        if (!controller.signal.aborted)
-          dispatch({
-            kind: "found",
-            revision: state.revision,
-            code: lookup,
-            used: lobby?.usedColorIds,
-          });
-      },
-      () => {},
-    );
-    return () => controller.abort();
-  }, [lookup, sessionId, state.revision, dispatch]);
 
-  async function submit() {
+  function submit() {
     if (issue === "code") {
       toast.error(t("Please enter a 4-character code."));
       return;
@@ -83,23 +68,66 @@ export function useHomeMatchSetup() {
       toast.error(getPlayerNameIssueToast(issue));
       return;
     }
-    dispatch({ kind: "submit" });
-    let result: JoinedMatch | undefined;
-    try {
-      result = join ? await joinByCode(join) : create ? await createMatch(create) : undefined;
-    } catch {
-      result = undefined;
-    }
+    if (!join && !create) return;
+    dispatch({ kind: "submit", create, join });
+  }
+
+  const lookupFailed = useEffectEvent((revision: number, missing: boolean) => {
+    if (state.revision === revision && state.pending)
+      toast.error(missing ? translateError(lobbyNotFound()) : t("Could not join the game."));
+  });
+
+  useEffect(() => {
+    if (!lookup || !sessionId) return undefined;
+    const controller = new AbortController();
+    const revision = state.revision;
+    void findLobby(lookup, sessionId, controller.signal)
+      .catch(() => undefined)
+      .then((lobby) => {
+        if (controller.signal.aborted) return;
+        if (!lobby) lookupFailed(revision, lobby === null);
+        dispatch({
+          kind: "found",
+          revision,
+          code: lookup,
+          used: lobby?.usedColorIds,
+          matchId: lobby?.matchId,
+          id: crypto.randomUUID(),
+        });
+      });
+    return () => controller.abort();
+  }, [lookup, sessionId, state.revision, dispatch]);
+
+  const finish = useEffectEvent((result: JoinedMatch | undefined, revision: number) => {
+    if (revision !== state.revision || !state.ready) return;
+    const color = "join" in state.ready ? state.ready.join.body.request.playerColorId : undefined;
     const reason = result && Result.isFailure(result) ? result.failure._tag : undefined;
-    dispatch({ kind: "finish", revision: state.revision, reason, color: join?.playerColorId });
+    dispatch({ kind: "finish", revision, reason, color });
     if (!result) {
-      toast.error(join ? t("Could not join the game.") : t("Could not create the match."));
+      toast.error(color ? t("Could not join the game.") : t("Could not create the match."));
     } else if (Result.isFailure(result)) {
       toast.error(translateError(result.failure));
     } else {
+      if (color && isPlayerColorId(color)) setColorId(color);
       startTransition(() => prefetchAndPushGameMatch(router, result.success.matchId));
     }
-  }
+  });
+
+  const send = useEffectEvent(async (signal: AbortSignal) => {
+    const { ready, revision } = state;
+    if (!ready) return;
+    const request = "join" in ready ? joinMatch(ready.join.body) : createMatch(ready.create.body);
+    const result = await request.catch(() => undefined);
+    if (!signal.aborted) finish(result, revision);
+  });
+  const attempt = state.ready ? state.revision : null;
+  useEffect(() => {
+    if (attempt === null) return undefined;
+    const controller = new AbortController();
+    void send(controller.signal);
+    return () => controller.abort();
+  }, [attempt]);
+
   return {
     name,
     setName,

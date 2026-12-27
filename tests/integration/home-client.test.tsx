@@ -6,11 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useState } from "react";
 
 import { HomeClient } from "@/app/[locale]/home-client";
-import {
-  lobbyNotFound,
-  nameAlreadyTaken,
-  playerColorAlreadyTaken,
-} from "@/shared/lib/errors/domain";
+import { nameAlreadyTaken, playerColorAlreadyTaken } from "@/shared/lib/errors/domain";
 import { getPlayerColor } from "@/shared/lib/player-colors";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -20,7 +16,7 @@ let mockSessionId: string | null = "test-session-id";
 let mockInitialQueryCode: string | null = null;
 
 const mockCreateMatch = vi.fn();
-const mockJoinByCode = vi.fn();
+const mockJoinMatch = vi.fn();
 const mockFindLobby = vi.fn();
 
 const mockToast = {
@@ -55,7 +51,7 @@ vi.mock("nuqs", () => ({
 
 vi.mock("@/game/client/match-server", () => ({
   createMatch: (...args: unknown[]) => mockCreateMatch(...args),
-  joinByCode: (...args: unknown[]) => mockJoinByCode(...args),
+  joinMatch: (...args: unknown[]) => mockJoinMatch(...args),
   findLobby: (...args: unknown[]) => mockFindLobby(...args),
 }));
 
@@ -65,8 +61,8 @@ describe("HomeClient", () => {
     mockSessionId = "test-session-id";
     mockInitialQueryCode = null;
     mockCreateMatch.mockReset();
-    mockJoinByCode.mockReset();
-    mockFindLobby.mockReset().mockResolvedValue(null);
+    mockJoinMatch.mockReset();
+    mockFindLobby.mockReset().mockResolvedValue({ matchId: "match-join-456", usedColorIds: [] });
     mockPush.mockReset();
     mockPrefetch.mockReset();
     mockToast.error.mockReset();
@@ -104,8 +100,101 @@ describe("HomeClient", () => {
     expect(screen.getByRole("button", { name: "Create New Game" })).toBeEnabled();
   });
 
+  function submitTwice(button: HTMLElement) {
+    const form = button.closest("form");
+    if (!form) throw new Error("Expected a setup form");
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+  }
+
+  function switchFromPendingCreate() {
+    const create = Promise.withResolvers<unknown>();
+    mockCreateMatch.mockReturnValueOnce(create.promise);
+    render(withIntlEn(<HomeClient />));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create New Game" }));
+    expect(mockCreateMatch).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Join Existing Game" }));
+    return create;
+  }
+
+  it.each(["accepted", "rejected"] as const)(
+    "ignores an old %s Create while the new Join is pending",
+    async (outcome) => {
+      const joining = Promise.withResolvers<unknown>();
+      mockJoinMatch.mockReturnValueOnce(joining.promise);
+      const create = switchFromPendingCreate();
+      fireEvent.change(screen.getByLabelText("Lobby code"), { target: { value: "GAME" } });
+      const join = screen.getByRole("button", { name: "Join Game" });
+      await act(async () => {
+        submitTwice(join);
+      });
+      expect(mockJoinMatch).toHaveBeenCalledOnce();
+      await act(async () =>
+        create.resolve(
+          outcome === "accepted"
+            ? Result.succeed({ matchId: "old" })
+            : Result.fail(nameAlreadyTaken({ name: "Alex" })),
+        ),
+      );
+      expect(join).toBeDisabled();
+      expect(mockToast.error).not.toHaveBeenCalled();
+      expect(mockPrefetch).not.toHaveBeenCalled();
+      expect(mockPush).not.toHaveBeenCalled();
+      await act(async () => joining.resolve(Result.succeed({ matchId: "new" })));
+      expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/new");
+    },
+  );
+
+  it.each(["success", "network failure"])(
+    "ignores a late Create %s after Join succeeds",
+    async (outcome) => {
+      mockJoinMatch.mockResolvedValueOnce(Result.succeed({ matchId: "new" }));
+      const create = switchFromPendingCreate();
+      fireEvent.change(screen.getByLabelText("Lobby code"), { target: { value: "GAME" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Join Game" }));
+      });
+      await act(async () => {
+        if (outcome === "success") create.resolve(Result.succeed({ matchId: "old" }));
+        else create.reject(new Error("Offline"));
+      });
+      expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/new");
+      expect(mockToast.error).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ignores late Create before a lobby code has been entered", async () => {
+    const create = switchFromPendingCreate();
+    await act(async () => create.resolve(Result.succeed({ matchId: "old" })));
+    expect(screen.getByLabelText("Lobby code")).toBeEnabled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("abandons Create on opening Join, even when cancelled without entering a code", async () => {
+    const create = switchFromPendingCreate();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await act(async () => create.resolve(Result.succeed({ matchId: "old" })));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockToast.error).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Create New Game" })).toBeEnabled();
+  });
+
+  it("submits a rapid pair of Create events only once", async () => {
+    const create = Promise.withResolvers<unknown>();
+    mockCreateMatch.mockReturnValue(create.promise);
+    render(withIntlEn(<HomeClient />));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
+    await act(async () => {
+      submitTwice(screen.getByRole("button", { name: "Create New Game" }));
+    });
+    expect(mockCreateMatch).toHaveBeenCalledOnce();
+    await act(async () => create.resolve(Result.succeed({ matchId: "new" })));
+    expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/new");
+  });
+
   it("switches to join flow, executes lookup then join, and navigates", async () => {
-    mockJoinByCode.mockResolvedValue(Result.succeed({ matchId: "match-join-456" }));
+    mockJoinMatch.mockResolvedValue(Result.succeed({ matchId: "match-join-456" }));
 
     render(withIntlEn(<HomeClient />));
 
@@ -124,11 +213,11 @@ describe("HomeClient", () => {
       fireEvent.click(screen.getByRole("button", { name: "Join Game" }));
     });
 
-    expect(mockJoinByCode).toHaveBeenCalledWith({
+    expect(mockJoinMatch).toHaveBeenCalledWith({
+      id: expect.any(String),
       sessionId: "test-session-id",
-      lobbyCode: "JOIN",
-      playerName: "Jordan",
-      playerColorId: "cyan",
+      matchId: "match-join-456",
+      request: { type: "JOIN", playerName: "Jordan", playerColorId: "cyan" },
     });
 
     await waitFor(() => {
@@ -195,7 +284,7 @@ describe("HomeClient", () => {
     });
 
     expect(mockToast.error).toHaveBeenCalledWith("Please enter a 4-character code.");
-    expect(mockJoinByCode).not.toHaveBeenCalled();
+    expect(mockJoinMatch).not.toHaveBeenCalled();
   });
 
   it("translates domain errors returned when creating", async () => {
@@ -216,7 +305,7 @@ describe("HomeClient", () => {
   });
 
   it("translates domain errors for an unknown code", async () => {
-    mockJoinByCode.mockResolvedValue(Result.fail(lobbyNotFound()));
+    mockFindLobby.mockResolvedValue(null);
 
     render(withIntlEn(<HomeClient />));
 
@@ -237,7 +326,7 @@ describe("HomeClient", () => {
   });
 
   it("translates domain errors for a taken name", async () => {
-    mockJoinByCode.mockResolvedValue(Result.fail(nameAlreadyTaken({ name: "Alex" })));
+    mockJoinMatch.mockResolvedValue(Result.fail(nameAlreadyTaken({ name: "Alex" })));
 
     render(withIntlEn(<HomeClient />));
 
@@ -260,12 +349,15 @@ describe("HomeClient", () => {
   it("retries with a free color before the lobby refresh finishes, even if it fails", async () => {
     const refresh = Promise.withResolvers<never>();
     mockInitialQueryCode = "GAME";
+    const lobby = { matchId: "match-123", usedColorIds: ["mint"] };
     mockFindLobby
-      .mockResolvedValueOnce({ usedColorIds: ["mint"] })
+      .mockResolvedValue(lobby)
+      .mockResolvedValueOnce(lobby)
+      .mockResolvedValueOnce(lobby)
       .mockReturnValueOnce(refresh.promise);
-    mockJoinByCode.mockResolvedValueOnce(Result.fail(playerColorAlreadyTaken({ colorId: "cyan" })));
-    mockJoinByCode.mockResolvedValueOnce(Result.fail(nameAlreadyTaken({ name: "Alex" })));
-    mockJoinByCode.mockResolvedValueOnce(Result.succeed({ matchId: "match-123" }));
+    mockJoinMatch.mockResolvedValueOnce(Result.fail(playerColorAlreadyTaken({ colorId: "cyan" })));
+    mockJoinMatch.mockResolvedValueOnce(Result.fail(nameAlreadyTaken({ name: "Alex" })));
+    mockJoinMatch.mockResolvedValueOnce(Result.succeed({ matchId: "match-123" }));
     render(withIntlEn(<HomeClient />));
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
     const join = screen.getByRole("button", { name: "Join Game" });
@@ -276,13 +368,13 @@ describe("HomeClient", () => {
     };
 
     await submit();
-    expect(mockFindLobby).toHaveBeenCalledTimes(2);
+    expect(mockFindLobby).toHaveBeenCalledTimes(3);
     expect(join).toBeEnabled();
     await submit();
     await act(async () => refresh.reject(new Error("Disconnected")));
     await submit();
 
-    expect(mockJoinByCode.mock.calls.map(([request]) => request.playerColorId)).toEqual([
+    expect(mockJoinMatch.mock.calls.map(([{ request }]) => request.playerColorId)).toEqual([
       "cyan",
       "emerald",
       "emerald",
@@ -293,14 +385,16 @@ describe("HomeClient", () => {
   it("explains a full lobby and blocks another submit if the last color is rejected", async () => {
     mockInitialQueryCode = "GAME";
     mockFindLobby
+      .mockResolvedValueOnce({ matchId: "match-123", usedColorIds: [] })
       .mockResolvedValueOnce({
+        matchId: "match-123",
         usedColorIds: Array.from({ length: 19 }, (_, i) => getPlayerColor(null, i + 1)!.id),
       })
       .mockRejectedValueOnce(new Error("Disconnected"));
-    mockJoinByCode.mockResolvedValueOnce(Result.fail(playerColorAlreadyTaken({ colorId: "cyan" })));
+    mockJoinMatch.mockResolvedValueOnce(Result.fail(playerColorAlreadyTaken({ colorId: "cyan" })));
     render(withIntlEn(<HomeClient />));
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
-    await waitFor(() => expect(screen.getByRole("radio", { name: "Mint" })).toBeDisabled());
+    expect(mockFindLobby).toHaveBeenCalledOnce();
     const join = screen.getByRole("button", { name: "Join Game" });
     await act(async () => {
       fireEvent.click(join);
@@ -313,7 +407,83 @@ describe("HomeClient", () => {
     await act(async () => {
       fireEvent.submit(join.closest("form")!);
     });
-    expect(mockJoinByCode.mock.calls.map(([request]) => request.playerColorId)).toEqual(["cyan"]);
+    expect(mockJoinMatch.mock.calls.map(([{ request }]) => request.playerColorId)).toEqual([
+      "cyan",
+    ]);
+  });
+
+  it("uses the returned seat when the preview fails and only one color remains", async () => {
+    mockInitialQueryCode = "GAME";
+    mockFindLobby.mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce({
+      matchId: "returning",
+      usedColorIds: Array.from({ length: 20 }, (_, i) => getPlayerColor(null, i)!.id).filter(
+        (id) => id !== "amber",
+      ),
+    });
+    mockJoinMatch.mockResolvedValueOnce(Result.succeed({ matchId: "returning" }));
+    render(withIntlEn(<HomeClient />));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Join Game" }));
+    });
+    expect(mockJoinMatch).toHaveBeenCalledExactlyOnceWith({
+      id: expect.any(String),
+      sessionId: "test-session-id",
+      matchId: "returning",
+      request: { type: "JOIN", playerName: "Alex", playerColorId: "amber" },
+    });
+    expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/returning");
+  });
+
+  it("ignores abandoned submissions even after reopening the same code", async () => {
+    const stale = Promise.withResolvers<unknown>();
+    const current = Promise.withResolvers<unknown>();
+    const open = { matchId: "original", usedColorIds: [] };
+    mockInitialQueryCode = "GAME";
+    mockFindLobby
+      .mockResolvedValueOnce(open)
+      .mockReturnValueOnce(stale.promise)
+      .mockResolvedValueOnce(open)
+      .mockReturnValueOnce(current.promise);
+    render(withIntlEn(<HomeClient />));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
+    const join = () => screen.getByRole("button", { name: "Join Game" });
+    fireEvent.click(join());
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join Existing Game" }));
+    fireEvent.change(screen.getByLabelText("Lobby code"), { target: { value: "GAME" } });
+    fireEvent.click(join());
+    await act(async () => stale.resolve(open));
+    expect(join()).toBeDisabled();
+    expect(mockJoinMatch).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Lobby code"), { target: { value: "NEXT" } });
+    await act(async () => current.resolve(open));
+    expect(join()).toBeEnabled();
+    expect(mockJoinMatch).not.toHaveBeenCalled();
+    expect(mockToast.error).not.toHaveBeenCalled();
+  });
+
+  it("does not navigate or release a newer attempt when an earlier JOIN succeeds late", async () => {
+    const sent = Promise.withResolvers<unknown>();
+    const newer = Promise.withResolvers<unknown>();
+    mockInitialQueryCode = "GAME";
+    mockJoinMatch.mockReturnValueOnce(sent.promise).mockReturnValueOnce(newer.promise);
+    render(withIntlEn(<HomeClient />));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
+    const join = screen.getByRole("button", { name: "Join Game" });
+    await act(async () => {
+      fireEvent.click(join);
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Lobby code"), { target: { value: "NEXT" } });
+      fireEvent.click(join);
+    });
+    expect(mockJoinMatch).toHaveBeenCalledTimes(2);
+    await act(async () => sent.resolve(Result.succeed({ matchId: "old" })));
+    expect(join).toBeDisabled();
+    expect(mockPush).not.toHaveBeenCalled();
+    await act(async () => newer.resolve(Result.succeed({ matchId: "new" })));
+    expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/new");
   });
 
   it.each(["🎲", "ÁBC", "A!BC"])(
@@ -331,7 +501,7 @@ describe("HomeClient", () => {
       });
       expect(mockToast.error).toHaveBeenCalledWith("Please enter a 4-character code.");
       expect(mockFindLobby).not.toHaveBeenCalled();
-      expect(mockJoinByCode).not.toHaveBeenCalled();
+      expect(mockJoinMatch).not.toHaveBeenCalled();
       await act(async () => {
         fireEvent.change(field, { target: { value: "ab12" } });
       });
@@ -379,7 +549,7 @@ describe("HomeClient", () => {
   });
 
   it("shows fallback toast error on unexpected mutation exceptions for join", async () => {
-    mockJoinByCode.mockRejectedValue(new Error("Network disconnect"));
+    mockJoinMatch.mockRejectedValue(new Error("Network disconnect"));
 
     render(withIntlEn(<HomeClient />));
 
@@ -426,7 +596,7 @@ describe("HomeClient", () => {
     });
 
     expect(mockToast.error).toHaveBeenCalledWith("Please enter your name.");
-    expect(mockJoinByCode).not.toHaveBeenCalled();
+    expect(mockJoinMatch).not.toHaveBeenCalled();
   });
 });
 
