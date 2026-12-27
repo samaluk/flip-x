@@ -51,9 +51,9 @@ export function useHomeMatchSetup() {
   const view = setupScreen({ ...state, name, color: colorId, session: sessionId, code: joinCode });
   const { selectedColorId, issue, create, join, lookup } = view;
   useEffect(() => {
-    if (!lookup) return undefined;
+    if (!lookup || !sessionId) return undefined;
     const controller = new AbortController();
-    findLobby(lookup, controller.signal).then(
+    findLobby(lookup, sessionId, controller.signal).then(
       (lobby) => {
         if (!controller.signal.aborted)
           dispatch({
@@ -66,13 +66,14 @@ export function useHomeMatchSetup() {
       () => {},
     );
     return () => controller.abort();
-  }, [lookup, state.revision, dispatch]);
+  }, [lookup, sessionId, state.revision, dispatch]);
 
   async function submit() {
     if (issue === "code") {
       toast.error(t("Please enter a 4-character code."));
       return;
     }
+    if (!selectedColorId) return;
     setName(name.trim());
     setColorId(selectedColorId);
     if (issue) {

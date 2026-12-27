@@ -37,10 +37,10 @@ priv struct Lobby {
     used_color_ids: Vec<str>,
 }
 
-priv fn lobby(s: State) -> Option<Lobby> {
+priv fn lobby(s: State, session: Option<str>) -> Option<Lobby> {
     if s.status == .Completed { return .None }
-    let used: Vec<str> = []
-    for p in s.players { if p.color_id is .Some(c) { used.push(c.clone()) } }
+    let who: Option<u64> = if session is .Some(id) { viewer(s, id) } else { .None }
+    let used = taken_colors(s, who)
     .Some(Lobby { match_id: s.match_id.clone(), lobby_code: s.lobby_code.clone(), status: s.status, used_color_ids: used })
 }
 

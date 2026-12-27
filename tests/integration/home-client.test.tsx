@@ -11,6 +11,7 @@ import {
   nameAlreadyTaken,
   playerColorAlreadyTaken,
 } from "@/shared/lib/errors/domain";
+import { getPlayerColor } from "@/shared/lib/player-colors";
 import { withIntlEn } from "@/tests/test-intl";
 
 const mockPrefetch = vi.fn();
@@ -287,6 +288,32 @@ describe("HomeClient", () => {
       "emerald",
     ]);
     expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/match-123");
+  });
+
+  it("explains a full lobby and blocks another submit if the last color is rejected", async () => {
+    mockInitialQueryCode = "GAME";
+    mockFindLobby
+      .mockResolvedValueOnce({
+        usedColorIds: Array.from({ length: 19 }, (_, i) => getPlayerColor(null, i + 1)!.id),
+      })
+      .mockRejectedValueOnce(new Error("Disconnected"));
+    mockJoinByCode.mockResolvedValueOnce(Result.fail(playerColorAlreadyTaken({ colorId: "cyan" })));
+    render(withIntlEn(<HomeClient />));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Mint" })).toBeDisabled());
+    const join = screen.getByRole("button", { name: "Join Game" });
+    await act(async () => {
+      fireEvent.click(join);
+    });
+    expect(join).toBeDisabled();
+    expect(screen.getByRole("radiogroup")).toHaveAccessibleDescription(
+      "All player colors are taken. This game is full.",
+    );
+    expect(screen.queryByRole("radio", { checked: true })).toBeNull();
+    await act(async () => {
+      fireEvent.submit(join.closest("form")!);
+    });
+    expect(mockJoinByCode.mock.calls.map(([request]) => request.playerColorId)).toEqual(["cyan"]);
   });
 
   it.each(["🎲", "ÁBC", "A!BC"])(

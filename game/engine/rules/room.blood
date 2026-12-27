@@ -91,25 +91,30 @@ priv fn seat(mut s: State, session: str, name: str, requested: Option<str>, keys
         fail .InvalidPlayerName
     }
     if !s.players.is_empty() && keys.len() != s.players.len() + 1 { fail .InvalidPlayerName }
-    let taken: Vec<str> = []
+    let who = viewer(s, session)
+    let taken = taken_colors(s, who)
     let index: i64 = 0
     let duplicate = false
     for i in 0..s.players.len() {
         let p = s.players[i].clone()
         if p.session_id == session { continue }
-        if p.color_id is .Some(c) { taken.push(c.clone()) }
         if keys[i] == keys[s.players.len()] { duplicate = true }
         index = std.num.max(index, p.seat_index + 1)
     }
     let color = requested.clone().unwrap_or("")
     if color.is_empty() {
-        color = available(taken)
+        if who is .Some(i) && s.players[i].color_id is .Some(own) && !taken.contains(own) && palette().contains(own) {
+            color = own.clone()
+        } else {
+            let .Some(free) = available(taken) else { fail .PlayerColorAlreadyTaken }
+            color = free.clone()
+        }
     } else {
         if !palette().contains(color) { fail .InvalidPlayerColor }
         if taken.contains(color) { fail .PlayerColorAlreadyTaken }
     }
     if duplicate { fail .NameAlreadyTaken }
-    if viewer(s, session) is .Some(i) {
+    if who is .Some(i) {
         s.players[i].display_name = name.clone()
         s.players[i].color_id = .Some(color)
         return
@@ -253,7 +258,9 @@ priv fn permissions(s: State, session: str) -> Permissions fails { std.json.Bad 
         targets = p.eligible_target_ids.clone()
     }
     Permissions {
-        join: if s.status == .Completed { .Some(.MatchNotFound) } else { .None },
+        join: if s.status == .Completed { .Some(.MatchNotFound) }
+            else if available(taken_colors(s, who)).is_none() { .Some(.PlayerColorAlreadyTaken) }
+            else { .None },
         update_settings: (try check_settings(s, who)).err(),
         start_match: (try flipx.check_start(at)).err(),
         start_next_round: (try flipx.check_next(at)).err(),
@@ -270,7 +277,15 @@ priv fn palette() -> Vec<str> {
         "rose", "pink", "fuchsia", "purple", "violet", "indigo", "blue", "sky", "teal", "slate", "stone", "red"]
 }
 
-priv fn available(taken: Vec<str>) -> str {
-    for c in palette() { if !taken.contains(c) { return c.clone() } }
-    "cyan"
+priv fn taken_colors(s: State, who: Option<u64>) -> Vec<str> {
+    let taken: Vec<str> = []
+    for i in 0..s.players.len() {
+        if who != .Some(i) && s.players[i].color_id is .Some(c) { taken.push(c.clone()) }
+    }
+    taken
+}
+
+priv fn available(taken: Vec<str>) -> Option<str> {
+    for c in palette() { if !taken.contains(c) { return .Some(c.clone()) } }
+    .None
 }

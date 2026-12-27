@@ -103,6 +103,8 @@ describe("lobby", () => {
       playerColorId: "amber",
     });
 
+    const returning = table.send("Guest", { type: "JOIN", playerName: "Renamed" });
+    expect(returning.players).toEqual(renamed.players);
     expect(renamed.players).toHaveLength(2);
     expect(renamed.players[1]).toMatchObject({ displayName: "Renamed", colorId: "amber" });
   });

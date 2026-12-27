@@ -35,7 +35,7 @@ const decodeSetup = Schema.decodeUnknownSync(
         disabled: Schema.Boolean,
         lookup: Schema.NullOr(Schema.String),
         usedColorIds: Schema.Array(Schema.String),
-        selectedColorId: Schema.String,
+        selectedColorId: Schema.NullOr(Schema.String),
         issue: Schema.NullOr(Schema.Literals(["empty", "too_long", "no_session", "code"])),
         create: Schema.NullOr(CreateMatchBody),
         seat: Schema.NullOr(RequestEnvelope.request),
@@ -80,6 +80,7 @@ export function setupScreen(input: {
     }),
   );
   const { selectedColorId } = view;
-  if (!isPlayerColorId(selectedColorId)) throw new Error("Invalid color in Blood setup response");
+  if (selectedColorId !== null && !isPlayerColorId(selectedColorId))
+    throw new Error("Invalid color in Blood setup response");
   return { ...view, selectedColorId };
 }

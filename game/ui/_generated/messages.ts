@@ -10,6 +10,7 @@ function useMatchSetupMessages(): Lookup {
     "MatchSetup.name": () => t("Your name"),
     "MatchSetup.placeholder": () => t("Enter your name"),
     "MatchSetup.color": () => t("Player color"),
+    "MatchSetup.full": () => t("All player colors are taken. This game is full."),
     "MatchSetup.create": () => t("Create New Game"),
     "MatchSetup.or": () => t("or"),
     "MatchSetup.open": () => t("Join Existing Game"),

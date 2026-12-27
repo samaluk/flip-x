@@ -86,7 +86,7 @@ priv struct SetupView {
     disabled: bool,
     lookup: Option<str>,
     used_color_ids: Vec<str>,
-    selected_color_id: str,
+    selected_color_id: Option<str>,
     issue: Option<str>,
     create: Option<HostBody>,
     join: Option<GuestBody>,
@@ -108,21 +108,21 @@ priv fn setup(input: SetupInput) -> SetupView {
     if input.players is .Some(players) {
         for p in players { if p.color_id is .Some(c) { used.push(c.clone()) } }
     }
-    let color = if used.contains(input.color) { available(used) } else { input.color.clone() }
+    let color: Option<str> = if used.contains(input.color) { available(used) } else { .Some(input.color.clone()) }
     let issue: Option<str> = if joining && !valid { .Some("code") } else { name_issue(input.name, input.session) }
     let form = SetupView {
         form: if input.players.is_some() { "seat" } else if joining { "join" } else { "create" },
-        disabled: input.busy || input.name.is_empty() || input.session.is_none() || (joining && !valid),
+        disabled: color.is_none() || input.busy || input.name.is_empty() || input.session.is_none() || (joining && !valid),
         lookup: if valid { .Some(code.clone()) } else { .None },
         used_color_ids: used, selected_color_id: color.clone(), issue, create: .None, join: .None, seat: .None,
     }
-    if form.issue.is_none() && input.session is .Some(id) {
+    if form.issue.is_none() && input.session is .Some(id) && color is .Some(chosen) {
         if input.players.is_some() {
-            form.seat = .Some(join_request(input.name,color))
+            form.seat = .Some(join_request(input.name,chosen.clone()))
         } else if joining {
-            form.join = .Some(GuestBody { session_id: id.clone(), lobby_code: code, player_name: input.name.clone(), player_color_id: color })
+            form.join = .Some(GuestBody { session_id: id.clone(), lobby_code: code, player_name: input.name.clone(), player_color_id: chosen.clone() })
         } else {
-            form.create = .Some(HostBody { session_id: id.clone(), host_name: input.name.clone(), host_color_id: color })
+            form.create = .Some(HostBody { session_id: id.clone(), host_name: input.name.clone(), host_color_id: chosen.clone() })
         }
     }
     form

@@ -19,6 +19,9 @@ export type NewMatchRequest = (typeof NewMatchRequest)["Type"];
 /** A match request sent without a socket, such as joining from the home page. */
 export const RequestBody = Schema.Struct({ sessionId: Identifier, ...RequestEnvelope });
 
+/** A session can reclaim its own color. Anonymous GETs still show every occupied color. */
+export const LobbyViewer = Schema.Struct({ sessionId: Identifier });
+
 export const Lobby = Schema.Struct({
   matchId: Schema.String,
   lobbyCode: Schema.String,

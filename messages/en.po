@@ -157,6 +157,11 @@ msgid "Player color"
 msgstr "Player color"
 
 #: game/ui/_generated/messages.ts
+msgctxt "MatchSetup.Q9xe5r"
+msgid "All player colors are taken. This game is full."
+msgstr "All player colors are taken. This game is full."
+
+#: game/ui/_generated/messages.ts
 msgctxt "MatchSetup.oeFpdf"
 msgid "Create New Game"
 msgstr "Create New Game"

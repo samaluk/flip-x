@@ -1,15 +1,21 @@
 namespace flipx.wire
 
-priv fn color_picker(label: str, selected: str, used: Vec<str>) -> Node {
+priv fn color_picker(label: str, selection: Option<str>, used: Vec<str>) -> Node {
+    let selected = selection.clone().unwrap_or("")
     let items: Vec<Node> = []
     for color in palette() {
         items.push(el("RadioGroupItem","",[]).key(color).attr("value",color)
             .attr("swatch",color).attr("variant","swatch").disabled(color != selected && used.contains(color)))
     }
+    let group = el("RadioGroup","grid-cols-10", move items).attr("value",selected)
+        .attr("choose","color").bind("aria-label",msg(label))
+    if selection.is_none() { group = group.attr("aria-describedby","colorHint") }
     div("flex flex-col gap-2", [
         div("text-sm font-medium text-foreground",[msg(label)]),
-        el("RadioGroup","grid-cols-10", move items).attr("value",selected)
-            .attr("choose","color").bind("aria-label",msg(label))
+        group,
+        if selection.is_none() {
+            paragraph("text-sm text-foreground",msg("MatchSetup.full")).attr("id","colorHint").attr("role","status")
+        } else { empty() }
     ])
 }
 

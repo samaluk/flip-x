@@ -18,7 +18,7 @@ import {
   type MatchRequest,
   ServerFrame,
 } from "../game/protocol/match-protocol";
-import { NewMatchRequest, RequestBody } from "../game/protocol/match-http";
+import { LobbyViewer, NewMatchRequest, RequestBody } from "../game/protocol/match-http";
 import { invalidAction, matchNotFound, rateLimited } from "../shared/lib/errors/domain";
 import { reportEvents } from "./analytics";
 import type { Env } from "./env";
@@ -38,6 +38,7 @@ const decodeVisitor = Schema.decodeUnknownSync(Schema.NullOr(Visitor));
 const decodeFrame = Schema.decodeUnknownResult(Schema.fromJsonString(ClientFrame));
 const encodeFrame = Schema.encodeSync(Schema.fromJsonString(ServerFrame));
 const encodeOutcome = Schema.encodeSync(MatchOutcome);
+const decodeViewer = Schema.decodeUnknownSync(LobbyViewer);
 const decodeNewMatch = Schema.decodeUnknownSync(NewMatchRequest);
 const decodeBody = Schema.decodeUnknownSync(RequestBody);
 
@@ -65,14 +66,16 @@ export class MatchRoom implements DurableObject {
       const outcome = await this.#create(decodeNewMatch(await request.json()));
       return Response.json(encodeOutcome(outcome));
     }
+    if (pathname === "/lobby") {
+      const viewer = request.method === "POST" ? decodeViewer(await request.json()) : undefined;
+      return Response.json(await this.#lobby(viewer?.sessionId));
+    }
     if (request.method === "POST") {
       const { sessionId, id, request: matchRequest } = decodeBody(await request.json());
       const outcome = await this.perform(sessionId, id, matchRequest);
       return Response.json(encodeOutcome(outcome));
     }
-    return pathname.endsWith("/lobby")
-      ? Response.json(await this.#lobby())
-      : new Response(null, { status: 404 });
+    return new Response(null, { status: 404 });
   }
 
   async webSocketMessage(socket: WebSocket, data: string | ArrayBuffer): Promise<void> {
@@ -213,9 +216,9 @@ export class MatchRoom implements DurableObject {
     return { accepted: { version: room.match.version } };
   }
 
-  async #lobby() {
+  async #lobby(sessionId?: string) {
     const room = await this.load();
-    return room && lobbyFor(room.match);
+    return room && lobbyFor(room.match, sessionId);
   }
 
   async #presence(socket: WebSocket, event: "hello" | "ping" | "leave", sessionId?: string) {

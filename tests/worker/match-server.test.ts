@@ -80,6 +80,33 @@ describe("match server on workerd", () => {
     expect((await server.json(`/lobbies/${rejected.lobbyCode}`)).body).toBeNull();
   });
 
+  it("reserves each color once and keeps a returning player's seat in a full lobby", async () => {
+    const { matchId, lobbyCode } = await server.createMatch("full-host", "Host");
+    for (let i = 1; i < 20; i++) {
+      expect(await send(matchId, `full-${i}`, { type: "JOIN", playerName: `Guest ${i}` })).toEqual({
+        accepted: { version: 0 },
+      });
+    }
+    const path = `/lobbies/${lobbyCode}`;
+    const { body: lobby } = await server.json<{ usedColorIds: string[] }>(path);
+    expect(new Set(lobby.usedColorIds).size).toBe(20);
+    const before = (await server.room(matchId)).match.players;
+    const denied = await send(matchId, "extra", { type: "JOIN", playerName: "Extra" });
+    expect(denied.rejected?._tag).toBe("PlayerColorAlreadyTaken");
+    expect((await server.post(path, { sessionId: "full-1" })).body).toEqual({
+      ...lobby,
+      usedColorIds: lobby.usedColorIds.filter((id) => id !== "mint"),
+    });
+    expect((await server.post(path, { sessionId: "" })).status).toBe(400);
+    expect(
+      await send(matchId, "full-1", { type: "JOIN", playerName: "Guest 1", playerColorId: "mint" }),
+    ).toEqual({ accepted: { version: 0 } });
+    expect(await send(matchId, "full-1", { type: "JOIN", playerName: "Guest 1" })).toEqual({
+      accepted: { version: 0 },
+    });
+    expect((await server.room(matchId)).match.players).toEqual(before);
+  });
+
   it("performs one of two moves that arrive together, and repeats a reply instead of a move", async () => {
     const { matchId } = await startMatch();
     const hit: MatchRequest = { type: "TAKE_TURN", expectedVersion: 1, action: "hit" };

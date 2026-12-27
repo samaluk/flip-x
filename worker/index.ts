@@ -2,7 +2,13 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
 import { MatchState } from "../game/logic/match-state";
-import { CreatedMatch, CreateMatchBody, Lobby, RequestBody } from "../game/protocol/match-http";
+import {
+  CreatedMatch,
+  CreateMatchBody,
+  Lobby,
+  LobbyViewer,
+  RequestBody,
+} from "../game/protocol/match-http";
 import { MatchOutcome } from "../game/protocol/match-protocol";
 import { lobbyCodeUnavailable, rateLimited } from "../shared/lib/errors/domain";
 import { reserve, validLobbyCode } from "../game/application/delivery";
@@ -28,6 +34,7 @@ const decodeCreate = Schema.decodeUnknownResult(Schema.fromJsonString(CreateMatc
 const decodeRequest = Schema.decodeUnknownResult(Schema.fromJsonString(RequestBody));
 const decodeMatchState = Schema.decodeUnknownResult(Schema.fromJsonString(MatchState));
 const decodeOutcome = Schema.decodeUnknownSync(MatchOutcome);
+const decodeViewer = Schema.decodeUnknownResult(Schema.fromJsonString(LobbyViewer));
 const decodeLobby = Schema.decodeUnknownSync(Schema.NullOr(Lobby));
 const encodeOutcome = Schema.encodeSync(MatchOutcome);
 const encodeCreated = Schema.encodeSync(CreatedMatch);
@@ -95,17 +102,23 @@ async function createMatch(request: Request, env: Env) {
   return reply(encodeCreated({ matchId, lobbyCode, outcome }));
 }
 
-async function findLobby(rawCode: string, env: Env) {
+async function findLobby(rawCode: string, request: Request, env: Env) {
   const code = decodeURIComponent(rawCode).trim().toUpperCase();
   if (!validLobbyCode(code)) {
     return reply(null);
+  }
+  let viewer: RequestInit | undefined;
+  if (request.method === "POST") {
+    const body = decodeViewer(await request.text());
+    if (Result.isFailure(body)) return reply({ error: "unreadable request" }, 400);
+    viewer = { method: "POST", body: JSON.stringify(body.success) };
   }
   const owner = await codeFor(env, code).fetch("https://lobby/");
   const { matchId } = Schema.decodeUnknownSync(CodeOwner)(await owner.json());
   if (!matchId) {
     return reply(null);
   }
-  const lobby = await roomFor(env, matchId).fetch("https://room/lobby");
+  const lobby = await roomFor(env, matchId).fetch("https://room/lobby", viewer);
   return reply(decodeLobby(await lobby.json()));
 }
 
@@ -148,6 +161,6 @@ export default {
       return await reachMatch(request, matchId, endpoint, env);
     }
     const [, code] = LOBBY_PATH.exec(pathname) ?? [];
-    return code ? await findLobby(code, env) : reply({ error: "not found" }, 404);
+    return code ? await findLobby(code, request, env) : reply({ error: "not found" }, 404);
   },
 };
