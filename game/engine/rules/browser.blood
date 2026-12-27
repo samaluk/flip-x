@@ -122,6 +122,11 @@ priv fn lane(t: BrowserTable, index: u64) -> Lane {
         remaining, compact: !own }
 }
 
+priv fn full_table(t: BrowserTable) -> bool {
+    if t.permissions is .Some(a) { return a.join == .Some(.PlayerColorAlreadyTaken) }
+    false
+}
+
 priv fn controls(t: BrowserTable, active: Option<u64>) -> Controls {
     let c = Controls { buttons: [], prompt: .None, hint: .None, announce: false, name: "", count: 0 }
     if t.status == .Completed { return c }
@@ -141,7 +146,9 @@ priv fn controls(t: BrowserTable, active: Option<u64>) -> Controls {
         if t.pending_flip3 is .Some(f) && t.viewer_player_id == .Some(f.target_player_id.clone()) {
             c.count = f.cards_remaining
         }
-        if t.viewer_player_id.is_none() { c.hint = .Some("join") }
+        if t.viewer_player_id.is_none() {
+            c.hint = .Some(if full_table(t) { "full" } else { "join" })
+        }
         else if t.viewer_player_id != t.active_player_id { c.hint = .Some("wait") }
         else if t.optimistic_turn is .Some(o) && t.viewer_player_id == .Some(o.player_id.clone()) {
             c.hint = .Some(if o.action == .Hit { "drawing" } else { "staying" })
