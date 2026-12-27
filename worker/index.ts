@@ -11,7 +11,8 @@ import {
 } from "../game/protocol/match-http";
 import { MatchOutcome } from "../game/protocol/match-protocol";
 import { lobbyCodeUnavailable, rateLimited } from "../shared/lib/errors/domain";
-import { reserve, validLobbyCode } from "../game/application/delivery";
+import { readLobbyCode } from "../game/logic/lobby-code";
+import { reserve } from "../game/application/delivery";
 import type { Env } from "./env";
 import { isWithinLimit } from "./session-limits";
 
@@ -103,8 +104,8 @@ async function createMatch(request: Request, env: Env) {
 }
 
 async function findLobby(rawCode: string, request: Request, env: Env) {
-  const code = decodeURIComponent(rawCode).trim().toUpperCase();
-  if (!validLobbyCode(code)) {
+  const { normalized: code, valid } = readLobbyCode(decodeURIComponent(rawCode).trim());
+  if (!valid) {
     return reply(null);
   }
   let viewer: RequestInit | undefined;

@@ -101,7 +101,7 @@ priv fn name_issue(name: str, session: Option<str>) -> Option<str> {
 }
 
 priv fn setup(input: SetupInput) -> SetupView {
-    let code = input.code.clone().unwrap_or("")
+    let code = normalize_code(input.code.clone().unwrap_or(""))
     let joining = input.opened || !code.is_empty()
     let valid = valid_code(code)
     let used: Vec<str> = if input.lobby == input.code { input.used.clone() } else { [] }

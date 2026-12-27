@@ -6,6 +6,7 @@ import { toast } from "@/shared/ui/toast-queue";
 
 import { createMatch, findLobby, joinByCode, type JoinedMatch } from "@/game/client/match-server";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
+import { readLobbyCode } from "@/game/logic/lobby-code";
 import { setupScreen, updateHome } from "@/game/client/setup";
 import { playerNameIssueMessage } from "@/shared/lib/player-name-issue-message";
 import type { TrimmedPlayerNameIssue } from "@/shared/lib/player-name-validation";
@@ -14,11 +15,13 @@ import { prefetchAndPushGameMatch } from "@/shared/i18n/match-navigation";
 import { useRouter } from "@/shared/i18n/navigation";
 import { useSessionId } from "@/shared/lib/use-session-id";
 
+const normalizeCode = (value: string) => readLobbyCode(value).normalized;
+
 function useHomeLobbyState() {
   const [joinCode, setJoinCode] = useQueryState("code", {
     ...parseAsString,
-    parse: (value) => value.toUpperCase(),
-    serialize: (value) => value.toUpperCase(),
+    parse: normalizeCode,
+    serialize: normalizeCode,
   });
   const lobby = joinCode?.trim() ?? null;
   const [state, dispatch] = useReducer(updateHome, lobby, (code) =>
@@ -101,7 +104,7 @@ export function useHomeMatchSetup() {
     name,
     setName,
     joinCode,
-    setJoinCode,
+    setJoinCode: (code: string) => setJoinCode(normalizeCode(code)),
     view,
     setColorId,
     sessionId,

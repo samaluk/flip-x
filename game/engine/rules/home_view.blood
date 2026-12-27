@@ -37,7 +37,7 @@ priv fn create_form(disabled: bool) -> Node {
 priv fn join_form(code: str, view: SetupView) -> Node {
     let invalid = !code.is_empty() && view.issue == .Some("code")
     let field = el("Input","",[]).attr("id","joinCode").attr("value",code).attr("change","code")
-        .bind("placeholder",msg("Lobby.example")).attr("variant","code").attr("maxLength","4")
+        .bind("placeholder",msg("Lobby.example")).attr("variant","code")
     if invalid { field = field.attr("aria-invalid","true").attr("aria-describedby","joinCodeHint") }
     el("form","space-y-4", [
         div("flex flex-col gap-2", [

@@ -19,7 +19,7 @@ export function HomeClient() {
       bindings={{
         change: {
           name: setup.setName,
-          code: (code) => void setup.setJoinCode(code.toUpperCase()),
+          code: (code) => void setup.setJoinCode(code),
           color: (id) => {
             if (isPlayerColorId(id)) setup.setColorId(id);
           },

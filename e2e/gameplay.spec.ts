@@ -78,9 +78,20 @@ test.describe("gameplay", () => {
     const joinButton = joinForm.getByRole("button", { name: /Join Game/i });
     await expect(joinButton).toBeDisabled();
     await code.press("Enter");
+    for (const invalid of ["ſABC", "AB12!"]) {
+      await code.fill(invalid);
+      await expect(code).toHaveValue(invalid);
+      await expect(code).toHaveAccessibleDescription("Enter 4 characters using A–Z or 0–9.");
+      await expect(joinButton).toBeDisabled();
+    }
     expect(requests).toEqual([]);
     await code.selectText();
     await code.pressSequentially(lobbyCode.toLowerCase());
+    await expect(code).toHaveAccessibleDescription("");
+    await code.press("X");
+    await expect(code).toHaveValue(`${lobbyCode}X`);
+    await expect(joinButton).toBeDisabled();
+    await code.press("Backspace");
     await expect(code).toHaveAccessibleDescription("");
     await nameInput.focus();
     await expect(joinForm.getByRole("radio", { name: "Cyan" })).toBeDisabled();
