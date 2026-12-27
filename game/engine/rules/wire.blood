@@ -156,6 +156,7 @@ priv enum RequestWire {
     Earlier { replies: Vec<Reply>, session: str, id: str, now: i64 },
     Lobby { state: State },
     Code { random: u32 },
+    Network { connection: Option<Connection>, event: NetworkEvent },
     Snapshot { state: State, session: str, online: Vec<str> },
 }
 
@@ -199,6 +200,7 @@ priv enum ResponseWire {
     Known { found: bool },
     Lookup { lobby: Option<Lobby> },
     Generated { code: str },
+    Network { connection: Connection, effects: Effects },
     View { snapshot: Snapshot },
     Rejected { reason: flipx.Rejection },
     Scored { scores: Vec<ScoreWire> },
@@ -452,6 +454,11 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         }
         .Earlier { replies, session, id, now } => .Known { found: earlier(replies, session, id, now).is_some() }
         .Lobby { state } => .Lookup { lobby: lobby(state) }
+        .Network { connection, event } => {
+            let c = connection.unwrap_or(Connection { connected: false, opening: false, waiting: false, delay: 500, heard: 0, queue: [] })
+            let effects = update(mut c, event)
+            .Network { connection: c, effects }
+        }
         .Code { random } => .Generated { code: code(random) }
         .Perform { state, session, request, seed, keys, delivery } => {
             if delivery is .Some(d) {

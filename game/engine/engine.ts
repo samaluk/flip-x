@@ -6,7 +6,7 @@ import { assertNever } from "../../shared/lib/utils";
 import type { Card } from "../logic/card-types";
 import { decodeRoundEvent, type RoundEvent } from "../logic/events";
 import { PlayerRoundState, RoundRuntime, ScoreBreakdown } from "../logic/round-state";
-import { callEngine } from "./wasm-module";
+import { callEngine } from "../logic/wasm-module";
 
 const EngineMatch = Schema.Struct({
   status: Schema.Literals(["setup", "in_progress", "completed"]),

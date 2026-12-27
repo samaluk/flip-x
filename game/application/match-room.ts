@@ -3,7 +3,7 @@ import * as Random from "effect/Random";
 import * as Schema from "effect/Schema";
 import { APP_ERROR_WIRE_CODE } from "../../shared/lib/errors/app-error-wire-code";
 import { AppErrorSchema, type AppError } from "../../shared/lib/errors/domain";
-import { callEngine } from "../engine/wasm-module";
+import { callEngine } from "../logic/wasm-module";
 import { MatchState } from "../logic/match-state";
 import { MatchSnapshot, Rejection } from "../logic/match-snapshot";
 import { Lobby } from "../protocol/match-http";

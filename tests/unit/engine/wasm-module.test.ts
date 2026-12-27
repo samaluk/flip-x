@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { ENGINE_SOURCE_HASH } from "@/game/engine/_generated/wasm";
-import { callEngine } from "@/game/engine/wasm-module";
+import { callEngine } from "@/game/logic/wasm-module";
 import { engineSourceHash } from "../../../scripts/engine-sources.mjs";
 import { numberCard } from "@/tests/builders/cards";
 import { playerRoundState } from "@/tests/builders/player-round-state";
