@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MatchRequestProvider } from "@/game/client/match-connection-provider";
 import { MatchCommandProvider } from "@/game/hooks/use-match-command";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { GameSettingsPanel } from "@/game/screens/game-settings-panel";
 import { buildTestMatchSnapshot } from "@/tests/builders/match-snapshot";
 import { withIntlEn } from "@/tests/test-intl";

@@ -4,11 +4,8 @@ import * as Schema from "effect/Schema";
 import { APP_ERROR_WIRE_CODE } from "../../shared/lib/errors/app-error-wire-code";
 import { AppErrorSchema, type AppError } from "../../shared/lib/errors/domain";
 import { callEngine } from "../engine/wasm-module";
-import { decodeRoundEvent } from "../logic/events";
 import { MatchState } from "../logic/match-state";
-import { Permissions, Rejection } from "../logic/match-snapshot";
-import { calculateRoundHistory } from "../logic/round-history";
-import { buildMatchSnapshot, type MatchSnapshot } from "../logic/view-models";
+import { MatchSnapshot, Rejection } from "../logic/match-snapshot";
 import type { MatchRequest } from "../protocol/match-protocol";
 
 export type NewMatch = {
@@ -23,17 +20,14 @@ export function playerForSession(state: MatchState, sessionId: string) {
   return state.players.find((player) => player.sessionId === sessionId) ?? null;
 }
 
-const handsByPlayer = (hands: MatchState["hands"]) =>
-  Object.fromEntries(hands.map((hand) => [hand.playerId, hand]));
-
 const decodeChange = Schema.decodeUnknownSync(
   Schema.Union([
     Schema.Struct({ changed: Schema.Struct({ state: MatchState }) }),
     Schema.Struct({ rejected: Schema.Struct({ reason: Rejection }) }),
   ]),
 );
-const decodePermissions = Schema.decodeUnknownSync(
-  Schema.Struct({ allowed: Schema.Struct({ permissions: Permissions }) }),
+const decodeView = Schema.decodeUnknownSync(
+  Schema.Struct({ view: Schema.Struct({ snapshot: MatchSnapshot }) }),
 );
 const decodeError = Schema.decodeUnknownSync(AppErrorSchema);
 const randomWord = Random.nextIntBetween(0, 0xffff_ffff);
@@ -86,63 +80,13 @@ export function performRequest(
   });
 }
 
-function roundHistoryOf(state: MatchState) {
-  const { round } = state;
-  return calculateRoundHistory({
-    targetScore: state.targetScore,
-    currentRoundNumber: state.currentRoundNumber,
-    matchStatus: state.status,
-    players: [...state.players],
-    completedRounds: state.completedRounds.map(({ roundNumber, scores }) => ({
-      roundNumber,
-      scoreByPlayerId: new Map(Object.entries(scores)),
-    })),
-    projectedRound:
-      round && round.phase !== "completed"
-        ? {
-            roundNumber: round.roundNumber,
-            pointsAtRiskByPlayerId: new Map(
-              state.hands.map((hand) => [hand.playerId, hand.pointsAtRisk]),
-            ),
-          }
-        : null,
-  });
-}
-
 /** What one session may see: never the draw pile, and never another player's session. */
 export function snapshotFor(
   state: MatchState,
   sessionId: string,
   onlinePlayerIds: ReadonlySet<string>,
 ): MatchSnapshot {
-  const viewer = playerForSession(state, sessionId);
-  const { allowed } = decodePermissions(callEngine({ permissions: { state, session: sessionId } }));
-  return {
-    ...allowed,
-    ...buildMatchSnapshot({
-      matchId: state.matchId,
-      status: state.status,
-      version: state.version,
-      lobbyCode: state.lobbyCode,
-      hostPlayerId: state.hostPlayerId,
-      winnerPlayerId: state.winnerPlayerId ?? undefined,
-      targetScore: state.targetScore,
-      settings: { targetScore: state.targetScore, maxNumberCardValue: state.maxNumberCardValue },
-      currentRoundNumber: state.currentRoundNumber,
-      dealerSeat: state.dealerSeat,
-      viewerPlayerId: viewer?.playerId ?? null,
-      round: state.round,
-      players: state.players.map(({ playerId, displayName, colorId, seatIndex, totalScore }) => ({
-        playerId,
-        displayName,
-        colorId,
-        seatIndex,
-        totalScore,
-        isOnline: onlinePlayerIds.has(playerId),
-      })),
-      playerStates: handsByPlayer(state.hands),
-      latestEvent: state.latestEvent ? decodeRoundEvent(state.latestEvent) : null,
-      roundHistory: roundHistoryOf(state),
-    }),
-  };
+  return decodeView(
+    callEngine({ snapshot: { state, session: sessionId, online: [...onlinePlayerIds] } }),
+  ).view.snapshot;
 }

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { PlayerLane } from "@/game/ui/player-lane";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { withIntlEn } from "@/tests/test-intl";
 
 function player(

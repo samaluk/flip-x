@@ -1,5 +1,3 @@
-import { invalidGameSettings } from "../../shared/lib/errors/domain";
-
 export type GameSettings = {
   targetScore: number;
   maxNumberCardValue: number;
@@ -71,75 +69,4 @@ export function recommendedPresetForPlayerCount(playerCount: number) {
     return "extended";
   }
   return "big-table";
-}
-
-function settingsModeLabel(settings: Pick<GameSettings, "maxNumberCardValue">) {
-  if (settings.maxNumberCardValue === 12) {
-    return "Classic Game";
-  }
-  if (settings.maxNumberCardValue === 14) {
-    return "Extended Game";
-  }
-  if (settings.maxNumberCardValue >= 16) {
-    return "Big Table";
-  }
-  return "Custom Game";
-}
-
-export function normalizeAndValidateGameSettings(settings: Partial<GameSettings>): GameSettings {
-  const nextSettings = {
-    targetScore: settings.targetScore ?? DEFAULT_GAME_SETTINGS.targetScore,
-    maxNumberCardValue: settings.maxNumberCardValue ?? DEFAULT_GAME_SETTINGS.maxNumberCardValue,
-  };
-
-  if (
-    !Number.isFinite(nextSettings.targetScore) ||
-    !Number.isInteger(nextSettings.targetScore) ||
-    nextSettings.targetScore < 200
-  ) {
-    throw invalidGameSettings();
-  }
-
-  if (
-    !Number.isFinite(nextSettings.maxNumberCardValue) ||
-    !Number.isInteger(nextSettings.maxNumberCardValue) ||
-    nextSettings.maxNumberCardValue < 12 ||
-    nextSettings.maxNumberCardValue % 2 !== 0
-  ) {
-    throw invalidGameSettings();
-  }
-
-  return nextSettings;
-}
-
-export function settingsFromMatch(match: {
-  targetScore: number;
-  maxNumberCardValue?: number;
-}): GameSettings {
-  return {
-    targetScore: match.targetScore,
-    maxNumberCardValue: match.maxNumberCardValue ?? DEFAULT_GAME_SETTINGS.maxNumberCardValue,
-  };
-}
-
-export function buildGameSettingsSnapshot(settings: GameSettings): GameSettingsSnapshot {
-  return {
-    ...settings,
-    numberCardRange: {
-      min: 0,
-      max: settings.maxNumberCardValue,
-    },
-    modifierRange: {
-      min: 2,
-      max: modifierMaxForSettings(settings),
-      includesX2: true,
-    },
-    modeLabel: settingsModeLabel(settings),
-  };
-}
-
-export function gameSettingsEqual(left: GameSettings, right: GameSettings) {
-  return (
-    left.targetScore === right.targetScore && left.maxNumberCardValue === right.maxNumberCardValue
-  );
 }

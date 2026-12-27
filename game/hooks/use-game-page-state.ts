@@ -6,7 +6,7 @@ import { toast } from "@/shared/ui/toast-queue";
 import { useMatchView } from "@/game/client/match-connection-provider";
 import { withOptimisticTurn } from "@/game/client/optimistic-turn";
 import { useGamePageJoin } from "@/game/hooks/use-game-page-join";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { PlayerColorId } from "@/shared/lib/player-colors";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 

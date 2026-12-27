@@ -1,4 +1,4 @@
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 
 export type PendingAction = NonNullable<MatchSnapshot["pendingAction"]>;
 

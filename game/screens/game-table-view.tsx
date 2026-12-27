@@ -13,7 +13,7 @@ import type { Variants } from "motion/react";
 import { useExtracted } from "next-intl";
 import { type ReactNode, useState } from "react";
 
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { useLatestRoundEventBody } from "@/game/ui/use-round-event-format";
 import { PlayerLane } from "@/game/ui/player-lane";
 import { RoundHistoryTable } from "@/game/ui/round-history-table";

@@ -2,7 +2,7 @@
 
 import { useMatchRequest } from "@/game/client/match-connection-provider";
 import { useMatchCommand } from "@/game/hooks/use-match-command";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { MatchRequest } from "@/game/protocol/match-protocol";
 import { GameTableView } from "@/game/screens/game-table-view";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";

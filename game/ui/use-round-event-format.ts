@@ -6,7 +6,7 @@ import type { ActionKind } from "@/game/logic/card-types";
 import type { ModifierCard } from "@/game/logic/card-types";
 import type { CardEventPayload, RoundEventType } from "@/game/logic/events";
 import type { LatestRoundEvent } from "@/game/logic/latest-round-event";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 
 type CardLabels = {
   flipThree: string;

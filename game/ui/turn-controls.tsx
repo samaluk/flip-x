@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/shared/ui/button";
 import { assertNever } from "@/shared/lib/utils";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { resolveTurnControlsPhase, type TurnControlsPhase } from "@/game/ui/turn-controls-phase";
 
 export function TurnControls({

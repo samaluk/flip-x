@@ -11,7 +11,7 @@ import {
   recommendedPresetForPlayerCount,
   TARGET_SCORE_OPTIONS,
 } from "@/game/logic/game-settings";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import {
   Accordion,
   AccordionContent,

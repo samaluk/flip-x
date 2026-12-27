@@ -6,7 +6,7 @@ import { useActionState, useState } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
 import { useMatchRequest } from "@/game/client/match-connection-provider";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { resolvePlayerColorId } from "@/shared/lib/player-local-prefs";
 import { usePlayerLocalPrefs } from "@/shared/lib/use-player-local-prefs";
 import type { PlayerColorId } from "@/shared/lib/player-colors";

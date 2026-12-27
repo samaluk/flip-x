@@ -2,7 +2,7 @@
 
 import { useExtracted } from "next-intl";
 
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 
 export function ScoreSummary({ players }: { players: MatchSnapshot["players"] }) {
   const t = useExtracted("ScoreSummary");

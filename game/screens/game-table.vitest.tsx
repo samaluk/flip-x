@@ -3,7 +3,7 @@ import { act } from "react";
 import { describe, expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import {
   vrtSnapshotFlip7Hand,
   vrtSnapshotMatchComplete,

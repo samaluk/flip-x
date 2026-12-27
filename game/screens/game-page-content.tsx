@@ -9,7 +9,7 @@ import { GameTable } from "@/game/screens/game-table";
 import { LobbyCodeDisplay } from "@/game/screens/lobby-code-display";
 import { PlayerColorPicker } from "@/game/ui/player-color-picker";
 import { StartGameButton } from "@/game/screens/start-game-button";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { PlayerColorId } from "@/shared/lib/player-colors";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";

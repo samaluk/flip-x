@@ -3,7 +3,7 @@
 import { Settings2Icon } from "lucide-react";
 import { useExtracted } from "next-intl";
 
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { GameSettingsEditor } from "@/game/screens/game-settings-editor";
 import { GameSettingsSummary } from "@/game/screens/game-settings-summary";
 

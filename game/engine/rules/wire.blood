@@ -153,7 +153,7 @@ priv enum RequestWire {
     Score { hands: Vec<HandWire> },
     Create { input: Create },
     Perform { state: State, session: str, request: Request, seed: SeedWire, keys: Vec<str> },
-    Permissions { state: State, session: str },
+    Snapshot { state: State, session: str, online: Vec<str> },
 }
 
 @derive(std.Json)
@@ -170,7 +170,7 @@ priv struct PayloadWire {
 @derive(std.Json)
 priv struct EventWire {
     @std.Json(rename_all: "camelCase") event_type: str,
-    actor_player_id: str,
+    actor_player_id: Option<str>,
     target_player_id: Option<str>,
     payload: PayloadWire,
 }
@@ -192,7 +192,7 @@ priv enum ResponseWire {
         scores: Option<Vec<ScoreWire>>,
     },
     Changed { state: State },
-    Allowed { permissions: Permissions },
+    View { snapshot: Snapshot },
     Rejected { reason: flipx.Rejection },
     Scored { scores: Vec<ScoreWire> },
     Malformed { offset: u64, expected: str },
@@ -337,7 +337,7 @@ priv fn write_event(seats: Vec<flipx.Seat>, e: flipx.Event) -> EventWire {
     }
     EventWire {
         event_type,
-        actor_player_id: seats[e.actor].player_id.clone(),
+        actor_player_id: .Some(seats[e.actor].player_id.clone()),
         target_player_id: if e.target is .Some(target) { .Some(seats[target].player_id.clone()) } else { .None },
         payload,
     }
@@ -450,7 +450,7 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
             }
             .Changed { state }
         }
-        .Permissions { state, session } => .Allowed { permissions: permissions(state, session)? }
+        .Snapshot { state, session, online } => .View { snapshot: snapshot(state, session, online)? }
         .Score { hands } => {
             let scores: Vec<ScoreWire> = []
             for h in move hands {
