@@ -134,3 +134,26 @@ priv fn valid_code(code: str) -> bool {
     }
     true
 }
+
+@derive(std.Json)
+priv struct Reservation {
+    step: str,
+    attempt: u64,
+    code: str,
+}
+
+/// The first result is the session limit, then the code claim, then room creation.
+priv fn reserve(previous: Option<Reservation>, success: bool, random: u32) -> Reservation {
+    let attempt: u64 = 0
+    if previous is .Some(r) {
+        attempt = r.attempt
+        if r.step == "create" {
+            return Reservation { step: if success { "done" } else { "release" }, attempt, code: r.code.clone() }
+        }
+        if success { return Reservation { step: "create", attempt, code: r.code.clone() } }
+        if attempt >= 10 { return Reservation { step: "unavailable", attempt, code: "" } }
+    } else if !success {
+        return Reservation { step: "limited", attempt, code: "" }
+    }
+    Reservation { step: "claim", attempt: attempt + 1, code: code(random) }
+}

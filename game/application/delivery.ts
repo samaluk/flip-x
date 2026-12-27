@@ -54,3 +54,24 @@ export function presence(
   return decodePresence(callEngine({ presence: { visitors, now, event, index, previous } }))
     .presence.plan;
 }
+
+const Reservation = Schema.Struct({
+  step: Schema.Literals(["claim", "create", "release", "done", "limited", "unavailable"]),
+  attempt: Schema.Number,
+  code: Schema.String,
+});
+const decodeReservation = Schema.decodeUnknownSync(
+  Schema.Struct({ reserve: Schema.Struct({ plan: Reservation }) }),
+);
+const decodeClaim = Schema.decodeUnknownSync(
+  Schema.Struct({ claim: Schema.Struct({ claimed: Schema.Boolean, write: Schema.Boolean }) }),
+);
+
+export function reserve(success: boolean, previous?: typeof Reservation.Type) {
+  const random = crypto.getRandomValues(new Uint32Array(1))[0];
+  return decodeReservation(callEngine({ reserve: { previous, success, random } })).reserve.plan;
+}
+
+export function claimCode(owner: string | null, id: string) {
+  return decodeClaim(callEngine({ claim: { owner, id } })).claim;
+}

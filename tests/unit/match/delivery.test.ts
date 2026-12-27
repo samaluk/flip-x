@@ -1,6 +1,13 @@
 import { expect, it } from "vite-plus/test";
 
-import { limitedAction, presence, spend, validLobbyCode } from "@/game/application/delivery";
+import {
+  claimCode,
+  limitedAction,
+  presence,
+  reserve,
+  spend,
+  validLobbyCode,
+} from "@/game/application/delivery";
 
 it("keeps imported codes usable even when they contain letters the generator avoids", () => {
   expect(validLobbyCode("I0O1")).toBe(true);
@@ -33,4 +40,25 @@ it("drops only silent sockets at the timeout and sends the new presence to live 
   });
   expect(presence([host, tabs[2]], 25000, "leave", undefined, guest).recipients).toEqual([]);
   expect(presence([host], 25000, "leave", undefined, guest).recipients).toEqual([0]);
+});
+
+it("keeps code claims idempotent and never takes over another lobby", () => {
+  expect(claimCode(null, "a")).toEqual({ claimed: true, write: true });
+  expect(claimCode("a", "a")).toEqual({ claimed: true, write: false });
+  expect(claimCode("b", "a")).toEqual({ claimed: false, write: false });
+});
+
+it("limits code collisions to ten claims and releases a reservation only on failed creation", () => {
+  expect(reserve(false)).toMatchObject({ step: "limited", code: "" });
+  let plan = reserve(true);
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    expect(plan).toMatchObject({ step: "claim", attempt });
+    expect(plan.code).toMatch(/^[A-HJ-NP-Z2-9]{4}$/);
+    const created = reserve(true, plan);
+    expect(created).toMatchObject({ step: "create", code: plan.code });
+    expect(reserve(false, created)).toMatchObject({ step: "release", code: plan.code });
+    expect(reserve(true, created)).toMatchObject({ step: "done", code: plan.code });
+    plan = reserve(false, plan);
+  }
+  expect(plan).toMatchObject({ step: "unavailable", code: "" });
 });

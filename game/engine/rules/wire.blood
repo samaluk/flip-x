@@ -159,7 +159,8 @@ priv enum RequestWire {
     Validate { code: str },
     Earlier { replies: Vec<Reply>, session: str, id: str, now: i64 },
     Lobby { state: State },
-    Code { random: u32 },
+    Reserve { previous: Option<Reservation>, success: bool, random: u32 },
+    Claim { owner: Option<str>, id: str },
     Home { state: Option<Home>, event: HomeEvent },
     Setup { input: SetupInput },
     Editor { count: u64, target: i64, max: i64 },
@@ -216,7 +217,8 @@ priv enum ResponseWire {
     Valid { code: bool },
     Known { found: bool },
     Lookup { lobby: Option<Lobby> },
-    Generated { code: str },
+    Reserve { plan: Reservation },
+    Claim { claimed: bool, write: bool },
     Home { state: Home },
     Setup { view: SetupView },
     Editor { view: Editor },
@@ -502,7 +504,8 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
             let effects = update(mut c, event)
             .Network { connection: c, effects }
         }
-        .Code { random } => .Generated { code: code(random) }
+        .Reserve { previous, success, random } => .Reserve { plan: reserve(previous, success, random) }
+        .Claim { owner, id } => .Claim { claimed: owner.is_none() || owner == .Some(id), write: owner.is_none() }
         .Perform { state, session, request, seed, keys, delivery } => {
             if delivery is .Some(d) {
                 if !d.allow_stacked && request.deterministic_start.is_some() { return reject(.InvalidAction) }

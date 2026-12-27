@@ -35,9 +35,6 @@ const decodeKnown = Schema.decodeUnknownSync(
 const decodeLobby = Schema.decodeUnknownSync(
   Schema.Struct({ lookup: Schema.Struct({ lobby: Schema.NullOr(Lobby) }) }),
 );
-const decodeCode = Schema.decodeUnknownSync(
-  Schema.Struct({ generated: Schema.Struct({ code: Schema.String }) }),
-);
 const decodeChange = Schema.decodeUnknownSync(
   Schema.Union([
     Schema.Struct({ changed: Schema.Struct({ state: MatchState, replies: Schema.Array(Reply) }) }),
@@ -65,11 +62,6 @@ function change(input: unknown, details: Record<string, unknown>) {
 function changedState(result: ReturnType<typeof decodeChange>) {
   if (!("changed" in result)) throw new Error("Unexpected replay without a request id");
   return result.changed.state;
-}
-
-export function generateLobbyCode() {
-  const random = crypto.getRandomValues(new Uint32Array(1))[0];
-  return decodeCode(callEngine({ code: { random } })).generated.code;
 }
 
 export function lobbyFor(state: MatchState) {

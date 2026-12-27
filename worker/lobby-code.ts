@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
 
+import { claimCode } from "../game/application/delivery";
 import { Identifier } from "../game/protocol/match-protocol";
 
 const MATCH_KEY = "matchId";
@@ -30,10 +31,10 @@ export class LobbyCode implements DurableObject {
   }
 
   async #claim(matchId: string) {
-    const owner = await this.#owner();
-    if (owner === null) {
+    const { claimed, write } = claimCode(await this.#owner(), matchId);
+    if (write) {
       await this.state.storage.put(MATCH_KEY, matchId);
     }
-    return owner === null || owner === matchId;
+    return claimed;
   }
 }
