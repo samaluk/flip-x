@@ -7,7 +7,7 @@ const DEFAULT_MAX: i64 = 12
 priv struct Home {
     opened: bool,
     busy: bool,
-    found: Option<str>,
+    lobby: Option<str>,
     used: Vec<str>,
     revision: u64,
 }
@@ -18,20 +18,34 @@ priv struct HomeEvent {
     code: Option<str>,
     used: Option<Vec<str>>,
     reason: Option<str>,
+    color: Option<str>,
     revision: Option<u64>,
 }
 
 priv fn home(move state: Option<Home>, move event: HomeEvent) -> Home {
-    let next = state.unwrap_or(Home { opened: false, busy: false, found: .None, used: [], revision: 0 })
+    let next = state.unwrap_or(Home { opened: false, busy: false, lobby: .None, used: [], revision: 0 })
     match event.kind {
-        "init" => { next.opened = event.code.is_some() && event.code != .Some("") }
+        "init" => {
+            next.opened = event.code.is_some() && event.code != .Some("")
+            next.lobby = event.code
+        }
         "open" => { next.opened = true }
-        "cancel" => { next.opened = false; next.revision += 1; next.found = .None; next.used = [] }
-        "found" => if event.revision == .Some(next.revision) { next.found = event.code; next.used = event.used.unwrap_or([]) }
+        "code" | "cancel" => {
+            if event.kind == "cancel" { next.opened = false }
+            next.revision += 1
+            next.lobby = event.code
+            next.used = []
+        }
+        "found" => if event.revision == .Some(next.revision) && event.code == next.lobby && event.used is .Some(used) {
+            next.used = used.clone()
+        }
         "submit" => { next.busy = true }
         "finish" => {
             next.busy = false
-            if event.reason == .Some("PlayerColorAlreadyTaken") { next.revision += 1 }
+            if event.revision == .Some(next.revision) && event.reason == .Some("PlayerColorAlreadyTaken") && event.color is .Some(color) {
+                if !next.used.contains(color) { next.used.push(color.clone()) }
+                next.revision += 1
+            }
         }
         _ => {}
     }
@@ -43,7 +57,7 @@ priv struct SetupInput {
     name: str,
     color: str,
     code: Option<str>,
-    found: Option<str>,
+    lobby: Option<str>,
     players: Option<Vec<BrowserPlayer>>,
     opened: bool,
     session: Option<str>,
@@ -89,17 +103,17 @@ priv fn name_issue(name: str, session: Option<str>) -> Option<str> {
 priv fn setup(input: SetupInput) -> SetupView {
     let code = input.code.clone().unwrap_or("")
     let joining = input.opened || !code.is_empty()
-    let valid_code = code.len() == 4
-    let used: Vec<str> = if input.found == input.code { input.used.clone() } else { [] }
+    let valid = valid_code(code)
+    let used: Vec<str> = if input.lobby == input.code { input.used.clone() } else { [] }
     if input.players is .Some(players) {
         for p in players { if p.color_id is .Some(c) { used.push(c.clone()) } }
     }
     let color = if used.contains(input.color) { available(used) } else { input.color.clone() }
-    let issue: Option<str> = if joining && !valid_code { .Some("code") } else { name_issue(input.name, input.session) }
+    let issue: Option<str> = if joining && !valid { .Some("code") } else { name_issue(input.name, input.session) }
     let form = SetupView {
         form: if input.players.is_some() { "seat" } else if joining { "join" } else { "create" },
-        disabled: input.busy || input.name.is_empty() || input.session.is_none() || (joining && !valid_code),
-        lookup: if valid_code { .Some(code.clone()) } else { .None },
+        disabled: input.busy || input.name.is_empty() || input.session.is_none() || (joining && !valid),
+        lookup: if valid { .Some(code.clone()) } else { .None },
         used_color_ids: used, selected_color_id: color.clone(), issue, create: .None, join: .None, seat: .None,
     }
     if form.issue.is_none() && input.session is .Some(id) {

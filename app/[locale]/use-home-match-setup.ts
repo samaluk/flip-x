@@ -20,9 +20,11 @@ function useHomeLobbyState() {
     parse: (value) => value.toUpperCase(),
     serialize: (value) => value.toUpperCase(),
   });
-  const [state, dispatch] = useReducer(updateHome, joinCode, (code) =>
+  const lobby = joinCode?.trim() ?? null;
+  const [state, dispatch] = useReducer(updateHome, lobby, (code) =>
     updateHome(undefined, { kind: "init", code }),
   );
+  if (state.lobby !== lobby) dispatch({ kind: "code", code: lobby });
   return { joinCode, setJoinCode, state, dispatch };
 }
 
@@ -85,7 +87,7 @@ export function useHomeMatchSetup() {
       result = undefined;
     }
     const reason = result && Result.isFailure(result) ? result.failure._tag : undefined;
-    dispatch({ kind: "finish", reason });
+    dispatch({ kind: "finish", revision: state.revision, reason, color: join?.playerColorId });
     if (!result) {
       toast.error(join ? t("Could not join the game.") : t("Could not create the match."));
     } else if (Result.isFailure(result)) {

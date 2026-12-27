@@ -9,7 +9,7 @@ const Home = Schema.Struct({
   busy: Schema.Boolean,
   opened: Schema.Boolean,
   used: Schema.Array(Schema.String),
-  found: Schema.NullOr(Schema.String),
+  lobby: Schema.NullOr(Schema.String),
   revision: Schema.Number,
 });
 const decodeHome = Schema.decodeUnknownSync(
@@ -19,10 +19,10 @@ const decodeHome = Schema.decodeUnknownSync(
 export function updateHome(
   state: typeof Home.Type | undefined,
   event:
-    | { kind: "init"; code: string | null }
+    | { kind: "init" | "code"; code: string | null }
     | { kind: "open" | "cancel" | "submit" }
     | { kind: "found"; revision: number; code: string; used?: readonly string[] }
-    | { kind: "finish"; reason?: string },
+    | { kind: "finish"; revision: number; reason?: string; color?: string },
 ) {
   return decodeHome(callEngine({ home: { state, event } })).home.state;
 }
@@ -57,7 +57,7 @@ export function setupScreen(input: {
   color: PlayerColorId;
   session: string | undefined;
   used?: readonly string[];
-  found?: string | null;
+  lobby?: string | null;
   players?: MatchSnapshot["players"];
   code?: string | null;
   opened?: boolean;

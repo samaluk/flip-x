@@ -12,8 +12,45 @@ it("ignores a lobby lookup after cancellation, a code change or a color conflict
   expect(setupScreen({ ...player, ...current, code: "DCBA" }).selectedColorId).toBe("cyan");
   const closed = updateHome(current, { kind: "cancel" });
   expect(updateHome(closed, found)).toEqual(closed);
-  const refreshed = updateHome(start, { kind: "finish", reason: "PlayerColorAlreadyTaken" });
+  const conflict = {
+    kind: "finish",
+    revision: start.revision,
+    reason: "PlayerColorAlreadyTaken",
+    color: "mint",
+  } as const;
+  const refreshed = updateHome(current, conflict);
+  expect(refreshed.used).toEqual(["cyan", "mint"]);
   expect(updateHome(refreshed, found)).toEqual(refreshed);
+  expect(
+    updateHome(refreshed, { ...found, revision: refreshed.revision, used: undefined }),
+  ).toEqual(refreshed);
+  expect(
+    updateHome(refreshed, { ...found, revision: refreshed.revision, used: ["mint"] }).used,
+  ).toEqual(["mint"]);
+  expect(updateHome(closed, conflict)).toEqual(closed);
+  const changed = updateHome(current, { kind: "code", code: "DCBA" });
+  expect(updateHome(changed, conflict)).toEqual(changed);
+  expect(updateHome(changed, found)).toEqual(changed);
+  const reopened = updateHome(changed, { kind: "code", code: "ABCD" });
+  expect(updateHome(reopened, conflict)).toEqual(reopened);
+  expect(updateHome(reopened, found)).toEqual(reopened);
+});
+
+it("keeps a rejected color out of the next join even before the first lookup", () => {
+  const home = updateHome(undefined, { kind: "init", code: "C0DE" });
+  const rejected = updateHome(home, {
+    kind: "finish",
+    revision: home.revision,
+    reason: "PlayerColorAlreadyTaken",
+    color: "cyan",
+  });
+  const input = { ...rejected, name: "Ada", session: "browser", color: "cyan" } as const;
+  expect(setupScreen({ ...input, code: " C0DE " })).toMatchObject({
+    lookup: "C0DE",
+    join: { lobbyCode: "C0DE", playerColorId: "mint" },
+    disabled: false,
+  });
+  expect(setupScreen({ ...input, code: "B0AT" }).join?.playerColorId).toBe("cyan");
 });
 
 it("issues one command at a time across different controls on the same table", () => {

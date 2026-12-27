@@ -42,7 +42,7 @@ function tableSlots({
         <PlayerLane
           player={players[index]}
           {...opts}
-          onSelectTarget={onResolveAction}
+          onSelectTarget={opts.isTargetable ? onResolveAction : undefined}
           disableCardFlip3d={disableCardFlip3d}
         />
       );
