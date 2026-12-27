@@ -1,11 +1,9 @@
+// Generated from game/ui/messages.json by pnpm exec vp run i18n:generate.
 import { useExtracted } from "next-intl";
-type Messages = Record<string, (args: Record<string, string>) => string>;
-function useMatchSetupMessages(): Messages {
+export type Lookup = Record<string, (args: Record<string, string>) => string>;
+function useMatchSetupMessages(): Lookup {
   const t = useExtracted("MatchSetup");
   return {
-    "MatchSetup.empty": () => t("Please enter your name."),
-    "MatchSetup.tooLong": () => t("Name must be 20 characters or less."),
-    "MatchSetup.session": () => t("Session not available."),
     "MatchSetup.title": () => t("flip-x"),
     "MatchSetup.joinSubtitle": () => t("Enter your name and join the game"),
     "MatchSetup.createSubtitle": () => t("Create a game or join an existing one"),
@@ -17,28 +15,18 @@ function useMatchSetupMessages(): Messages {
     "MatchSetup.open": () => t("Join Existing Game"),
     "MatchSetup.cancel": () => t("Cancel"),
     "MatchSetup.join": () => t("Join Game"),
-    "MatchSetup.invalidCode": () => t("Please enter a 4-character code."),
-    "MatchSetup.joinFailed": () => t("Could not join the game."),
-    "MatchSetup.createFailed": () => t("Could not create the match."),
   };
 }
-function useLobbyMessages(): Messages {
+function useLobbyMessages(): Lookup {
   const t = useExtracted("Lobby");
   return {
     "Lobby.code": () => t("Lobby code"),
     "Lobby.example": () => t("ABCD"),
   };
 }
-function useGameMessages(): Messages {
+function useGameMessages(): Lookup {
   const t = useExtracted("Game");
   return {
-    "Game.empty": () => t("Please enter your name."),
-    "Game.tooLong": () => t("Name must be 20 characters or less."),
-    "Game.session": () => t("Session not available."),
-    "Game.joinFailed": () => t("Could not join the game."),
-    "Game.copied": () => t("Invite link copied."),
-    "Game.copyFailed": () => t("Could not copy the invite link."),
-    "Game.missing": () => t("The requested match is unavailable or has not been created yet."),
     "Game.loadFailure": () => t("Could not load the match"),
     "Game.retry": () => t("Try again"),
     "Game.invite": () => t("Copy invite link"),
@@ -49,25 +37,13 @@ function useGameMessages(): Messages {
     "Game.color": () => t("Player color"),
   };
 }
-function useCardsMessages(): Messages {
+function useCardsMessages(): Lookup {
   const t = useExtracted("Cards");
   return {
-    "Cards.play": () => t("PLAY ON AN ACTIVE PLAYER"),
-    "Cards.save": () => t("SAVE THIS CARD UNTIL NEEDED"),
-    "Cards.second": () => t("SECOND"),
-    "Cards.chance": () => t("CHANCE"),
-    "Cards.instant": () => t("INSTANT"),
-    "Cards.action": () => t("ACTION"),
-    "Cards.flip": () => t("FLIP"),
-    "Cards.3": () => t("THREE"),
-    "Cards.freeze": () => t("FREEZE"),
-    "Cards.double": () => t("×2"),
-    "Cards.plus": ({ value }) => t("+{value}", { value }),
-    "Cards.doubleTip": () => t("×2 THE SUM OF YOUR NUMBER CARDS"),
-    "Cards.plusTip": ({ value }) => t("+{value} THE SUM OF YOUR NUMBER CARDS", { value }),
     "Cards.0": () => t("ZERO"),
     "Cards.1": () => t("ONE"),
     "Cards.2": () => t("TWO"),
+    "Cards.3": () => t("THREE"),
     "Cards.4": () => t("FOUR"),
     "Cards.5": () => t("FIVE"),
     "Cards.6": () => t("SIX"),
@@ -85,6 +61,18 @@ function useCardsMessages(): Messages {
     "Cards.18": () => t("EIGHTEEN"),
     "Cards.19": () => t("NINETEEN"),
     "Cards.20": () => t("TWENTY"),
+    "Cards.play": () => t("PLAY ON AN ACTIVE PLAYER"),
+    "Cards.save": () => t("SAVE THIS CARD UNTIL NEEDED"),
+    "Cards.second": () => t("SECOND"),
+    "Cards.chance": () => t("CHANCE"),
+    "Cards.instant": () => t("INSTANT"),
+    "Cards.action": () => t("ACTION"),
+    "Cards.flip": () => t("FLIP"),
+    "Cards.freeze": () => t("FREEZE"),
+    "Cards.double": () => t("×2"),
+    "Cards.plus": ({ value }) => t("+{value}", { value }),
+    "Cards.doubleTip": () => t("×2 THE SUM OF YOUR NUMBER CARDS"),
+    "Cards.plusTip": ({ value }) => t("+{value} THE SUM OF YOUR NUMBER CARDS", { value }),
     "Cards.numberKind": () => t("Number"),
     "Cards.bonusKind": () => t("Bonus"),
     "Cards.actionKind": () => t("Action"),
@@ -94,7 +82,7 @@ function useCardsMessages(): Messages {
     "Cards.label": ({ label }) => t("No. {label}", { label }),
   };
 }
-function useGameSettingsMessages(): Messages {
+function useGameSettingsMessages(): Lookup {
   const t = useExtracted("GameSettings");
   return {
     "GameSettings.classic": () => t("Classic"),
@@ -105,7 +93,6 @@ function useGameSettingsMessages(): Messages {
       t("Better for 4-5 players. More cards and a slightly longer match."),
     "GameSettings.big-tableTip": () =>
       t("Better for 6+ players. Larger deck, higher ceiling, longer match."),
-    "GameSettings.failed": () => t("Could not update game settings."),
     "GameSettings.recommendedFor": ({ preset }) =>
       t("Recommended for this lobby: {preset}", { preset }),
     "GameSettings.recommended": () => t("Recommended"),
@@ -124,25 +111,22 @@ function useGameSettingsMessages(): Messages {
     "GameSettings.mode": () => t("Mode"),
   };
 }
-function useStartGameButtonMessages(): Messages {
+function useStartGameButtonMessages(): Lookup {
   const t = useExtracted("StartGameButton");
   return {
-    "StartGameButton.failed": () => t("Could not start the game."),
     "StartGameButton.pending": () => t("Starting..."),
     "StartGameButton.start": () => t("Start Game"),
   };
 }
-function useLobbyCodeDisplayMessages(): Messages {
+function useLobbyCodeDisplayMessages(): Lookup {
   const t = useExtracted("LobbyCodeDisplay");
   return {
-    "LobbyCodeDisplay.copiedToast": () => t("Lobby code copied!"),
-    "LobbyCodeDisplay.failed": () => t("Could not copy the code."),
     "LobbyCodeDisplay.label": () => t("Lobby code"),
     "LobbyCodeDisplay.copied": () => t("Copied"),
     "LobbyCodeDisplay.copy": () => t("Copy"),
   };
 }
-function useScoreSummaryMessages(): Messages {
+function useScoreSummaryMessages(): Lookup {
   const t = useExtracted("ScoreSummary");
   return {
     "ScoreSummary.player": () => t("Player"),
@@ -158,7 +142,7 @@ function useScoreSummaryMessages(): Messages {
     "ScoreSummary.final": ({ score }) => t("Final round score: {score}", { score }),
   };
 }
-function useRoundHistoryMessages(): Messages {
+function useRoundHistoryMessages(): Lookup {
   const t = useExtracted("RoundHistory");
   return {
     "RoundHistory.title": () => t("Score by round"),
@@ -190,7 +174,7 @@ function useRoundHistoryMessages(): Messages {
     "RoundHistory.gain": ({ gain }) => t("Gain {gain}", { gain }),
   };
 }
-function useTurnControlsMessages(): Messages {
+function useTurnControlsMessages(): Lookup {
   const t = useExtracted("TurnControls");
   return {
     "TurnControls.hit": ({ name }) => t("Hit for {name}", { name }),
@@ -208,7 +192,7 @@ function useTurnControlsMessages(): Messages {
     "TurnControls.flipping": () => t("Flip 3 being resolved..."),
   };
 }
-function usePlayerLaneMessages(): Messages {
+function usePlayerLaneMessages(): Lookup {
   const t = useExtracted("PlayerLane");
   return {
     "PlayerLane.busted": () => t("Busted"),
@@ -227,7 +211,7 @@ function usePlayerLaneMessages(): Messages {
     "PlayerLane.target": ({ name }) => t("Select {name} as target", { name }),
   };
 }
-function useGameTableMessages(): Messages {
+function useGameTableMessages(): Lookup {
   const t = useExtracted("GameTable");
   return {
     "GameTable.hand": () => t("Your hand"),
@@ -257,7 +241,7 @@ function useGameTableMessages(): Messages {
     "GameTable.opponents": () => t("Opponents"),
   };
 }
-function useEventsMessages(): Messages {
+function useEventsMessages(): Lookup {
   const t = useExtracted("Events");
   return {
     "Events.none": () => t("No table event has been logged yet."),
@@ -292,8 +276,8 @@ function useEventsMessages(): Messages {
     "Events.round_scored": ({ score }) => t("Round scored at {score} points.", { score }),
   };
 }
-export function useViewMessages() {
-  const messages: Messages = {
+export function useViewMessages(): Lookup {
+  return {
     ...useMatchSetupMessages(),
     ...useLobbyMessages(),
     ...useGameMessages(),
@@ -307,10 +291,5 @@ export function useViewMessages() {
     ...usePlayerLaneMessages(),
     ...useGameTableMessages(),
     ...useEventsMessages(),
-  };
-  return (key: string, args: Record<string, string> = {}) => {
-    const lookup = messages[key];
-    if (!Object.hasOwn(messages, key)) throw new Error(`Unknown view message ${key}`);
-    return lookup(args);
   };
 }

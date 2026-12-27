@@ -64,6 +64,7 @@
   "duplication": {
     "ignore": [
       "game/engine/_generated/**",
+      "game/ui/_generated/messages.ts",
       "**/*.test.*",
       "**/*.spec.*",
       "**/__tests__/**",
@@ -94,14 +95,7 @@
     }
   },
   "health": {
-    "coverage": "coverage/coverage-final.json",
-    "thresholdOverrides": [
-      {
-        "files": ["game/ui/round-history-table.tsx"],
-        "maxUnitSize": 150,
-        "reason": "The table renders every player column inline; this change only swapped raw palette classes for theme tokens."
-      }
-    ]
+    "coverage": "coverage/coverage-final.json"
   },
   "boundaries": {
     "zones": [

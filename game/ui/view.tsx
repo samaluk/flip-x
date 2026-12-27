@@ -47,7 +47,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { useViewMessages } from "./view-messages";
+import { useViewMessages, type Lookup as Translate } from "./_generated/messages";
 
 interface ViewNode {
   tag: string;
@@ -139,7 +139,6 @@ export type Bindings = {
   change?: Record<string, (value: string) => void>;
   submit?: Record<string, () => void>;
 };
-type Translate = ReturnType<typeof useViewMessages>;
 
 function content(node: ViewNode, translate: Translate): string {
   if (node.tag === "#") return node.body;
@@ -147,7 +146,8 @@ function content(node: ViewNode, translate: Translate): string {
   const args = { ...node.props };
   for (const param of node.children ?? [])
     args[param.body] = content(param.children?.[0] ?? param, translate);
-  return translate(node.body, args);
+  if (!Object.hasOwn(translate, node.body)) throw new Error(`Unknown view message ${node.body}`);
+  return translate[node.body](args);
 }
 
 const attributes = new Set([

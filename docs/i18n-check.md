@@ -15,6 +15,11 @@ flip-x uses [next-intl message extraction](https://next-intl.dev/docs/usage/extr
 pnpm exec vp run i18n:check   # eloqnt lint — run in CI, hooks, and before PRs
 ```
 
+For a Blood view, add the English string to `game/ui/messages.json` under its namespace.
+Use `msg("Namespace.key")` in Blood and pass ICU parameters through `attr` or a nested message through `bind`.
+Run `pnpm exec vp run i18n:generate` to regenerate the literal next-intl calls. The i18n check detects stale bindings.
+The generator handles the simple named placeholders used by the game. Extend it before adding other ICU constructs.
+
 After adding or changing extracted strings in `app/`, `shared/`, or `game/`:
 
 1. Run the app or `pnpm exec vp run build` so next-intl writes updated `messages/en.po`.
