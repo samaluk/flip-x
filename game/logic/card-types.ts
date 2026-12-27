@@ -23,7 +23,6 @@ export const ModifierCard = Schema.Struct({
   modifierValue: ModifierValue,
 });
 export type ModifierCard = (typeof ModifierCard)["Type"];
-export type ModifierValue = ModifierCard["modifierValue"];
 
 export const ActionCard = Schema.Struct({
   id: Schema.String,

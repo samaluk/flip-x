@@ -5,19 +5,6 @@ export type GameSettings = {
   maxNumberCardValue: number;
 };
 
-export type GameSettingsSnapshot = GameSettings & {
-  numberCardRange: {
-    min: 0;
-    max: number;
-  };
-  modifierRange: {
-    min: 2;
-    max: number;
-    includesX2: true;
-  };
-  modeLabel: string;
-};
-
 const PresetId = Schema.Literals(["classic", "extended", "big-table"]);
 const decodeEditor = Schema.decodeUnknownSync(
   Schema.Struct({
