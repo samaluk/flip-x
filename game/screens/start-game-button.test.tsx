@@ -26,7 +26,7 @@ describe("StartGameButton", () => {
       withIntlEn(
         <MatchRequestProvider send={startMatch}>
           <MatchCommandProvider>
-            <StartGameButton version={3} isHost playerCount={2} />
+            <StartGameButton version={3} isHost disabled={false} />
           </MatchCommandProvider>
         </MatchRequestProvider>,
       ),

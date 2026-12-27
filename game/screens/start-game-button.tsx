@@ -12,10 +12,10 @@ import { Button } from "@/shared/ui/button";
 export interface StartGameButtonProps {
   version: number;
   isHost: boolean;
-  playerCount: number;
+  disabled: boolean;
 }
 
-export function StartGameButton({ version, isHost, playerCount }: StartGameButtonProps) {
+export function StartGameButton({ version, isHost, disabled }: StartGameButtonProps) {
   const request = useMatchRequest();
   const t = useExtracted("StartGameButton");
   const { isPending, send } = useMatchCommand();
@@ -38,7 +38,7 @@ export function StartGameButton({ version, isHost, playerCount }: StartGameButto
         whileTap={{ scale: 0.97 }}
         transition={{ type: "spring", stiffness: 300, damping: 20 }}
       >
-        <Button type="submit" disabled={isPending || isSubmitting || playerCount < 2} size="pill">
+        <Button type="submit" disabled={isPending || isSubmitting || disabled} size="pill">
           <PlayIcon className="size-4" />
           {isSubmitting ? t("Starting...") : t("Start Game")}
         </Button>

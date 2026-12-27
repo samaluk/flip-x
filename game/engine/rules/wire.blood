@@ -151,6 +151,9 @@ priv enum RequestWire {
         seed: SeedWire,
     },
     Score { hands: Vec<HandWire> },
+    Create { input: Create },
+    Perform { state: State, session: str, request: Request, seed: SeedWire, keys: Vec<str> },
+    Permissions { state: State, session: str },
 }
 
 @derive(std.Json)
@@ -188,6 +191,8 @@ priv enum ResponseWire {
         events: Vec<EventWire>,
         scores: Option<Vec<ScoreWire>>,
     },
+    Changed { state: State },
+    Allowed { permissions: Permissions },
     Rejected { reason: flipx.Rejection },
     Scored { scores: Vec<ScoreWire> },
     Malformed { offset: u64, expected: str },
@@ -434,6 +439,18 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
                 .Err(rejection) => .Rejected { reason: rejection }
             }
         }
+        .Create { input } => match move (try create(move input)) {
+            .Ok(s) => .Changed { state: s }
+            .Err(reason) => .Rejected { reason }
+        }
+        .Perform { state, session, request, seed, keys } => {
+            try { perform(mut state, session, request, seed, keys)? } catch {
+                std.json.Bad { at, expected, .. } => return .Malformed { offset: at, expected },
+                reason => return .Rejected { reason },
+            }
+            .Changed { state }
+        }
+        .Permissions { state, session } => .Allowed { permissions: permissions(state, session)? }
         .Score { hands } => {
             let scores: Vec<ScoreWire> = []
             for h in move hands {

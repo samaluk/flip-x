@@ -137,6 +137,13 @@ pub enum Rejection {
     InvalidAction,
     InvalidTarget,
     DeckExhausted,
+    InvalidHostName,
+    InvalidPlayerName,
+    InvalidPlayerColor,
+    PlayerColorAlreadyTaken,
+    NameAlreadyTaken,
+    InvalidGameSettings,
+    StaleGameState,
 }
 
 pub fn Hand.empty(status: Status) -> Hand {

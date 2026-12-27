@@ -13,7 +13,9 @@ export type GameSettingsPanelProps = {
 
 export function GameSettingsPanel({ snapshot }: GameSettingsPanelProps) {
   const t = useExtracted("GameSettings");
-  const hostCanEdit = snapshot.status === "setup" && (snapshot.isHost ?? false);
+  const hostCanEdit = snapshot.permissions
+    ? snapshot.permissions.updateSettings === null
+    : snapshot.isHost && snapshot.status === "setup";
 
   return (
     <section className="surface-elevated rounded-2xl p-4 text-foreground sm:p-5">

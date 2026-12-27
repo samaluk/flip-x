@@ -14,6 +14,11 @@ describe("lobby", () => {
       expectedVersion: 0,
       patch: { targetScore: 250 },
     } as const;
+    expect(table.seenBy("Host").permissions).toMatchObject({
+      startMatch: "InsufficientPlayers",
+      updateSettings: null,
+      join: null,
+    });
     expect(table.rejection("Host", start)).toBe("InsufficientPlayers");
     expect(table.rejection("Host", edit)).toBeNull();
 
@@ -28,6 +33,18 @@ describe("lobby", () => {
       viewerPlayerId: "match-1:1",
       version: 0,
       isHost: false,
+    });
+    expect(table.seenBy("Host").permissions).toMatchObject({
+      startMatch: null,
+      updateSettings: null,
+    });
+    expect(table.seenBy("Guest").permissions).toMatchObject({
+      startMatch: "NotHost",
+      updateSettings: "NotHost",
+    });
+    expect(table.seenBy("Observer").permissions).toMatchObject({
+      startMatch: "PlayerNotJoined",
+      updateSettings: "NotHost",
     });
     expect(table.rejection("Observer", start)).toBe("PlayerNotJoined");
     expect(table.rejection("Observer", edit)).toBe("NotHost");
@@ -138,6 +155,15 @@ describe("game", () => {
       stackedDeck([1, 2, 3, "freeze", 5]),
     );
     const { pendingAction, players } = table.send("Host", table.turn("hit"));
+    expect(table.seenBy("Host").permissions).toMatchObject({
+      resolveAction: null,
+      targets: pendingAction?.eligibleTargetIds,
+      hit: "InvalidTurn",
+    });
+    expect(table.seenBy("Guest").permissions).toMatchObject({
+      resolveAction: "InvalidAction",
+      targets: [],
+    });
     expect(pendingAction?.actionKind).toBe("freeze");
 
     const resolved = table.send("Host", {

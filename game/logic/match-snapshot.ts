@@ -80,7 +80,38 @@ const GameSettingsSnapshot = Schema.Struct({
   modeLabel: Schema.String,
 });
 
+export const Rejection = Schema.Literals([
+  "MatchNotFound",
+  "InvalidTurn",
+  "InvalidAction",
+  "InvalidTarget",
+  "DeckExhausted",
+  "InvalidHostName",
+  "InvalidGameSettings",
+  "InvalidPlayerName",
+  "NameAlreadyTaken",
+  "InvalidPlayerColor",
+  "PlayerColorAlreadyTaken",
+  "NotHost",
+  "InsufficientPlayers",
+  "PlayerNotJoined",
+  "InvalidMatchState",
+  "StaleGameState",
+]);
+const Permission = Schema.NullOr(Rejection);
+export const Permissions = Schema.Struct({
+  join: Permission,
+  updateSettings: Permission,
+  startMatch: Permission,
+  startNextRound: Permission,
+  hit: Permission,
+  stay: Permission,
+  resolveAction: Permission,
+  targets: Schema.Array(Schema.String),
+});
+
 export const MatchSnapshot = Schema.Struct({
+  permissions: Schema.optionalKey(Permissions),
   matchId: Schema.String,
   lobbyCode: Schema.optional(Schema.String),
   isHost: Schema.optional(Schema.Boolean),

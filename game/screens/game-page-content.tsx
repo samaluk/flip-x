@@ -113,7 +113,7 @@ function GamePageLobbyActions({ snapshot }: { snapshot: MatchSnapshot }) {
         <StartGameButton
           version={snapshot.version}
           isHost={snapshot.isHost ?? false}
-          playerCount={snapshot.players.length}
+          disabled={snapshot.permissions?.startMatch != null}
         />
       ) : null}
     </div>
