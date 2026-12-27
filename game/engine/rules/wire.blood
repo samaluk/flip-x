@@ -162,6 +162,8 @@ priv enum RequestWire {
     Code { random: u32 },
     Setup { input: SetupInput },
     Editor { count: u64, target: i64, max: i64 },
+    Scoreboard { players: Vec<BrowserPlayer>, rounds: Vec<History>, winner: Option<str> },
+    Sections { previous: Option<flipx.Phase>, current: Option<flipx.Phase>, opened: Option<Vec<str>> },
     Render { snapshot: BrowserTable, busy: bool },
     Optimistic { snapshot: BrowserTable, pending: Vec<Request> },
     Interact { input: Interaction },
@@ -215,6 +217,8 @@ priv enum ResponseWire {
     Generated { code: str },
     Setup { view: SetupView },
     Editor { view: Editor },
+    Scoreboard { rows: Vec<Row> },
+    Sections { opened: Vec<str> },
     Rendered { screen: Screen },
     Preview { turn: Option<Optimistic> },
     Send { request: Request },
@@ -482,6 +486,8 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Lobby { state } => .Lookup { lobby: lobby(state) }
         .Setup { input } => .Setup { view: setup(input) }
         .Editor { count, target, max } => .Editor { view: editor(count, target, max) }
+        .Scoreboard { players, rounds, winner } => .Scoreboard { rows: scoreboard(players, rounds, winner) }
+        .Sections { previous, current, opened } => .Sections { opened: sections(previous, current, opened) }
         .Render { snapshot, busy } => .Rendered { screen: render(snapshot, busy) }
         .Optimistic { snapshot, pending } => .Preview { turn: optimistic(snapshot, pending) }
         .Interact { input } => .Send { request: command_for(move input)? }

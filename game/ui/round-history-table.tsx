@@ -2,6 +2,7 @@
 
 import { useExtracted } from "next-intl";
 
+import { scoreboard } from "@/game/client/scoreboard";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { cn } from "@/shared/lib/utils";
 
@@ -13,8 +14,7 @@ export type RoundHistoryTableProps = {
 
 export function RoundHistoryTable({ history, players, winnerPlayerId }: RoundHistoryTableProps) {
   const t = useExtracted("RoundHistory");
-  const finalRoundNumber = history.at(-1)?.roundNumber;
-  const orderedPlayers = [...players].toSorted((left, right) => left.seatIndex - right.seatIndex);
+  const rows = scoreboard(players, history, winnerPlayerId);
 
   if (history.length === 0) {
     return (
@@ -80,78 +80,72 @@ export function RoundHistoryTable({ history, players, winnerPlayerId }: RoundHis
             </tr>
           </thead>
           <tbody>
-            {orderedPlayers.map((player) => (
-              <tr key={player.playerId} className="align-top">
-                <th className="sticky inset-s-0 z-10 border-be bg-background p-4">
-                  <div className="text-sm font-medium text-foreground">{player.displayName}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {t("Seat {seat}", { seat: String(player.seatIndex + 1) })}
-                  </div>
-                </th>
-                {history.map((entry) => {
-                  const score = entry.scores.find(
-                    (candidate) => candidate.playerId === player.playerId,
-                  );
-                  if (!score) {
-                    return null;
-                  }
+            {rows.map(({ player: playerIndex, cells }) => {
+              const player = players[playerIndex];
+              return (
+                <tr key={player.playerId} className="align-top">
+                  <th className="sticky inset-s-0 z-10 border-be bg-background p-4">
+                    <div className="text-sm font-medium text-foreground">{player.displayName}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {t("Seat {seat}", { seat: String(player.seatIndex + 1) })}
+                    </div>
+                  </th>
+                  {cells.map(({ column, score: index, status }) => {
+                    const entry = history[column];
+                    const score = entry.scores[index];
+                    const roundHeader =
+                      entry.phase === "projected"
+                        ? t("R{round}*", { round: String(entry.roundNumber) })
+                        : t("R{round}", { round: String(entry.roundNumber) });
+                    const statusText = {
+                      winner: () => t("Winner"),
+                      reached: () => t("Target reached"),
+                      remaining: () =>
+                        t("{points} to target", { points: String(score.pointsToTarget) }),
+                    }[status]();
 
-                  const roundHeader =
-                    entry.phase === "projected"
-                      ? t("R{round}*", { round: String(entry.roundNumber) })
-                      : t("R{round}", { round: String(entry.roundNumber) });
-                  const wonHere =
-                    player.playerId === winnerPlayerId && entry.roundNumber === finalRoundNumber;
-                  let statusText = t("{points} to target", {
-                    points: String(score.pointsToTarget),
-                  });
-                  if (wonHere) {
-                    statusText = t("Winner");
-                  } else if (score.reachedTarget) {
-                    statusText = t("Target reached");
-                  }
-
-                  return (
-                    <td
-                      key={`${entry.phase}-${entry.roundNumber}-${player.playerId}`}
-                      className={cn(
-                        "border-be p-4",
-                        entry.phase === "projected" && "border-dashed bg-primary/5",
-                        wonHere && "bg-primary/10",
-                      )}
-                      aria-label={t("{player}, {round}. Total {total}, round +{gain}. {status}", {
-                        player: player.displayName,
-                        round: roundHeader,
-                        total: String(score.totalScore),
-                        gain: String(score.roundScore),
-                        status: statusText,
-                      })}
-                    >
-                      <div className="flex min-h-20 flex-col gap-1.5">
-                        <div className="text-lg font-semibold text-foreground tabular-nums">
-                          {score.totalScore}
+                    return (
+                      <td
+                        key={`${entry.phase}-${entry.roundNumber}-${player.playerId}`}
+                        className={cn(
+                          "border-be p-4",
+                          entry.phase === "projected" && "border-dashed bg-primary/5",
+                          status === "winner" && "bg-primary/10",
+                        )}
+                        aria-label={t("{player}, {round}. Total {total}, round +{gain}. {status}", {
+                          player: player.displayName,
+                          round: roundHeader,
+                          total: String(score.totalScore),
+                          gain: String(score.roundScore),
+                          status: statusText,
+                        })}
+                      >
+                        <div className="flex min-h-20 flex-col gap-1.5">
+                          <div className="text-lg font-semibold text-foreground tabular-nums">
+                            {score.totalScore}
+                          </div>
+                          <div className="text-sm text-muted-foreground tabular-nums">
+                            +{score.roundScore}
+                            <span className="sr-only">
+                              {" "}
+                              {t("Gain {gain}", { gain: String(score.roundScore) })}
+                            </span>
+                          </div>
+                          <div
+                            className={cn(
+                              "text-xs",
+                              score.reachedTarget ? "text-primary" : "text-muted-foreground",
+                            )}
+                          >
+                            {statusText}
+                          </div>
                         </div>
-                        <div className="text-sm text-muted-foreground tabular-nums">
-                          +{score.roundScore}
-                          <span className="sr-only">
-                            {" "}
-                            {t("Gain {gain}", { gain: String(score.roundScore) })}
-                          </span>
-                        </div>
-                        <div
-                          className={cn(
-                            "text-xs",
-                            score.reachedTarget ? "text-primary" : "text-muted-foreground",
-                          )}
-                        >
-                          {statusText}
-                        </div>
-                      </div>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

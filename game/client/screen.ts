@@ -16,23 +16,20 @@ const Lane = Schema.Struct({
   flip3Remaining: Schema.NullOr(Schema.Number),
   compact: Schema.Boolean,
 });
-const Controls = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal("none") }),
-  Schema.Struct({ kind: Schema.Literal("completed_round"), hasViewer: Schema.Boolean }),
-  Schema.Struct({ kind: Schema.Literal("pending_resolve"), actionKind: Action }),
-  Schema.Struct({ kind: Schema.Literal("pending_wait"), actionKind: Action }),
-  Schema.Struct({
-    kind: Schema.Literal("active_turn"),
-    hasViewer: Schema.Boolean,
-    viewerControlsTurn: Schema.Boolean,
-    isInFlip3: Schema.Boolean,
-    flip3CardsRemaining: Schema.Number,
-    activeDisplayName: Schema.String,
-    optimisticAction: Schema.NullOr(Schema.Literals(["hit", "stay"])),
-    disableHit: Schema.Boolean,
-    disableStay: Schema.Boolean,
-  }),
-]);
+const Controls = Schema.Struct({
+  buttons: Schema.Array(
+    Schema.Struct({
+      action: Schema.Literals(["hit", "stay", "next"]),
+      label: Schema.Literals(["hit", "stay", "next", "draw", "drawing", "staying"]),
+      disabled: Schema.Boolean,
+    }),
+  ),
+  prompt: Schema.NullOr(Schema.Literals(["freeze", "flip", "freezing", "flipping"])),
+  hint: Schema.NullOr(Schema.Literals(["choose", "join", "wait", "drawing", "staying"])),
+  announce: Schema.Boolean,
+  name: Schema.String,
+  count: Schema.Number,
+});
 const Screen = Schema.Struct({
   page: Schema.Array(Schema.Literals(["header", "join", "settings", "table"])),
   header: Schema.Array(Schema.Literals(["code", "start"])),
@@ -48,11 +45,12 @@ const Screen = Schema.Struct({
   columns: Schema.Literals([0, 1, 2, 3, 4, 5]),
   pending: Schema.Boolean,
   canEdit: Schema.Boolean,
+  finished: Schema.Boolean,
+  lobbyActions: Schema.Boolean,
   startDisabled: Schema.Boolean,
   invite: Schema.NullOr(Schema.String),
 });
 export type TableScreen = typeof Screen.Type;
-export type TurnControlsPhase = typeof Controls.Type;
 const decodeRender = Schema.decodeUnknownSync(
   Schema.Struct({ rendered: Schema.Struct({ screen: Screen }) }),
 );

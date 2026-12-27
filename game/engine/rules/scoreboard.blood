@@ -1,0 +1,39 @@
+namespace flipx.wire
+
+@derive(std.Json)
+priv struct Cell {
+    column: u64,
+    score: u64,
+    status: str,
+}
+
+@derive(std.Json)
+priv struct Row {
+    player: u64,
+    cells: Vec<Cell>,
+}
+
+priv fn scoreboard(players: Vec<BrowserPlayer>, rounds: Vec<History>, winner: Option<str>) -> Vec<Row> {
+    let rows: Vec<Row> = []
+    for i in 0..players.len() {
+        let id = players[i].player_id.clone()
+        let cells: Vec<Cell> = []
+        for j in 0..rounds.len() {
+            let .Some(k) = rounds[j].scores.find_index({ s => s.player_id == id }) else { continue }
+            let won = winner == .Some(id.clone()) && j + 1 == rounds.len()
+            let status = if won { "winner" } else if rounds[j].scores[k].reached_target { "reached" } else { "remaining" }
+            cells.push(Cell { column: j, score: k, status })
+        }
+        rows.push(Row { player: i, cells })
+    }
+    rows.sort_by { a, b => players[a.player].seat_index.cmp(players[b.player].seat_index) }
+    rows
+}
+
+priv fn sections(previous: Option<flipx.Phase>, current: Option<flipx.Phase>, opened: Option<Vec<str>>) -> Vec<str> {
+    let result = opened.clone().unwrap_or(["history"])
+    if current == .Some(.Completed) && previous != current && !result.contains("breakdown") {
+        result.push("breakdown")
+    }
+    result
+}

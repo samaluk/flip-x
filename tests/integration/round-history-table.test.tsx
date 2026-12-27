@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
+import { openedSections } from "@/game/client/scoreboard";
 import { RoundHistoryTable } from "@/game/ui/round-history-table";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -219,4 +220,13 @@ describe("round history table", () => {
 
     expect(screen.getByTestId("round-history-scroll")).toHaveClass("overflow-x-auto");
   });
+});
+
+it("opens the breakdown once at scoring and keeps the player's other accordion choices", () => {
+  expect(openedSections(null)).toEqual(["history"]);
+  expect(openedSections("completed")).toEqual(["history", "breakdown"]);
+  expect(openedSections("completed", "completed", [])).toEqual([]);
+  expect(openedSections("player_turns", "completed", [])).toEqual([]);
+  expect(openedSections("completed", "player_turns", [])).toEqual(["breakdown"]);
+  expect(openedSections("completed", "player_turns", ["breakdown"])).toEqual(["breakdown"]);
 });

@@ -47,17 +47,20 @@ priv struct Lane {
 }
 
 @derive(std.Json)
+priv struct Button {
+    action: str,
+    label: str,
+    disabled: bool,
+}
+
+@derive(std.Json)
 priv struct Controls {
-    @std.Json(rename_all: "camelCase") kind: str,
-    has_viewer: bool,
-    action_kind: Option<flipx.ActionKind>,
-    viewer_controls_turn: bool,
-    @std.Json(rename: "isInFlip3") forced: bool,
-    @std.Json(rename: "flip3CardsRemaining") remaining: i64,
-    active_display_name: str,
-    optimistic_action: Option<flipx.TurnAction>,
-    disable_hit: bool,
-    disable_stay: bool,
+    buttons: Vec<Button>,
+    prompt: Option<str>,
+    hint: Option<str>,
+    announce: bool,
+    name: str,
+    count: i64,
 }
 
 @derive(std.Json)
@@ -75,6 +78,8 @@ priv struct Screen {
     pending: bool,
     can_edit: bool,
     start_disabled: bool,
+    lobby_actions: bool,
+    finished: bool,
     invite: Option<str>,
 }
 
@@ -115,34 +120,40 @@ priv fn lane(t: BrowserTable, index: u64) -> Lane {
 }
 
 priv fn controls(t: BrowserTable, active: Option<u64>) -> Controls {
-    let c = Controls { kind: "none", has_viewer: t.viewer_player_id.is_some(), action_kind: .None,
-        viewer_controls_turn: false, forced: false, remaining: 0, active_display_name: "",
-        optimistic_action: .None, disable_hit: true, disable_stay: true }
+    let c = Controls { buttons: [], prompt: .None, hint: .None, announce: false, name: "", count: 0 }
     if t.status == .Completed { return c }
     if t.round_status == .Some(.Completed) {
-        c.kind = "completed_round"
-        if t.permissions is .Some(a) { c.has_viewer = a.start_next_round.is_none() }
+        let disabled = if t.permissions is .Some(a) { a.start_next_round.is_some() } else { t.viewer_player_id.is_none() }
+        c.buttons.push(Button { action: "next", label: "next", disabled })
     } else if t.pending_action is .Some(action) {
-        c.kind = if source(t) { "pending_resolve" } else { "pending_wait" }
-        c.action_kind = .Some(action.action_kind)
+        let freeze = action.action_kind == .Freeze
+        if source(t) {
+            c.prompt = .Some(if freeze { "freeze" } else { "flip" })
+            c.hint = .Some("choose")
+        } else {
+            c.prompt = .Some(if freeze { "freezing" } else { "flipping" })
+        }
     } else if active is .Some(i) && t.round_status == .Some(.PlayerTurns) {
-        c.kind = "active_turn"
-        c.active_display_name = t.players[i].display_name.clone()
-        c.viewer_controls_turn = t.viewer_player_id == t.active_player_id
+        c.name = t.players[i].display_name.clone()
         if t.pending_flip3 is .Some(f) && t.viewer_player_id == .Some(f.target_player_id.clone()) {
-            c.remaining = f.cards_remaining
-            c.forced = c.remaining > 0
+            c.count = f.cards_remaining
         }
-        if t.optimistic_turn is .Some(o) && t.viewer_player_id == .Some(o.player_id.clone()) {
-            c.optimistic_action = .Some(o.action)
+        if t.viewer_player_id.is_none() { c.hint = .Some("join") }
+        else if t.viewer_player_id != t.active_player_id { c.hint = .Some("wait") }
+        else if t.optimistic_turn is .Some(o) && t.viewer_player_id == .Some(o.player_id.clone()) {
+            c.hint = .Some(if o.action == .Hit { "drawing" } else { "staying" })
+            c.announce = true
         }
-        let blocked = !c.viewer_controls_turn || c.optimistic_action.is_some()
-        c.disable_hit = blocked
-        c.disable_stay = blocked || c.forced
+        let hit = Button { action: "hit", label: if c.count > 0 { "draw" } else { "hit" }, disabled: c.hint.is_some() }
+        let stay = Button { action: "stay", label: "stay", disabled: c.hint.is_some() || c.count > 0 }
+        if c.hint == .Some("drawing") { hit.label = "drawing" }
+        if c.hint == .Some("staying") { stay.label = "staying" }
         if t.permissions is .Some(a) {
-            c.disable_hit = blocked || a.hit.is_some()
-            c.disable_stay = blocked || a.stay.is_some()
+            hit.disabled = c.hint.is_some() || a.hit.is_some()
+            stay.disabled = c.hint.is_some() || a.stay.is_some()
         }
+        c.buttons.push(hit)
+        c.buttons.push(stay)
     }
     c
 }
@@ -190,8 +201,9 @@ priv fn render(t: BrowserTable, busy: bool) -> Screen {
     if !opponents.is_empty() { table.push("opponents") }
     if own.is_some() { table.push("hand") }
     table.push("history")
-    if bar.kind != "none" { table.push("desktop"); table.push("mobile") }
-    Screen { page, header, table, viewer: own, columns: std.num.min(opponents.len(), 5), opponents, active, winner,
+    if !bar.buttons.is_empty() || bar.prompt.is_some() { table.push("desktop"); table.push("mobile") }
+    Screen { lobby_actions: t.status == .Setup || own.is_none(), finished: t.status == .Completed,
+        page, header, table, viewer: own, columns: std.num.min(opponents.len(), 5), opponents, active, winner,
         announcement: announce(t, winner, active), controls: bar, pending: busy || t.optimistic_turn.is_some(),
         can_edit: edit, start_disabled: disabled, invite: if t.lobby_code is .Some(code) { .Some("?code=$code") } else { .None } }
 }

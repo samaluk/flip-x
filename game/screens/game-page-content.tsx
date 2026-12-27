@@ -98,7 +98,7 @@ function GamePageHeader({
   onCopyInvite: () => void;
 }) {
   const t = useExtracted("Game");
-  const showLobbyActions = screen.page.includes("settings") || !screen.viewer;
+  const showLobbyActions = screen.lobbyActions;
   const header = {
     code: <LobbyCodeDisplay key="code" code={snapshot.lobbyCode ?? ""} />,
     start: (

@@ -16,6 +16,7 @@ import { type ReactNode, useState } from "react";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { useLatestRoundEventBody } from "@/game/ui/use-round-event-format";
 import { PlayerLane } from "@/game/ui/player-lane";
+import { openedSections } from "@/game/client/scoreboard";
 import { RoundHistoryTable } from "@/game/ui/round-history-table";
 import { ScoreSummary } from "@/game/ui/score-summary";
 import { TurnControls } from "@/game/ui/turn-controls";
@@ -182,7 +183,7 @@ function GameTableHud({
     waiting: () => t("Waiting for the next resolution."),
   };
   const text = announcements[screen.announcement]();
-  const matchResult = snapshot.status === "completed" ? text : null;
+  const matchResult = screen.finished ? text : null;
   return (
     <section
       aria-label={t("Match {id}", { id: snapshot.matchId.slice(0, 8) })}
@@ -190,6 +191,7 @@ function GameTableHud({
     >
       <MatchHeader
         snapshot={snapshot}
+        matchComplete={screen.finished}
         isPending={screen.pending}
         activePlayer={activePlayer}
         winner={winner}
@@ -208,13 +210,19 @@ function GameTableHud({
 type MatchHeaderProps = {
   snapshot: MatchSnapshot;
   isPending: boolean;
+  matchComplete: boolean;
   activePlayer: HudPlayer | undefined;
   winner: HudPlayer | undefined;
 };
 
-function MatchHeader({ snapshot, isPending, activePlayer, winner }: MatchHeaderProps) {
+function MatchHeader({
+  snapshot,
+  isPending,
+  activePlayer,
+  winner,
+  matchComplete,
+}: MatchHeaderProps) {
   const t = useExtracted("GameTable");
-  const matchComplete = snapshot.status === "completed";
 
   let matchStatus: string;
   switch (snapshot.status) {
@@ -400,24 +408,25 @@ type RoundHistorySectionProps = {
 
 function RoundHistorySection({ snapshot }: RoundHistorySectionProps) {
   const tHistory = useExtracted("RoundHistory");
-  const [prevRoundStatus, setPrevRoundStatus] = useState(snapshot.roundStatus);
-  const [expandedSections, setExpandedSections] = useState<string[]>(() =>
-    snapshot.roundStatus === "completed" ? ["history", "breakdown"] : ["history"],
-  );
-
-  if (snapshot.roundStatus !== prevRoundStatus) {
-    setPrevRoundStatus(snapshot.roundStatus);
-    if (snapshot.roundStatus === "completed") {
-      setExpandedSections((current) =>
-        current.includes("breakdown") ? current : [...current, "breakdown"],
-      );
-    }
+  const { roundStatus } = snapshot;
+  const [state, setState] = useState(() => ({
+    roundStatus,
+    expanded: openedSections(roundStatus),
+  }));
+  if (state.roundStatus !== roundStatus) {
+    setState({
+      roundStatus,
+      expanded: openedSections(roundStatus, state.roundStatus, state.expanded),
+    });
   }
 
   return (
     <Card className="w-full">
       <CardContent>
-        <Accordion value={expandedSections} onValueChange={setExpandedSections}>
+        <Accordion
+          value={state.expanded}
+          onValueChange={(expanded) => setState({ roundStatus, expanded })}
+        >
           <AccordionItem value="history">
             <AccordionTrigger size="lg">{tHistory("Score by round")}</AccordionTrigger>
             <AccordionContent>
