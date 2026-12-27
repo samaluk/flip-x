@@ -1,0 +1,100 @@
+namespace flipx.wire
+
+priv fn round_label(r: History) -> Node {
+    msg(if r.phase == "projected" { "RoundHistory.projected" } else { "RoundHistory.round" })
+        .attr("round","${r.round_number}")
+}
+
+priv fn history_header(rounds: Vec<History>) -> Node {
+    let headings: Vec<Node> = [el("th","sticky inset-s-0 z-20 min-w-40 border-be bg-background px-4 py-3 text-xs font-medium tracking-wide uppercase",[msg("RoundHistory.player")])]
+    for r in rounds {
+        let cls = "min-w-40 border-be px-4 py-3 text-xs font-medium tracking-wide uppercase"
+        let labels: Vec<Node> = [span("",[round_label(r)])]
+        if r.phase == "projected" {
+            cls.push(" border-dashed bg-primary/5")
+            labels.push(span("rounded-full border border-dashed px-2 py-0.5 text-xs font-semibold text-primary normal-case",[msg("RoundHistory.live")]))
+        }
+        headings.push(el("th",cls,[div("flex items-center gap-2",move labels)]).key("${r.phase}-${r.round_number}"))
+    }
+    el("thead","",[el("tr","bg-muted/35",move headings)])
+}
+
+priv fn score_cell(p: BrowserPlayer, r: History, c: Cell) -> Node {
+    let s = r.scores[c.score].clone()
+    let status = msg("RoundHistory.${c.status}").attr("points","${s.points_to_target}")
+    let label = msg("RoundHistory.cell").attr("player",p.display_name).attr("total","${s.total_score}")
+        .attr("gain","${s.round_score}").bind("round",round_label(r)).bind("status",status.clone())
+    let cls = "border-be p-4"
+    if r.phase == "projected" { cls.push(" border-dashed") }
+    if c.status == "winner" { cls.push(" bg-primary/10") }
+    else if r.phase == "projected" { cls.push(" bg-primary/5") }
+    el("td",cls,[
+        div("flex min-h-20 flex-col gap-1.5",[
+            div("text-lg font-semibold text-foreground tabular-nums",[txt("${s.total_score}")]),
+            div("text-sm text-muted-foreground tabular-nums",[
+                txt("+${s.round_score}"),span("sr-only",[txt(" "),msg("RoundHistory.gain").attr("gain","${s.round_score}")])
+            ]),
+            div(if s.reached_target { "text-xs text-primary" } else { "text-xs text-muted-foreground" },[status])
+        ])
+    ]).key("${r.phase}-${r.round_number}-${p.player_id}").bind("aria-label",move label)
+}
+
+priv fn history_table(players: Vec<BrowserPlayer>, rounds: Vec<History>, winner: Option<str>) -> Node {
+    let intro = div(if rounds.is_empty() { "" } else { "space-y-1" },[
+        paragraph("text-sm font-medium text-foreground",msg("RoundHistory.title")),
+        paragraph("text-sm text-muted-foreground",msg("RoundHistory.intro"))
+    ])
+    if rounds.is_empty() {
+        return el("section","space-y-2 px-5 py-4",[intro,
+            div("rounded-2xl border bg-muted/40 px-4 py-6 text-sm text-muted-foreground",[msg("RoundHistory.empty")])
+        ])
+    }
+    let rows: Vec<Node> = []
+    for row in scoreboard(players,rounds,winner) {
+        let p = players[row.player].clone()
+        let cells: Vec<Node> = [el("th","sticky inset-s-0 z-10 border-be bg-background p-4",[
+            div("text-sm font-medium text-foreground",[txt(p.display_name)]),
+            div("text-xs text-muted-foreground",[msg("RoundHistory.seat").attr("seat","${p.seat_index + 1}")])
+        ])]
+        for c in row.cells { cells.push(score_cell(p,rounds[c.column],c)) }
+        rows.push(el("tr","align-top",move cells).key(p.player_id))
+    }
+    el("section","space-y-4 px-5 py-4",[intro,
+        div("overflow-x-auto rounded-2xl border border-dashed",[
+            el("table","w-full min-w-2xl border-separate border-spacing-0 text-start",[
+                history_header(rounds),el("tbody","",move rows)
+            ])
+        ]).attr("data-testid","round-history-scroll")
+    ])
+}
+
+priv fn summary_row(p: PublicPlayer) -> Node {
+    let b = p.score_breakdown
+    let numeric = "p-3 text-muted-foreground tabular-nums"
+    el("tr","text-sm text-foreground",[
+        el("td","p-3 font-medium",[txt(p.display_name)]),
+        el("td",numeric,[txt("${b.number_card_total}")]),
+        el("td","p-3 text-muted-foreground",[
+            msg(if b.multiplier_applied { "ScoreSummary.yes" } else { "ScoreSummary.no" }),
+            span("sr-only",[msg(if b.multiplier_applied { "ScoreSummary.multiplied" } else { "ScoreSummary.plain" })])
+        ]),
+        el("td",numeric,[txt("${b.additive_modifier_total}")]),
+        el("td",numeric,[txt("${b.flip7_bonus}")]),
+        el("td","p-3 text-base font-semibold text-primary tabular-nums",[
+            txt("${b.final_round_score}"),span("sr-only",[msg("ScoreSummary.final").attr("score","${b.final_round_score}")])
+        ])
+    ]).key(p.player_id)
+}
+
+priv fn score_summary(players: Vec<PublicPlayer>) -> Node {
+    let labels: Vec<str> = ["player","numbers","double","bonus","flip","total"]
+    let headings: Vec<Node> = [el("th","px-3 py-2.5",[msg("ScoreSummary.$key")]).key(key) for key in labels]
+    el("section","overflow-hidden rounded-2xl p-5 text-card-foreground",[
+        div("mbs-5 overflow-x-auto",[
+            el("table","w-full min-w-2xl text-start",[
+                el("thead","",[el("tr","border-be border-border text-xs font-medium tracking-wide text-muted-foreground uppercase",move headings)]),
+                el("tbody","divide-y divide-border",[summary_row(p) for p in players])
+            ])
+        ])
+    ])
+}

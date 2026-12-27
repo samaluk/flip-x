@@ -236,17 +236,19 @@ msgid "Opponents"
 msgstr "Rivales"
 
 #: game/screens/game-table-view.tsx
-#: game/ui/round-history-table.tsx
+#: game/ui/view-messages.ts
 msgctxt "RoundHistory.tTQZXr"
 msgid "Score by round"
 msgstr "Puntuación por ronda"
 
 #: game/screens/game-table-view.tsx
+#: game/ui/view-messages.ts
 msgctxt "RoundHistory.Lkc2Am"
 msgid "Current round breakdown"
 msgstr "Desglose de la ronda actual"
 
 #: game/screens/game-table-view.tsx
+#: game/ui/view-messages.ts
 msgctxt "RoundHistory.96Ao_m"
 msgid "Detailed scoring for the active or most recently completed round."
 msgstr "Puntuación detallada de la ronda activa o la más reciente que se completó."
@@ -338,186 +340,6 @@ msgstr "Puntos en juego"
 msgctxt "PlayerLane.EVPZb7"
 msgid "Select {name} as target"
 msgstr "Elegir a {name} como objetivo"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.Ac7AIs"
-msgid "Track the running total, the gain from each round, and who is closing in on the target score."
-msgstr "Sigue el total acumulado, lo que sumó cada ronda y quién se acerca a la meta."
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.1sMKRw"
-msgid "No rounds to show yet. Live history appears as soon as the first round starts."
-msgstr "Todavía no hay rondas para mostrar. El historial en vivo aparece en cuanto empieza la primera ronda."
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.1AGL1r"
-msgid "Player"
-msgstr "Jugador"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.wwlk_j"
-msgid "R{round}*"
-msgstr "R{round}*"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.CIxt1U"
-msgid "R{round}"
-msgstr "R{round}"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.Dn82AL"
-msgid "Live"
-msgstr "En vivo"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.kCDXlq"
-msgid "Seat {seat}"
-msgstr "Puesto {seat}"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.H-vBOj"
-msgid "Winner"
-msgstr "Ganador"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.eGMVxz"
-msgid "Target reached"
-msgstr "Meta alcanzada"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.h0NFb4"
-msgid "{points} to target"
-msgstr "{points} para la meta"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.yw99BZ"
-msgid "{player}, {round}. Total {total}, round +{gain}. {status}"
-msgstr "{player}, {round}. Total {total}, ronda +{gain}. {status}"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.KGEmZH"
-msgid "Gain {gain}"
-msgstr "Ganancia {gain}"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.1AGL1r"
-msgid "Player"
-msgstr "Jugador"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.YL6Hqs"
-msgid "Numbers"
-msgstr "Números"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.ZHccEc"
-msgid "×2"
-msgstr "×2"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.saDFoR"
-msgid "Bonus"
-msgstr "Bonus"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.a05Y4b"
-msgid "flip-x"
-msgstr "flip-x"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.r_zRQo"
-msgid "Round total"
-msgstr "Total ronda"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.a5msuh"
-msgid "Yes"
-msgstr "Sí"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.oUWADl"
-msgid "No"
-msgstr "No"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.WARKS0"
-msgid "Multiplier: ×2"
-msgstr "Multiplicador: ×2"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.FhJo1X"
-msgid "Multiplier: none"
-msgstr "Multiplicador: ninguno"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.dsdNpr"
-msgid "Final round score: {score}"
-msgstr "Puntuación final de la ronda: {score}"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.lbABe3"
-msgid "Hit for {name}"
-msgstr "Pedir carta para {name}"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.bw08-c"
-msgid "Stay for {name}"
-msgstr "Plantarse con {name}"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.PUQyyG"
-msgid "Draw ({count})"
-msgstr "Robar ({count})"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.V67QH_"
-msgid "Drawing..."
-msgstr "Robando..."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.z3gAR5"
-msgid "Staying..."
-msgstr "Plantándose..."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.gkK9tw"
-msgid "Start next round"
-msgstr "Empezar siguiente ronda"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.zNaDqb"
-msgid "Join the game from this device to play."
-msgstr "Únete a la partida desde este dispositivo para jugar."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.Y1J46T"
-msgid "Waiting for {name}."
-msgstr "Esperando a {name}."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.AnLRFx"
-msgid "Click a player lane to select target"
-msgstr "Haz clic en un carril de jugador para elegir objetivo"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.RpSV9W"
-msgid "Choose who banks their points and freezes out of the round."
-msgstr "Elige quién asegura sus puntos y queda fuera de la ronda."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.7J5JOV"
-msgid "Choose who must keep drawing until three cards resolve."
-msgstr "Elige quién debe seguir robando hasta resolver tres cartas."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.nsOvDk"
-msgid "Freeze being resolved..."
-msgstr "Resolviendo Congelar..."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.4o5bSn"
-msgid "Flip 3 being resolved..."
-msgstr "Resolviendo Tres más..."
 
 #: game/ui/use-round-event-format.ts
 #: game/ui/view-messages.ts
@@ -1033,6 +855,186 @@ msgstr "Copiado"
 msgctxt "LobbyCodeDisplay.4l6vz1"
 msgid "Copy"
 msgstr "Copiar"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.1AGL1r"
+msgid "Player"
+msgstr "Jugador"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.YL6Hqs"
+msgid "Numbers"
+msgstr "Números"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.ZHccEc"
+msgid "×2"
+msgstr "×2"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.saDFoR"
+msgid "Bonus"
+msgstr "Bonus"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.a05Y4b"
+msgid "flip-x"
+msgstr "flip-x"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.r_zRQo"
+msgid "Round total"
+msgstr "Total ronda"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.a5msuh"
+msgid "Yes"
+msgstr "Sí"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.oUWADl"
+msgid "No"
+msgstr "No"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.WARKS0"
+msgid "Multiplier: ×2"
+msgstr "Multiplicador: ×2"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.FhJo1X"
+msgid "Multiplier: none"
+msgstr "Multiplicador: ninguno"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.dsdNpr"
+msgid "Final round score: {score}"
+msgstr "Puntuación final de la ronda: {score}"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.Ac7AIs"
+msgid "Track the running total, the gain from each round, and who is closing in on the target score."
+msgstr "Sigue el total acumulado, lo que sumó cada ronda y quién se acerca a la meta."
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.1sMKRw"
+msgid "No rounds to show yet. Live history appears as soon as the first round starts."
+msgstr "Todavía no hay rondas para mostrar. El historial en vivo aparece en cuanto empieza la primera ronda."
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.1AGL1r"
+msgid "Player"
+msgstr "Jugador"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.wwlk_j"
+msgid "R{round}*"
+msgstr "R{round}*"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.CIxt1U"
+msgid "R{round}"
+msgstr "R{round}"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.Dn82AL"
+msgid "Live"
+msgstr "En vivo"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.kCDXlq"
+msgid "Seat {seat}"
+msgstr "Puesto {seat}"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.H-vBOj"
+msgid "Winner"
+msgstr "Ganador"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.eGMVxz"
+msgid "Target reached"
+msgstr "Meta alcanzada"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.h0NFb4"
+msgid "{points} to target"
+msgstr "{points} para la meta"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.yw99BZ"
+msgid "{player}, {round}. Total {total}, round +{gain}. {status}"
+msgstr "{player}, {round}. Total {total}, ronda +{gain}. {status}"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.KGEmZH"
+msgid "Gain {gain}"
+msgstr "Ganancia {gain}"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.lbABe3"
+msgid "Hit for {name}"
+msgstr "Pedir carta para {name}"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.bw08-c"
+msgid "Stay for {name}"
+msgstr "Plantarse con {name}"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.PUQyyG"
+msgid "Draw ({count})"
+msgstr "Robar ({count})"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.V67QH_"
+msgid "Drawing..."
+msgstr "Robando..."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.z3gAR5"
+msgid "Staying..."
+msgstr "Plantándose..."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.gkK9tw"
+msgid "Start next round"
+msgstr "Empezar siguiente ronda"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.zNaDqb"
+msgid "Join the game from this device to play."
+msgstr "Únete a la partida desde este dispositivo para jugar."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.Y1J46T"
+msgid "Waiting for {name}."
+msgstr "Esperando a {name}."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.AnLRFx"
+msgid "Click a player lane to select target"
+msgstr "Haz clic en un carril de jugador para elegir objetivo"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.RpSV9W"
+msgid "Choose who banks their points and freezes out of the round."
+msgstr "Elige quién asegura sus puntos y queda fuera de la ronda."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.7J5JOV"
+msgid "Choose who must keep drawing until three cards resolve."
+msgstr "Elige quién debe seguir robando hasta resolver tres cartas."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.nsOvDk"
+msgid "Freeze being resolved..."
+msgstr "Resolviendo Congelar..."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.4o5bSn"
+msgid "Flip 3 being resolved..."
+msgstr "Resolviendo Tres más..."
 
 #: shared/connectivity/offline-feedback.tsx
 msgctxt "Connectivity.xEhFzj"

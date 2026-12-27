@@ -84,7 +84,6 @@ export function GameTableView({
   const controls = (
     <TurnControls
       snapshot={snapshot}
-      phase={screen.controls}
       onHit={onHit}
       onStay={onStay}
       onStartNextRound={onStartNextRound}

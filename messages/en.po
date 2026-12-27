@@ -236,17 +236,19 @@ msgid "Opponents"
 msgstr "Opponents"
 
 #: game/screens/game-table-view.tsx
-#: game/ui/round-history-table.tsx
+#: game/ui/view-messages.ts
 msgctxt "RoundHistory.tTQZXr"
 msgid "Score by round"
 msgstr "Score by round"
 
 #: game/screens/game-table-view.tsx
+#: game/ui/view-messages.ts
 msgctxt "RoundHistory.Lkc2Am"
 msgid "Current round breakdown"
 msgstr "Current round breakdown"
 
 #: game/screens/game-table-view.tsx
+#: game/ui/view-messages.ts
 msgctxt "RoundHistory.96Ao_m"
 msgid "Detailed scoring for the active or most recently completed round."
 msgstr "Detailed scoring for the active or most recently completed round."
@@ -338,186 +340,6 @@ msgstr "Points at risk"
 msgctxt "PlayerLane.EVPZb7"
 msgid "Select {name} as target"
 msgstr "Select {name} as target"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.Ac7AIs"
-msgid "Track the running total, the gain from each round, and who is closing in on the target score."
-msgstr "Track the running total, the gain from each round, and who is closing in on the target score."
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.1sMKRw"
-msgid "No rounds to show yet. Live history appears as soon as the first round starts."
-msgstr "No rounds to show yet. Live history appears as soon as the first round starts."
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.1AGL1r"
-msgid "Player"
-msgstr "Player"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.wwlk_j"
-msgid "R{round}*"
-msgstr "R{round}*"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.CIxt1U"
-msgid "R{round}"
-msgstr "R{round}"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.Dn82AL"
-msgid "Live"
-msgstr "Live"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.kCDXlq"
-msgid "Seat {seat}"
-msgstr "Seat {seat}"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.H-vBOj"
-msgid "Winner"
-msgstr "Winner"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.eGMVxz"
-msgid "Target reached"
-msgstr "Target reached"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.h0NFb4"
-msgid "{points} to target"
-msgstr "{points} to target"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.yw99BZ"
-msgid "{player}, {round}. Total {total}, round +{gain}. {status}"
-msgstr "{player}, {round}. Total {total}, round +{gain}. {status}"
-
-#: game/ui/round-history-table.tsx
-msgctxt "RoundHistory.KGEmZH"
-msgid "Gain {gain}"
-msgstr "Gain {gain}"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.1AGL1r"
-msgid "Player"
-msgstr "Player"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.YL6Hqs"
-msgid "Numbers"
-msgstr "Numbers"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.ZHccEc"
-msgid "×2"
-msgstr "×2"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.saDFoR"
-msgid "Bonus"
-msgstr "Bonus"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.a05Y4b"
-msgid "flip-x"
-msgstr "flip-x"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.r_zRQo"
-msgid "Round total"
-msgstr "Round total"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.a5msuh"
-msgid "Yes"
-msgstr "Yes"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.oUWADl"
-msgid "No"
-msgstr "No"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.WARKS0"
-msgid "Multiplier: ×2"
-msgstr "Multiplier: ×2"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.FhJo1X"
-msgid "Multiplier: none"
-msgstr "Multiplier: none"
-
-#: game/ui/score-summary.tsx
-msgctxt "ScoreSummary.dsdNpr"
-msgid "Final round score: {score}"
-msgstr "Final round score: {score}"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.lbABe3"
-msgid "Hit for {name}"
-msgstr "Hit for {name}"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.bw08-c"
-msgid "Stay for {name}"
-msgstr "Stay for {name}"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.PUQyyG"
-msgid "Draw ({count})"
-msgstr "Draw ({count})"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.V67QH_"
-msgid "Drawing..."
-msgstr "Drawing..."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.z3gAR5"
-msgid "Staying..."
-msgstr "Staying..."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.gkK9tw"
-msgid "Start next round"
-msgstr "Start next round"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.zNaDqb"
-msgid "Join the game from this device to play."
-msgstr "Join the game from this device to play."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.Y1J46T"
-msgid "Waiting for {name}."
-msgstr "Waiting for {name}."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.AnLRFx"
-msgid "Click a player lane to select target"
-msgstr "Click a player lane to select target"
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.RpSV9W"
-msgid "Choose who banks their points and freezes out of the round."
-msgstr "Choose who banks their points and freezes out of the round."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.7J5JOV"
-msgid "Choose who must keep drawing until three cards resolve."
-msgstr "Choose who must keep drawing until three cards resolve."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.nsOvDk"
-msgid "Freeze being resolved..."
-msgstr "Freeze being resolved..."
-
-#: game/ui/turn-controls.tsx
-msgctxt "TurnControls.4o5bSn"
-msgid "Flip 3 being resolved..."
-msgstr "Flip 3 being resolved..."
 
 #: game/ui/use-round-event-format.ts
 #: game/ui/view-messages.ts
@@ -1033,6 +855,186 @@ msgstr "Copied"
 msgctxt "LobbyCodeDisplay.4l6vz1"
 msgid "Copy"
 msgstr "Copy"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.1AGL1r"
+msgid "Player"
+msgstr "Player"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.YL6Hqs"
+msgid "Numbers"
+msgstr "Numbers"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.ZHccEc"
+msgid "×2"
+msgstr "×2"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.saDFoR"
+msgid "Bonus"
+msgstr "Bonus"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.a05Y4b"
+msgid "flip-x"
+msgstr "flip-x"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.r_zRQo"
+msgid "Round total"
+msgstr "Round total"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.a5msuh"
+msgid "Yes"
+msgstr "Yes"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.oUWADl"
+msgid "No"
+msgstr "No"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.WARKS0"
+msgid "Multiplier: ×2"
+msgstr "Multiplier: ×2"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.FhJo1X"
+msgid "Multiplier: none"
+msgstr "Multiplier: none"
+
+#: game/ui/view-messages.ts
+msgctxt "ScoreSummary.dsdNpr"
+msgid "Final round score: {score}"
+msgstr "Final round score: {score}"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.Ac7AIs"
+msgid "Track the running total, the gain from each round, and who is closing in on the target score."
+msgstr "Track the running total, the gain from each round, and who is closing in on the target score."
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.1sMKRw"
+msgid "No rounds to show yet. Live history appears as soon as the first round starts."
+msgstr "No rounds to show yet. Live history appears as soon as the first round starts."
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.1AGL1r"
+msgid "Player"
+msgstr "Player"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.wwlk_j"
+msgid "R{round}*"
+msgstr "R{round}*"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.CIxt1U"
+msgid "R{round}"
+msgstr "R{round}"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.Dn82AL"
+msgid "Live"
+msgstr "Live"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.kCDXlq"
+msgid "Seat {seat}"
+msgstr "Seat {seat}"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.H-vBOj"
+msgid "Winner"
+msgstr "Winner"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.eGMVxz"
+msgid "Target reached"
+msgstr "Target reached"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.h0NFb4"
+msgid "{points} to target"
+msgstr "{points} to target"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.yw99BZ"
+msgid "{player}, {round}. Total {total}, round +{gain}. {status}"
+msgstr "{player}, {round}. Total {total}, round +{gain}. {status}"
+
+#: game/ui/view-messages.ts
+msgctxt "RoundHistory.KGEmZH"
+msgid "Gain {gain}"
+msgstr "Gain {gain}"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.lbABe3"
+msgid "Hit for {name}"
+msgstr "Hit for {name}"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.bw08-c"
+msgid "Stay for {name}"
+msgstr "Stay for {name}"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.PUQyyG"
+msgid "Draw ({count})"
+msgstr "Draw ({count})"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.V67QH_"
+msgid "Drawing..."
+msgstr "Drawing..."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.z3gAR5"
+msgid "Staying..."
+msgstr "Staying..."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.gkK9tw"
+msgid "Start next round"
+msgstr "Start next round"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.zNaDqb"
+msgid "Join the game from this device to play."
+msgstr "Join the game from this device to play."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.Y1J46T"
+msgid "Waiting for {name}."
+msgstr "Waiting for {name}."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.AnLRFx"
+msgid "Click a player lane to select target"
+msgstr "Click a player lane to select target"
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.RpSV9W"
+msgid "Choose who banks their points and freezes out of the round."
+msgstr "Choose who banks their points and freezes out of the round."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.7J5JOV"
+msgid "Choose who must keep drawing until three cards resolve."
+msgstr "Choose who must keep drawing until three cards resolve."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.nsOvDk"
+msgid "Freeze being resolved..."
+msgstr "Freeze being resolved..."
+
+#: game/ui/view-messages.ts
+msgctxt "TurnControls.4o5bSn"
+msgid "Flip 3 being resolved..."
+msgstr "Flip 3 being resolved..."
 
 #: shared/connectivity/offline-feedback.tsx
 msgctxt "Connectivity.xEhFzj"

@@ -142,6 +142,72 @@ function useLobbyCodeDisplayMessages(): Messages {
     "LobbyCodeDisplay.copy": () => t("Copy"),
   };
 }
+function useScoreSummaryMessages(): Messages {
+  const t = useExtracted("ScoreSummary");
+  return {
+    "ScoreSummary.player": () => t("Player"),
+    "ScoreSummary.numbers": () => t("Numbers"),
+    "ScoreSummary.double": () => t("×2"),
+    "ScoreSummary.bonus": () => t("Bonus"),
+    "ScoreSummary.flip": () => t("flip-x"),
+    "ScoreSummary.total": () => t("Round total"),
+    "ScoreSummary.yes": () => t("Yes"),
+    "ScoreSummary.no": () => t("No"),
+    "ScoreSummary.multiplied": () => t("Multiplier: ×2"),
+    "ScoreSummary.plain": () => t("Multiplier: none"),
+    "ScoreSummary.final": ({ score }) => t("Final round score: {score}", { score }),
+  };
+}
+function useRoundHistoryMessages(): Messages {
+  const t = useExtracted("RoundHistory");
+  return {
+    "RoundHistory.title": () => t("Score by round"),
+    "RoundHistory.breakdown": () => t("Current round breakdown"),
+    "RoundHistory.help": () =>
+      t("Detailed scoring for the active or most recently completed round."),
+    "RoundHistory.intro": () =>
+      t(
+        "Track the running total, the gain from each round, and who is closing in on the target score.",
+      ),
+    "RoundHistory.empty": () =>
+      t("No rounds to show yet. Live history appears as soon as the first round starts."),
+    "RoundHistory.player": () => t("Player"),
+    "RoundHistory.projected": ({ round }) => t("R{round}*", { round }),
+    "RoundHistory.round": ({ round }) => t("R{round}", { round }),
+    "RoundHistory.live": () => t("Live"),
+    "RoundHistory.seat": ({ seat }) => t("Seat {seat}", { seat }),
+    "RoundHistory.winner": () => t("Winner"),
+    "RoundHistory.reached": () => t("Target reached"),
+    "RoundHistory.remaining": ({ points }) => t("{points} to target", { points }),
+    "RoundHistory.cell": ({ player, round, total, gain, status }) =>
+      t("{player}, {round}. Total {total}, round +{gain}. {status}", {
+        player,
+        round,
+        total,
+        gain,
+        status,
+      }),
+    "RoundHistory.gain": ({ gain }) => t("Gain {gain}", { gain }),
+  };
+}
+function useTurnControlsMessages(): Messages {
+  const t = useExtracted("TurnControls");
+  return {
+    "TurnControls.hit": ({ name }) => t("Hit for {name}", { name }),
+    "TurnControls.stay": ({ name }) => t("Stay for {name}", { name }),
+    "TurnControls.draw": ({ count }) => t("Draw ({count})", { count }),
+    "TurnControls.drawing": () => t("Drawing..."),
+    "TurnControls.staying": () => t("Staying..."),
+    "TurnControls.next": () => t("Start next round"),
+    "TurnControls.join": () => t("Join the game from this device to play."),
+    "TurnControls.wait": ({ name }) => t("Waiting for {name}.", { name }),
+    "TurnControls.choose": () => t("Click a player lane to select target"),
+    "TurnControls.freeze": () => t("Choose who banks their points and freezes out of the round."),
+    "TurnControls.flip": () => t("Choose who must keep drawing until three cards resolve."),
+    "TurnControls.freezing": () => t("Freeze being resolved..."),
+    "TurnControls.flipping": () => t("Flip 3 being resolved..."),
+  };
+}
 export function useViewMessages() {
   const messages: Messages = {
     ...useMatchSetupMessages(),
@@ -151,6 +217,9 @@ export function useViewMessages() {
     ...useGameSettingsMessages(),
     ...useStartGameButtonMessages(),
     ...useLobbyCodeDisplayMessages(),
+    ...useScoreSummaryMessages(),
+    ...useRoundHistoryMessages(),
+    ...useTurnControlsMessages(),
   };
   return (key: string, args: Record<string, string> = {}) => {
     const lookup = messages[key];

@@ -19,6 +19,9 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import {
   AlertCircleIcon,
+  HandIcon,
+  BanIcon,
+  SparklesIcon,
   Settings2Icon,
   CopyIcon,
   CheckIcon,
@@ -50,6 +53,12 @@ const Node: Schema.Codec<ViewNode> = Schema.Struct({
 });
 const decode = Schema.decodeUnknownSync(Schema.Struct({ tree: Schema.Struct({ root: Node }) }));
 const elements: Record<string, ElementType> = {
+  table: "table",
+  thead: "thead",
+  tbody: "tbody",
+  tr: "tr",
+  th: "th",
+  td: "td",
   section: "section",
   select: "select",
   option: "option",
@@ -83,6 +92,9 @@ const elements: Record<string, ElementType> = {
   RadioGroup,
   RadioGroupItem,
   AlertCircleIcon,
+  HandIcon,
+  BanIcon,
+  SparklesIcon,
   Skeleton,
   motion: m.div,
   FannedCardsIcon,
@@ -121,6 +133,8 @@ const attributes = new Set([
   "radius",
   "aria-hidden",
   "data-session-ready",
+  "aria-live",
+  "data-testid",
   "fill",
   "stroke",
   "bodyFill",
