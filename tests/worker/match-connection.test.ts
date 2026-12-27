@@ -215,7 +215,7 @@ describe("a healthy connection when the network returns", () => {
 
 it("greets the room before flushing requests queued offline in submission order", async () => {
   const { matchId } = await server.createMatch(host, "Host");
-  const client = new MatchConnection(server.url, matchId, host);
+  const client = new MatchConnection(server.url.href, matchId, host);
   const update = (expectedVersion: number, targetScore: number) =>
     client.request({ type: "UPDATE_SETTINGS", expectedVersion, patch: { targetScore } });
   const first = update(0, 250);

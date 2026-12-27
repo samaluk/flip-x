@@ -28,7 +28,7 @@ export const playerHost = () =>
       return null;
     },
     observe: (app) => app.page?.describePage() ?? null,
-    stop: (app) => app.page?.leave(),
+    stop: (app) => app.page?.unmountPage(),
   });
 
 export type StoredReply = { sessionId: string; id: string; version: number; expiresAt: number };
