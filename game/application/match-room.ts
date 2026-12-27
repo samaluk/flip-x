@@ -42,7 +42,7 @@ const decodeChange = Schema.decodeUnknownSync(
   Schema.Union([
     Schema.Struct({ changed: Schema.Struct({ state: MatchState, replies: Schema.Array(Reply) }) }),
     Schema.Struct({ replayed: Schema.Struct({ version: Schema.Number }) }),
-    Schema.Struct({ rejected: Schema.Struct({ reason: Rejection }) }),
+    Schema.Struct({ rejected: Schema.Struct({ reason: Rejection, minPlayers: Schema.Number }) }),
   ]),
 );
 const decodeView = Schema.decodeUnknownSync(
@@ -55,9 +55,9 @@ function change(input: unknown, details: Record<string, unknown>) {
   return Effect.gen(function* () {
     const result = decodeChange(callEngine(input));
     if (!("rejected" in result)) return result;
-    const { reason } = result.rejected;
+    const { reason, minPlayers } = result.rejected;
     return yield* Effect.fail(
-      decodeError({ _tag: reason, message: APP_ERROR_WIRE_CODE[reason], ...details }),
+      decodeError({ _tag: reason, minPlayers, message: APP_ERROR_WIRE_CODE[reason], ...details }),
     );
   });
 }
@@ -113,7 +113,7 @@ function attempt(
         : { expectedVersion: request.expectedVersion, actualVersion: state.version };
     return yield* change(
       { perform: { state, session, request, keys, seed, delivery } },
-      { ...details, matchId: state.matchId, minPlayers: 2 },
+      { ...details, matchId: state.matchId },
     );
   });
 }
@@ -150,9 +150,9 @@ export function decideRequest(
 export function snapshotFor(
   state: MatchState,
   sessionId: string,
-  onlinePlayerIds: ReadonlySet<string>,
+  onlineSessions: ReadonlySet<string>,
 ): MatchSnapshot {
   return decodeView(
-    callEngine({ snapshot: { state, session: sessionId, online: [...onlinePlayerIds] } }),
+    callEngine({ snapshot: { state, session: sessionId, online: [...onlineSessions] } }),
   ).view.snapshot;
 }

@@ -2,6 +2,7 @@ import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
+import { limitedAction, presence, Visitor, type LimitedAction } from "../game/application/delivery";
 import { eventsAfter, matchCreatedEvent } from "../game/application/match-analytics";
 import {
   createMatch,
@@ -9,21 +10,19 @@ import {
   hasReply,
   lobbyFor,
   StoredRoom,
-  playerForSession,
   snapshotFor,
 } from "../game/application/match-room";
 import {
   ClientFrame,
   MatchOutcome,
   type MatchRequest,
-  PRESENCE_TIMEOUT_MS,
   ServerFrame,
 } from "../game/protocol/match-protocol";
 import { NewMatchRequest, RequestBody } from "../game/protocol/match-http";
 import { invalidAction, matchNotFound, rateLimited } from "../shared/lib/errors/domain";
 import { reportEvents } from "./analytics";
 import type { Env } from "./env";
-import { isWithinLimit, type LimitedAction } from "./session-limits";
+import { isWithinLimit } from "./session-limits";
 
 const ROOM_KEY = "room";
 
@@ -33,10 +32,6 @@ const NORMAL_CLOSURE = 1000;
 /** What a close without a code, and one without any goodbye, are reported as. Neither may be sent. */
 const NO_CODE = 1005;
 const CONNECTION_LOST = 1006;
-const LIMITED_REQUESTS = { JOIN: "joinMatch", START_MATCH: "startMatch" } as const;
-
-const Visitor = Schema.Struct({ sessionId: Schema.String, lastSeenAt: Schema.Number });
-type Visitor = (typeof Visitor)["Type"];
 
 const decodeRoom = Schema.decodeUnknownSync(StoredRoom);
 const decodeVisitor = Schema.decodeUnknownSync(Schema.NullOr(Visitor));
@@ -89,7 +84,7 @@ export class MatchRoom implements DurableObject {
     const frame = decoded.success;
     const visitor = visitorOn(socket);
     if (frame.type === "hello") {
-      await this.#greet(socket, frame.sessionId);
+      await this.#presence(socket, "hello", frame.sessionId);
       return;
     }
     if (!visitor) {
@@ -97,13 +92,7 @@ export class MatchRoom implements DurableObject {
       return;
     }
     if (frame.type === "ping") {
-      const wasAway = !isPresent(visitor);
-      socket.serializeAttachment({ ...visitor, lastSeenAt: Date.now() } satisfies Visitor);
-      send(socket, { type: "pong" });
-      const hasDroppedSomeone = this.#dropSilentSockets();
-      if (wasAway || hasDroppedSomeone) {
-        this.broadcast(await this.load());
-      }
+      await this.#presence(socket, "ping", visitor.sessionId);
       return;
     }
     const outcome = await this.perform(visitor.sessionId, frame.id, frame.request);
@@ -115,11 +104,11 @@ export class MatchRoom implements DurableObject {
     if (code !== CONNECTION_LOST) {
       socket.close(code === NO_CODE ? NORMAL_CLOSURE : code);
     }
-    await this.#showDeparture(socket);
+    await this.#presence(socket, "leave");
   }
 
   async webSocketError(socket: WebSocket): Promise<void> {
-    await this.#showDeparture(socket);
+    await this.#presence(socket, "leave");
   }
 
   protected async load(): Promise<StoredRoom | null> {
@@ -173,12 +162,12 @@ export class MatchRoom implements DurableObject {
 
   /** A request that arrives again costs nothing, also while its first copy is still being checked. */
   async #mayAttempt(sessionId: string, id: string, { type }: MatchRequest) {
-    if (type !== "JOIN" && type !== "START_MATCH") {
+    const action = limitedAction(type);
+    if (!action) {
       return true;
     }
     const key = JSON.stringify([sessionId, id]);
-    const attempt =
-      this.#attempts.get(key) ?? this.#checkLimit(sessionId, id, LIMITED_REQUESTS[type]);
+    const attempt = this.#attempts.get(key) ?? this.#checkLimit(sessionId, id, action);
     this.#attempts.set(key, attempt);
     try {
       return await attempt;
@@ -192,19 +181,6 @@ export class MatchRoom implements DurableObject {
       hasReply(await this.load(), sessionId, id, Date.now()) ||
       (await isWithinLimit(this.env, sessionId, action))
     );
-  }
-
-  async #showDeparture(socket: WebSocket) {
-    const departing = visitorOn(socket);
-    socket.serializeAttachment(null);
-    const remaining = this.#visitors();
-    if (
-      remaining.length === 0 ||
-      remaining.some((visitor) => visitor.sessionId === departing?.sessionId && isPresent(visitor))
-    ) {
-      return;
-    }
-    this.broadcast(await this.load(), remaining);
   }
 
   async #import(match: unknown) {
@@ -242,45 +218,40 @@ export class MatchRoom implements DurableObject {
     return room && lobbyFor(room.match);
   }
 
-  async #greet(socket: WebSocket, sessionId: string) {
-    const wasOnline = this.#visitors().some(
-      (visitor) => visitor.sessionId === sessionId && isPresent(visitor),
-    );
-    socket.serializeAttachment({ sessionId, lastSeenAt: Date.now() } satisfies Visitor);
-    this.broadcast(await this.load(), this.#visitors(), wasOnline ? socket : undefined);
+  async #presence(socket: WebSocket, event: "hello" | "ping" | "leave", sessionId?: string) {
+    const previous = visitorOn(socket);
+    const now = Date.now();
+    socket.serializeAttachment(sessionId ? { sessionId, lastSeenAt: now } : null);
+    if (event === "ping") send(socket, { type: "pong" });
+    const delivery = this.#delivery(now, event, socket, previous);
+    if (delivery.recipients.length) this.broadcast(await this.load(), delivery);
   }
 
-  #dropSilentSockets() {
-    const silent = this.state.getWebSockets().filter((socket) => {
+  #delivery(
+    now: number,
+    event: "hello" | "ping" | "leave" | "change",
+    source?: WebSocket,
+    previous?: typeof Visitor.Type | null,
+  ) {
+    const sockets: WebSocket[] = [];
+    const visitors: (typeof Visitor.Type)[] = [];
+    for (const socket of this.state.getWebSockets()) {
       const visitor = visitorOn(socket);
-      return visitor !== null && !isPresent(visitor);
-    });
-    for (const socket of silent) {
-      dismiss(socket, NO_HEARTBEAT, "no heartbeat");
+      if (!visitor) continue;
+      sockets.push(socket);
+      visitors.push(visitor);
     }
-    return silent.length > 0;
+    const index = source ? sockets.indexOf(source) : -1;
+    const plan = presence(visitors, now, event, index < 0 ? undefined : index, previous);
+    for (const i of plan.silent) dismiss(sockets[i], NO_HEARTBEAT, "no heartbeat");
+    return { sockets, visitors, recipients: plan.recipients, online: new Set(plan.online) };
   }
 
-  #visitors() {
-    return this.state.getWebSockets().flatMap((socket) => {
-      const visitor = visitorOn(socket);
-      return visitor ? [{ socket, ...visitor }] : [];
-    });
-  }
-
-  protected broadcast(room: StoredRoom | null, visitors = this.#visitors(), only?: WebSocket) {
-    const online = new Set(
-      visitors
-        .filter(isPresent)
-        .flatMap(({ sessionId }) =>
-          room ? (playerForSession(room.match, sessionId)?.playerId ?? []) : [],
-        ),
-    );
-    for (const { socket, sessionId } of visitors) {
-      if (!only || only === socket) {
-        const snapshot = room && snapshotFor(room.match, sessionId, online);
-        send(socket, { type: "snapshot", snapshot });
-      }
+  protected broadcast(room: StoredRoom | null, delivery = this.#delivery(Date.now(), "change")) {
+    const { sockets, visitors, recipients, online } = delivery;
+    for (const i of recipients) {
+      const snapshot = room && snapshotFor(room.match, visitors[i].sessionId, online);
+      send(sockets[i], { type: "snapshot", snapshot });
     }
   }
 }
@@ -297,8 +268,6 @@ function dismiss(socket: WebSocket, code: number, reason: string) {
   socket.serializeAttachment(null);
   socket.close(code, reason);
 }
-
-const isPresent = ({ lastSeenAt }: Visitor) => lastSeenAt > Date.now() - PRESENCE_TIMEOUT_MS;
 
 function visitorOn(socket: WebSocket) {
   return decodeVisitor(socket.deserializeAttachment() ?? null);

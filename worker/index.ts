@@ -5,6 +5,7 @@ import { MatchState } from "../game/logic/match-state";
 import { CreatedMatch, CreateMatchBody, Lobby, RequestBody } from "../game/protocol/match-http";
 import { MatchOutcome } from "../game/protocol/match-protocol";
 import { lobbyCodeUnavailable, rateLimited } from "../shared/lib/errors/domain";
+import { validLobbyCode } from "../game/application/delivery";
 import { generateLobbyCode } from "../game/application/match-room";
 import type { Env } from "./env";
 import { isWithinLimit } from "./session-limits";
@@ -14,7 +15,6 @@ export { MatchRoom } from "./match-room";
 export { SessionLimits } from "./session-limits";
 
 const LOBBY_CODE_ATTEMPTS = 10;
-const LOBBY_CODE = /^[A-Z0-9]{4}$/;
 const MATCH_PATH = /^\/matches\/([\w:-]{1,64})\/(socket|requests|import)$/;
 const LOBBY_PATH = /^\/lobbies\/([^/]+)$/;
 
@@ -108,7 +108,7 @@ async function createMatch(request: Request, env: Env) {
 
 async function findLobby(rawCode: string, env: Env) {
   const code = decodeURIComponent(rawCode).trim().toUpperCase();
-  if (!LOBBY_CODE.test(code)) {
+  if (!validLobbyCode(code)) {
     return reply(null);
   }
   const owner = await codeFor(env, code).fetch("https://lobby/");

@@ -53,3 +53,84 @@ priv fn code(random: u32) -> str {
     }
     result
 }
+
+@derive(std.Json)
+priv struct Visitor {
+    @std.Json(rename_all: "camelCase") session_id: str,
+    last_seen_at: i64,
+}
+
+@derive(std.Json)
+priv struct Presence {
+    online: Vec<str>,
+    silent: Vec<u64>,
+    recipients: Vec<u64>,
+}
+
+priv fn presence(visitors: Vec<Visitor>, now: i64, event: str, index: Option<u64>, previous: Option<Visitor>) -> Presence {
+    let cutoff = now - 25000
+    let plan = Presence { online: [], silent: [], recipients: [] }
+    let returning = false
+    let others: Vec<str> = []
+    for i in 0..visitors.len() {
+        let v = visitors[i].clone()
+        if v.last_seen_at > cutoff {
+            plan.online.push(v.session_id.clone())
+            if index != .Some(i) { others.push(v.session_id.clone()) }
+        } else if event == "ping" {
+            plan.silent.push(i)
+            continue
+        }
+        plan.recipients.push(i)
+    }
+    if previous is .Some(p) {
+        returning = p.last_seen_at <= cutoff
+        if event == "leave" && others.contains(p.session_id) { plan.recipients = [] }
+    }
+    if event == "hello" && index is .Some(i) && i < visitors.len() {
+        let id = visitors[i].session_id.clone()
+        if others.contains(id) || (previous is .Some(p) && p.session_id == id && !returning) {
+            plan.recipients = [i]
+        }
+    }
+    if event == "ping" && !returning && plan.silent.is_empty() { plan.recipients = [] }
+    plan
+}
+
+@derive(std.Json)
+priv struct Bucket {
+    @std.Json(rename_all: "camelCase") tokens: f64,
+    updated_at: i64,
+}
+
+priv fn limited_action(kind: str) -> Option<str> {
+    match kind {
+        "JOIN" => .Some("joinMatch"),
+        "START_MATCH" => .Some("startMatch"),
+        _ => .None,
+    }
+}
+
+priv fn spend(action: str, now: i64, bucket: Option<Bucket>) -> Option<Bucket> {
+    let (burst, interval): (f64, f64) = match action {
+        "createMatch" => (30.0, 120000.0),
+        "joinMatch" => (10.0, 120000.0),
+        "startMatch" => (20.0, 3000.0),
+        _ => return .None,
+    }
+    let tokens = burst
+    if bucket is .Some(b) {
+        let credit = b.tokens + (now - b.updated_at).to_f64() / interval
+        if credit < burst { tokens = credit }
+    }
+    if tokens < 1.0 { return .None }
+    .Some(Bucket { tokens: tokens - 1.0, updated_at: now })
+}
+
+priv fn valid_code(code: str) -> bool {
+    if code.len() != 4 { return false }
+    for c in code.chars() {
+        if !(c >= 65 && c <= 90) && !(c >= 48 && c <= 57) { return false }
+    }
+    true
+}

@@ -82,7 +82,7 @@ priv fn public_player(p: Player, hands: Vec<HandWire>, online: Vec<str>) -> Publ
     } else { flipx.Hand.empty(.Waiting) }
     PublicPlayer {
         player_id: p.player_id.clone(), display_name: p.display_name.clone(), color_id: p.color_id.clone(),
-        seat_index: p.seat_index, total_score: p.total_score, is_online: online.contains(p.player_id),
+        seat_index: p.seat_index, total_score: p.total_score, is_online: online.contains(p.session_id),
         round_status: hand.status, points_at_risk: hand.points_at_risk, score_breakdown: hand.breakdown(),
         held_action_cards: actions(hand.held), received_action_cards: actions(hand.received),
         number_cards: hand.numbers, modifier_cards: hand.modifiers, bust_card: hand.bust_card,

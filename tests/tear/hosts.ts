@@ -64,7 +64,7 @@ export const workerHost = () =>
         return null;
       }
       const { match, replies } = room;
-      const everyone = new Set(match.players.map(({ playerId }) => playerId));
+      const everyone = new Set(match.players.map(({ sessionId }) => sessionId));
       return {
         version: match.version,
         status: match.status,

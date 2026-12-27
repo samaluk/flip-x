@@ -153,6 +153,10 @@ priv enum RequestWire {
     Score { hands: Vec<HandWire> },
     Create { input: Create },
     Perform { state: State, session: str, request: Request, seed: SeedWire, keys: Vec<str>, delivery: Option<Delivery> },
+    Presence { visitors: Vec<Visitor>, now: i64, event: str, index: Option<u64>, previous: Option<Visitor> },
+    Limit { kind: str },
+    Spend { action: str, now: i64, bucket: Option<Bucket> },
+    Validate { code: str },
     Earlier { replies: Vec<Reply>, session: str, id: str, now: i64 },
     Lobby { state: State },
     Code { random: u32 },
@@ -202,6 +206,10 @@ priv enum ResponseWire {
     },
     Changed { state: State, replies: Vec<Reply> },
     Replayed { version: i64 },
+    Presence { plan: Presence },
+    Limit { action: Option<str> },
+    Spend { next: Option<Bucket> },
+    Valid { code: bool },
     Known { found: bool },
     Lookup { lobby: Option<Lobby> },
     Generated { code: str },
@@ -212,7 +220,7 @@ priv enum ResponseWire {
     Send { request: Request },
     Network { connection: Connection, effects: Effects },
     View { snapshot: Snapshot },
-    Rejected { reason: flipx.Rejection },
+    Rejected { reason: flipx.Rejection, @std.Json(rename: "minPlayers") min_players: u64 },
     Scored { scores: Vec<ScoreWire> },
     Malformed { offset: u64, expected: str },
 }
@@ -441,6 +449,10 @@ priv fn write_outcome(move o: flipx.Outcome) -> ResponseWire {
     }
 }
 
+priv fn reject(reason: flipx.Rejection) -> ResponseWire {
+    .Rejected { reason, min_players: flipx.MIN_PLAYERS }
+}
+
 priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
     match move std.json.decode_bytes<RequestWire>(request)? {
         .Execute { command, game, players, viewer_player_id, hands, round, seed } => {
@@ -455,13 +467,17 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
             }
             match move (try flipx.execute(move at, read_command(seats, move command))) {
                 .Ok(outcome) => write_outcome(move outcome)
-                .Err(rejection) => .Rejected { reason: rejection }
+                .Err(rejection) => reject(rejection)
             }
         }
         .Create { input } => match move (try create(move input)) {
             .Ok(s) => .Changed { state: s, replies: [] }
-            .Err(reason) => .Rejected { reason }
+            .Err(reason) => reject(reason)
         }
+        .Presence { visitors, now, event, index, previous } => .Presence { plan: presence(visitors, now, event, index, previous) }
+        .Limit { kind } => .Limit { action: limited_action(kind) }
+        .Spend { action, now, bucket } => .Spend { next: spend(action, now, bucket) }
+        .Validate { code } => .Valid { code: valid_code(code) }
         .Earlier { replies, session, id, now } => .Known { found: earlier(replies, session, id, now).is_some() }
         .Lobby { state } => .Lookup { lobby: lobby(state) }
         .Setup { input } => .Setup { view: setup(input) }
@@ -477,12 +493,12 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Code { random } => .Generated { code: code(random) }
         .Perform { state, session, request, seed, keys, delivery } => {
             if delivery is .Some(d) {
-                if !d.allow_stacked && request.deterministic_start.is_some() { return .Rejected { reason: .InvalidAction } }
+                if !d.allow_stacked && request.deterministic_start.is_some() { return reject(.InvalidAction) }
                 if earlier(d.replies, session, d.id, d.now) is .Some(version) { return .Replayed { version } }
             }
             try { perform(mut state, session, request, seed, keys)? } catch {
                 std.json.Bad { at, expected, .. } => return .Malformed { offset: at, expected },
-                reason => return .Rejected { reason },
+                reason => return reject(reason),
             }
             let replies: Vec<Reply> = if delivery is .Some(d) { remember(d, session, state.version) } else { [] }
             .Changed { state, replies }

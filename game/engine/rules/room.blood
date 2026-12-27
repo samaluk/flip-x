@@ -90,6 +90,7 @@ priv fn seat(mut s: State, session: str, name: str, requested: Option<str>, keys
         if s.players.is_empty() { fail .InvalidHostName }
         fail .InvalidPlayerName
     }
+    if !s.players.is_empty() && keys.len() != s.players.len() + 1 { fail .InvalidPlayerName }
     let taken: Vec<str> = []
     let index: i64 = 0
     let duplicate = false
