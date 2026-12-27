@@ -35,9 +35,9 @@ export function HomeClient() {
 
           {!setup.isJoinMode ? (
             <CreateForm
-              onSubmit={(event) => void setup.handleCreate(event)}
+              onSubmit={(event) => void setup.submit(event)}
               onOpenJoinFlow={() => setup.setHasOpenedJoinFlow(true)}
-              disabled={setup.isSubmitting || !setup.name.trim() || !setup.sessionId}
+              disabled={setup.disabled}
               createButtonLabel={labels.createNewGame}
               dividerLabel={labels.or}
               joinButtonLabel={labels.joinExistingGame}
@@ -46,17 +46,12 @@ export function HomeClient() {
             <JoinForm
               joinCode={setup.joinCode ?? ""}
               onJoinCodeChange={(code) => void setup.setJoinCode(code)}
-              onSubmit={(event) => void setup.handleJoin(event)}
+              onSubmit={(event) => void setup.submit(event)}
               onCancel={() => {
                 setup.setHasOpenedJoinFlow(false);
                 void setup.setJoinCode(null);
               }}
-              disabled={
-                setup.isSubmitting ||
-                !setup.name.trim() ||
-                (setup.joinCode?.length ?? 0) !== 4 ||
-                !setup.sessionId
-              }
+              disabled={setup.disabled}
               lobbyCodeLabel={labels.lobbyCode}
               codePlaceholder={labels.codePlaceholder}
               cancelLabel={labels.cancel}

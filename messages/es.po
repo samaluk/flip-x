@@ -107,11 +107,6 @@ msgid "Join Game"
 msgstr "Entrar"
 
 #: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.c1GqDU"
-msgid "Could not create the match."
-msgstr "No se pudo crear la partida."
-
-#: app/[locale]/use-home-match-setup.ts
 msgctxt "MatchSetup.QFyPhb"
 msgid "Please enter a 4-character code."
 msgstr "Introduce un código de 4 caracteres."
@@ -120,6 +115,11 @@ msgstr "Introduce un código de 4 caracteres."
 msgctxt "MatchSetup.pQvtX8"
 msgid "Could not join the game."
 msgstr "No se pudo unir a la partida."
+
+#: app/[locale]/use-home-match-setup.ts
+msgctxt "MatchSetup.c1GqDU"
+msgid "Could not create the match."
+msgstr "No se pudo crear la partida."
 
 #: app/global-not-found.tsx
 msgctxt "NotFoundPage.ggGfHP"

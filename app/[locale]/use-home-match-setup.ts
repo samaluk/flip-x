@@ -6,14 +6,13 @@ import { toast } from "@/shared/ui/toast-queue";
 
 import { createMatch, findLobby, joinByCode } from "@/game/client/match-server";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
-import { resolvePlayerColorId } from "@/shared/lib/player-local-prefs";
+import { setupScreen } from "@/game/client/setup";
 import { playerNameIssueMessage } from "@/shared/lib/player-name-issue-message";
 import type { TrimmedPlayerNameIssue } from "@/shared/lib/player-name-validation";
 import { usePlayerLocalPrefs } from "@/shared/lib/use-player-local-prefs";
 import { prefetchAndPushGameMatch } from "@/shared/i18n/match-navigation";
 import { useRouter } from "@/shared/i18n/navigation";
 import { useSessionId } from "@/shared/lib/use-session-id";
-import { executeMatchSubmission } from "./home-submission";
 
 const NO_USED_COLORS: readonly string[] = [];
 
@@ -27,7 +26,7 @@ function useLobbyColors(lobbyCode: string | null) {
   const [found, setFound] = useState({ lobbyCode: "", usedColorIds: NO_USED_COLORS });
 
   useEffect(() => {
-    if (lobbyCode?.length !== 4) {
+    if (!lobbyCode) {
       return undefined;
     }
     const lookup = new AbortController();
@@ -48,16 +47,12 @@ function useHomeLobbyState() {
     serialize: (value) => value.toUpperCase(),
   });
   const [hasOpenedJoinFlow, setHasOpenedJoinFlow] = useState(!!joinCode);
-  const { usedColorIds, refreshColors } = useLobbyColors(joinCode);
 
   return {
     joinCode,
     setJoinCode,
     hasOpenedJoinFlow,
     setHasOpenedJoinFlow,
-    isJoinMode: Boolean(joinCode) || hasOpenedJoinFlow,
-    usedColorIds,
-    refreshColors,
   };
 }
 
@@ -97,8 +92,7 @@ export function useHomeMatchSetup() {
   const router = useRouter();
   const sessionId = useSessionId();
   const { name, setName, colorId, setColorId } = usePlayerLocalPrefs();
-  const { joinCode, setJoinCode, isJoinMode, setHasOpenedJoinFlow, usedColorIds, refreshColors } =
-    useHomeLobbyState();
+  const { joinCode, setJoinCode, hasOpenedJoinFlow, setHasOpenedJoinFlow } = useHomeLobbyState();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const t = useExtracted("MatchSetup");
@@ -106,78 +100,61 @@ export function useHomeMatchSetup() {
   const labels = useHomeMatchSetupLabels();
   const getPlayerNameIssueToast = useMatchSetupPlayerNameIssueToast();
 
-  const selectedColorId = resolvePlayerColorId(colorId, usedColorIds);
-
-  const navigateToMatch = (matchId: string) => {
-    startTransition(() => {
-      prefetchAndPushGameMatch(router, matchId);
-    });
+  const input = {
+    name,
+    color: colorId,
+    session: sessionId,
+    code: joinCode,
+    opened: hasOpenedJoinFlow,
+    busy: isSubmitting,
   };
+  const { lookup } = setupScreen({ ...input, used: NO_USED_COLORS });
+  const { usedColorIds, refreshColors } = useLobbyColors(lookup);
+  const view = setupScreen({ ...input, used: usedColorIds });
+  const { selectedColorId, issue, create, join } = view;
 
-  async function handleCreate(event: SubmitEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    await executeMatchSubmission({
-      name,
-      selectedColorId,
-      sessionId,
-      setName,
-      setColorId,
-      setIsSubmitting,
-      getPlayerNameIssueToast,
-      translateError,
-      onSuccess: navigateToMatch,
-      perform: (hostName, session) =>
-        createMatch({ sessionId: session, hostName, hostColorId: selectedColorId }),
-      getFallbackErrorToast: () => t("Could not create the match."),
-    });
-  }
-
-  async function handleJoin(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const lobbyCode = (joinCode ?? "").trim();
-    if (lobbyCode.length !== 4) {
+    if (issue === "code") {
       toast.error(t("Please enter a 4-character code."));
       return;
     }
-
-    await executeMatchSubmission({
-      name,
-      selectedColorId,
-      sessionId,
-      setName,
-      setColorId,
-      setIsSubmitting,
-      getPlayerNameIssueToast,
-      translateError,
-      onSuccess: navigateToMatch,
-      perform: async (playerName, session) => {
-        const player = { playerName, playerColorId: selectedColorId };
-        const joined = await joinByCode({ sessionId: session, lobbyCode, ...player });
-        if (Result.isFailure(joined) && joined.failure._tag === "PlayerColorAlreadyTaken") {
-          await refreshColors(lobbyCode);
-        }
-        return joined;
-      },
-      getFallbackErrorToast: () => t("Could not join the game."),
-    });
+    setName(name.trim());
+    setColorId(selectedColorId);
+    if (issue) {
+      toast.error(getPlayerNameIssueToast(issue));
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const result = join ? await joinByCode(join) : create ? await createMatch(create) : undefined;
+      if (!result) throw new Error("Missing lobby submission");
+      if (Result.isFailure(result)) {
+        if (join && result.failure._tag === "PlayerColorAlreadyTaken")
+          await refreshColors(join.lobbyCode);
+        toast.error(translateError(result.failure));
+        return;
+      }
+      startTransition(() => prefetchAndPushGameMatch(router, result.success.matchId));
+    } catch {
+      toast.error(join ? t("Could not join the game.") : t("Could not create the match."));
+    } finally {
+      setIsSubmitting(false);
+    }
   }
-
   return {
     name,
     setName,
     joinCode,
     setJoinCode,
-    isJoinMode,
-    isSubmitting,
+    isJoinMode: view.form === "join",
+    disabled: view.disabled,
     selectedColorId,
     setColorId,
     usedColorIds,
     sessionId,
     setHasOpenedJoinFlow,
-    handleCreate,
-    handleJoin,
+    submit,
     labels,
   };
 }

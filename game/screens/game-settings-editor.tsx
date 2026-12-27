@@ -5,13 +5,7 @@ import { useExtracted } from "next-intl";
 
 import { useMatchRequest } from "@/game/client/match-connection-provider";
 import { useMatchCommand } from "@/game/hooks/use-match-command";
-import {
-  GAME_SETTING_PRESETS,
-  MAX_NUMBER_CARD_OPTIONS,
-  modifierMaxForSettings,
-  recommendedPresetForPlayerCount,
-  TARGET_SCORE_OPTIONS,
-} from "@/game/logic/game-settings";
+import { settingsEditor } from "@/game/logic/game-settings";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import {
   Accordion,
@@ -31,10 +25,7 @@ export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
   const { isPending, send } = useMatchCommand();
   const request = useMatchRequest();
   const settings = snapshot.settings;
-  const recommendedPresetId = recommendedPresetForPlayerCount(snapshot.players.length);
-  const recommendedPreset = GAME_SETTING_PRESETS.find(
-    (preset) => preset.id === recommendedPresetId,
-  );
+  const editor = settingsEditor(snapshot.players.length, settings);
 
   function presetLabel(presetId: string): string {
     switch (presetId) {
@@ -71,21 +62,17 @@ export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
 
   return (
     <div className="space-y-4">
-      {recommendedPreset ? (
+      {editor.recommended ? (
         <p className="text-xs text-muted-foreground">
           {t("Recommended for this lobby: {preset}", {
-            preset: presetLabel(recommendedPreset.id),
+            preset: presetLabel(editor.recommended),
           })}
         </p>
       ) : null}
       <div className="space-y-4">
         <div className="grid gap-2 md:grid-cols-3">
-          {GAME_SETTING_PRESETS.map((preset) => {
-            const isActive =
-              settings.targetScore === preset.settings.targetScore &&
-              settings.maxNumberCardValue === preset.settings.maxNumberCardValue;
-            const isRecommended = preset.id === recommendedPresetId;
-
+          {editor.presets.map((preset) => {
+            const { active: isActive, recommended: isRecommended } = preset;
             return (
               <Button
                 key={preset.id}
@@ -119,14 +106,14 @@ export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
                 <SettingsSelect
                   label={t("Points to win")}
                   value={settings.targetScore}
-                  values={TARGET_SCORE_OPTIONS}
+                  values={editor.targets}
                   disabled={isPending}
                   onChange={(targetScore) => updateSettings({ targetScore })}
                 />
                 <SettingsSelect
                   label={t("Max number card")}
                   value={settings.maxNumberCardValue}
-                  values={MAX_NUMBER_CARD_OPTIONS}
+                  values={editor.maxima}
                   disabled={isPending}
                   onChange={(maxNumberCardValue) => updateSettings({ maxNumberCardValue })}
                 />
@@ -136,7 +123,7 @@ export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
                   "Cards will include numbers 0-{maxNumberCardValue}. Modifiers will go up to +{maxModifierValue}, plus x2.",
                   {
                     maxNumberCardValue: String(settings.maxNumberCardValue),
-                    maxModifierValue: String(modifierMaxForSettings(settings)),
+                    maxModifierValue: String(settings.modifierRange.max),
                   },
                 )}
               </p>

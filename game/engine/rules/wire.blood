@@ -156,6 +156,8 @@ priv enum RequestWire {
     Earlier { replies: Vec<Reply>, session: str, id: str, now: i64 },
     Lobby { state: State },
     Code { random: u32 },
+    Setup { input: SetupInput },
+    Editor { count: u64, target: i64, max: i64 },
     Render { snapshot: BrowserTable, busy: bool },
     Optimistic { snapshot: BrowserTable, pending: Vec<Request> },
     Interact { input: Interaction },
@@ -203,6 +205,8 @@ priv enum ResponseWire {
     Known { found: bool },
     Lookup { lobby: Option<Lobby> },
     Generated { code: str },
+    Setup { view: SetupView },
+    Editor { view: Editor },
     Rendered { screen: Screen },
     Preview { turn: Option<Optimistic> },
     Send { request: Request },
@@ -460,6 +464,8 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         }
         .Earlier { replies, session, id, now } => .Known { found: earlier(replies, session, id, now).is_some() }
         .Lobby { state } => .Lookup { lobby: lobby(state) }
+        .Setup { input } => .Setup { view: setup(input) }
+        .Editor { count, target, max } => .Editor { view: editor(count, target, max) }
         .Render { snapshot, busy } => .Rendered { screen: render(snapshot, busy) }
         .Optimistic { snapshot, pending } => .Preview { turn: optimistic(snapshot, pending) }
         .Interact { input } => .Send { request: command_for(move input)? }

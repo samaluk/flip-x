@@ -1,8 +1,9 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
+import { interact } from "./screen";
 import { CreatedMatch, type CreateMatchBody, Lobby } from "@/game/protocol/match-http";
-import { MatchOutcome, type MatchRequest } from "@/game/protocol/match-protocol";
+import { MatchOutcome } from "@/game/protocol/match-protocol";
 import { type AppError, lobbyNotFound } from "@/shared/lib/errors/domain";
 
 // oxlint-disable-next-line typescript/no-non-null-assertion -- the build requires this variable
@@ -57,7 +58,7 @@ export async function joinByCode({
   if (!lobby) {
     return Result.fail(lobbyNotFound());
   }
-  const request = { type: "JOIN", ...player } satisfies MatchRequest;
+  const request = interact({ kind: "join", name: player.playerName, color: player.playerColorId });
   const outcome = await post(`/matches/${lobby.matchId}/requests`, {
     sessionId,
     id: crypto.randomUUID(),

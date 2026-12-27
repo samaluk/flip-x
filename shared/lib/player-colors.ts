@@ -74,11 +74,6 @@ export function getPlayerColor(colorId: string | null | undefined, fallbackIndex
   );
 }
 
-export function firstAvailablePlayerColorId(usedColorIds: Iterable<string>) {
-  const used = new Set(usedColorIds);
-  return PLAYER_COLORS.find((color) => !used.has(color.id))?.id ?? PLAYER_COLORS[0].id;
-}
-
 export function playerInitials(displayName: string) {
   const parts = displayName.trim().split(/\s+/).filter(Boolean);
   const initials =

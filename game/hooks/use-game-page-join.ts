@@ -8,17 +8,14 @@ import { toast } from "@/shared/ui/toast-queue";
 
 import { useMatchRequest } from "@/game/client/match-connection-provider";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
-import { resolvePlayerColorId } from "@/shared/lib/player-local-prefs";
+import { setupScreen } from "@/game/client/setup";
 import { usePlayerLocalPrefs } from "@/shared/lib/use-player-local-prefs";
 import type { PlayerColorId } from "@/shared/lib/player-colors";
 import { useSessionId } from "@/shared/lib/use-session-id";
 import { toastResultMutationFailure } from "@/shared/lib/result-mutation-toast";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 import { playerNameIssueMessage } from "@/shared/lib/player-name-issue-message";
-import {
-  getTrimmedPlayerNameIssue,
-  type TrimmedPlayerNameIssue,
-} from "@/shared/lib/player-name-validation";
+import { type TrimmedPlayerNameIssue } from "@/shared/lib/player-name-validation";
 
 function useGamePlayerNameIssueToast() {
   const t = useExtracted("Game");
@@ -43,12 +40,17 @@ export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
     players
       ?.map((player) => player.colorId)
       .filter((playerColorId): playerColorId is string => typeof playerColorId === "string") ?? [];
-  const selectedColorId = resolvePlayerColorId(colorId, usedColorIds);
+  const { selectedColorId, issue } = setupScreen({
+    name: playerName,
+    color: colorId,
+    session: sessionId,
+    used: usedColorIds,
+  });
 
   const [, joinFormAction, isJoining] = useActionState(async () => {
     const trimmedName = playerName.trim();
-    const nameIssue = getTrimmedPlayerNameIssue(trimmedName, sessionId);
-    if (nameIssue) {
+    const nameIssue = issue;
+    if (nameIssue && nameIssue !== "code") {
       toast.error(getPlayerNameIssueToast(nameIssue));
       return null;
     }

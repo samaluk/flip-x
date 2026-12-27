@@ -1,3 +1,5 @@
+import * as Schema from "effect/Schema";
+import { callEngine } from "./wasm-module";
 export type GameSettings = {
   targetScore: number;
   maxNumberCardValue: number;
@@ -16,57 +18,35 @@ export type GameSettingsSnapshot = GameSettings & {
   modeLabel: string;
 };
 
-export const DEFAULT_GAME_SETTINGS = {
-  targetScore: 200,
-  maxNumberCardValue: 12,
-} satisfies GameSettings;
+const PresetId = Schema.Literals(["classic", "extended", "big-table"]);
+const decodeEditor = Schema.decodeUnknownSync(
+  Schema.Struct({
+    editor: Schema.Struct({
+      view: Schema.Struct({
+        defaultMax: Schema.Number,
+        targets: Schema.Array(Schema.Number),
+        maxima: Schema.Array(Schema.Number),
+        recommended: PresetId,
+        presets: Schema.Array(
+          Schema.Struct({
+            id: PresetId,
+            active: Schema.Boolean,
+            recommended: Schema.Boolean,
+            settings: Schema.Struct({
+              targetScore: Schema.Number,
+              maxNumberCardValue: Schema.Number,
+            }),
+          }),
+        ),
+      }),
+    }),
+  }),
+);
 
-export const GAME_SETTING_PRESETS = [
-  {
-    id: "classic",
-    label: "Classic",
-    helper: "Official baseline. Best for 2-4 players.",
-    recommendedPlayerRange: "2-4",
-    settings: {
-      targetScore: 200,
-      maxNumberCardValue: 12,
-    },
-  },
-  {
-    id: "extended",
-    label: "Extended",
-    helper: "Better for 4-5 players. More cards and a slightly longer match.",
-    recommendedPlayerRange: "4-5",
-    settings: {
-      targetScore: 250,
-      maxNumberCardValue: 14,
-    },
-  },
-  {
-    id: "big-table",
-    label: "Big Table",
-    helper: "Better for 6+ players. Larger deck, higher ceiling, longer match.",
-    recommendedPlayerRange: "6+",
-    settings: {
-      targetScore: 300,
-      maxNumberCardValue: 16,
-    },
-  },
-] as const;
-
-export const TARGET_SCORE_OPTIONS = [200, 250, 300, 400, 500] as const;
-export const MAX_NUMBER_CARD_OPTIONS = [12, 14, 16, 18, 20] as const;
-
-export function modifierMaxForSettings(settings: Pick<GameSettings, "maxNumberCardValue">) {
-  return settings.maxNumberCardValue - 2;
-}
-
-export function recommendedPresetForPlayerCount(playerCount: number) {
-  if (playerCount <= 4) {
-    return "classic";
-  }
-  if (playerCount <= 5) {
-    return "extended";
-  }
-  return "big-table";
+export function settingsEditor(count: number, settings?: GameSettings) {
+  return decodeEditor(
+    callEngine({
+      editor: { count, target: settings?.targetScore ?? 0, max: settings?.maxNumberCardValue ?? 0 },
+    }),
+  ).editor.view;
 }

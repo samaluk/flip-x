@@ -1,0 +1,97 @@
+namespace flipx.wire
+
+const DEFAULT_TARGET: i64 = 200
+const DEFAULT_MAX: i64 = 12
+
+@derive(std.Json)
+priv struct SetupInput {
+    name: str,
+    color: str,
+    code: Option<str>,
+    opened: bool,
+    session: Option<str>,
+    used: Vec<str>,
+    busy: bool,
+}
+
+@derive(std.Json)
+priv struct HostBody {
+    @std.Json(rename_all: "camelCase") session_id: str,
+    host_name: str,
+    host_color_id: str,
+}
+
+@derive(std.Json)
+priv struct GuestBody {
+    @std.Json(rename_all: "camelCase") session_id: str,
+    lobby_code: str,
+    player_name: str,
+    player_color_id: str,
+}
+
+@derive(std.Json)
+priv struct SetupView {
+    @std.Json(rename_all: "camelCase") form: str,
+    disabled: bool,
+    lookup: Option<str>,
+    selected_color_id: str,
+    issue: Option<str>,
+    create: Option<HostBody>,
+    join: Option<GuestBody>,
+}
+
+priv fn name_issue(name: str, session: Option<str>) -> Option<str> {
+    if name.is_empty() { return .Some("empty") }
+    if !valid_name(name) { return .Some("too_long") }
+    if session.is_none() || session == .Some("") { return .Some("no_session") }
+    .None
+}
+
+priv fn setup(input: SetupInput) -> SetupView {
+    let code = input.code.clone().unwrap_or("")
+    let joining = input.opened || !code.is_empty()
+    let valid_code = code.len() == 4
+    let color = if input.used.contains(input.color) { available(input.used) } else { input.color.clone() }
+    let issue: Option<str> = if joining && !valid_code { .Some("code") } else { name_issue(input.name, input.session) }
+    let form = SetupView {
+        form: if joining { "join" } else { "create" },
+        disabled: input.busy || input.name.is_empty() || input.session.is_none() || (joining && !valid_code),
+        lookup: if valid_code { .Some(code.clone()) } else { .None },
+        selected_color_id: color.clone(), issue, create: .None, join: .None,
+    }
+    if form.issue.is_none() && input.session is .Some(id) {
+        if joining {
+            form.join = .Some(GuestBody { session_id: id.clone(), lobby_code: code, player_name: input.name.clone(), player_color_id: color })
+        } else {
+            form.create = .Some(HostBody { session_id: id.clone(), host_name: input.name.clone(), host_color_id: color })
+        }
+    }
+    form
+}
+
+@derive(std.Json)
+priv struct Preset {
+    @std.Json(rename_all: "camelCase") id: str,
+    settings: SettingsPatch,
+    active: bool,
+    recommended: bool,
+}
+
+@derive(std.Json)
+priv struct Editor {
+    @std.Json(rename: "defaultMax") default_max: i64,
+    presets: Vec<Preset>,
+    targets: Vec<i64>,
+    maxima: Vec<i64>,
+    recommended: str,
+}
+
+priv fn editor(count: u64, target: i64, max: i64) -> Editor {
+    let recommended = if count <= 4 { "classic" } else if count == 5 { "extended" } else { "big-table" }
+    let presets: Vec<Preset> = []
+    for spec in [("classic", DEFAULT_TARGET, DEFAULT_MAX), ("extended", 250, 14), ("big-table", 300, 16)] {
+        presets.push(Preset { id: spec.0.clone(), active: target == spec.1 && max == spec.2, recommended: spec.0 == recommended,
+            settings: SettingsPatch { target_score: .Some(spec.1.to_f64()), max_number_card_value: .Some(spec.2.to_f64()) } })
+    }
+    Editor { default_max: DEFAULT_MAX, presets, targets: [DEFAULT_TARGET, 250, 300, 400, 500], maxima: [DEFAULT_MAX, 14, 16, 18, 20], recommended }
+}

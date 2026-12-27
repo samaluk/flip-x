@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { recommendedPresetForPlayerCount } from "@/game/logic/game-settings";
+import { settingsEditor } from "@/game/logic/game-settings";
 import { MatchTable } from "@/tests/builders/match-table";
 
 describe("game settings", () => {
@@ -41,8 +41,8 @@ describe("game settings", () => {
   });
 
   it("recommends presets by table size", () => {
-    expect(recommendedPresetForPlayerCount(2)).toBe("classic");
-    expect(recommendedPresetForPlayerCount(5)).toBe("extended");
-    expect(recommendedPresetForPlayerCount(6)).toBe("big-table");
+    expect(settingsEditor(2).recommended).toBe("classic");
+    expect(settingsEditor(5).recommended).toBe("extended");
+    expect(settingsEditor(6).recommended).toBe("big-table");
   });
 });

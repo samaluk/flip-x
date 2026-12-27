@@ -90,8 +90,6 @@ priv fn seat(mut s: State, session: str, name: str, requested: Option<str>, keys
         if s.players.is_empty() { fail .InvalidHostName }
         fail .InvalidPlayerName
     }
-    let colors: Vec<str> = ["cyan", "mint", "emerald", "lime", "yellow", "amber", "orange", "coral",
-        "rose", "pink", "fuchsia", "purple", "violet", "indigo", "blue", "sky", "teal", "slate", "stone", "red"]
     let taken: Vec<str> = []
     let index: i64 = 0
     let duplicate = false
@@ -104,12 +102,9 @@ priv fn seat(mut s: State, session: str, name: str, requested: Option<str>, keys
     }
     let color = requested.clone().unwrap_or("")
     if color.is_empty() {
-        color = colors[0].clone()
-        for c in colors {
-            if !taken.contains(c) { color = c.clone(); break }
-        }
+        color = available(taken)
     } else {
-        if !colors.contains(color) { fail .InvalidPlayerColor }
+        if !palette().contains(color) { fail .InvalidPlayerColor }
         if taken.contains(color) { fail .PlayerColorAlreadyTaken }
     }
     if duplicate { fail .NameAlreadyTaken }
@@ -126,7 +121,7 @@ priv fn seat(mut s: State, session: str, name: str, requested: Option<str>, keys
 priv fn create(move input: Create) -> State fails { flipx.Rejection } {
     let s = State {
         match_id: input.match_id, lobby_code: input.lobby_code, status: .Setup, version: 0,
-        target_score: 200, max_number_card_value: 12, current_round_number: 0, dealer_seat: 0,
+        target_score: DEFAULT_TARGET, max_number_card_value: DEFAULT_MAX, current_round_number: 0, dealer_seat: 0,
         host_player_id: .None, winner_player_id: .None, players: [], round: .None, hands: [],
         latest_event: .None, completed_rounds: [],
     }
@@ -148,8 +143,8 @@ priv fn whole(value: f64, minimum: i64) -> i64 fails { flipx.Rejection } {
 }
 
 priv fn configure(mut s: State, patch: SettingsPatch) fails { flipx.Rejection } {
-    let score = whole(patch.target_score ?? s.target_score.to_f64(), 200)?
-    let max_card = whole(patch.max_number_card_value ?? s.max_number_card_value.to_f64(), 12)?
+    let score = whole(patch.target_score ?? s.target_score.to_f64(), DEFAULT_TARGET)?
+    let max_card = whole(patch.max_number_card_value ?? s.max_number_card_value.to_f64(), DEFAULT_MAX)?
     if max_card % 2 != 0 { fail .InvalidGameSettings }
     if score != s.target_score || max_card != s.max_number_card_value {
         s.version += 1
@@ -266,4 +261,15 @@ priv fn permissions(s: State, session: str) -> Permissions fails { std.json.Bad 
         resolve_action: resolve,
         targets,
     }
+}
+
+
+priv fn palette() -> Vec<str> {
+    ["cyan", "mint", "emerald", "lime", "yellow", "amber", "orange", "coral",
+        "rose", "pink", "fuchsia", "purple", "violet", "indigo", "blue", "sky", "teal", "slate", "stone", "red"]
+}
+
+priv fn available(taken: Vec<str>) -> str {
+    for c in palette() { if !taken.contains(c) { return c.clone() } }
+    "cyan"
 }

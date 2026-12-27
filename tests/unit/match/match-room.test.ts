@@ -247,3 +247,11 @@ it("honors stored replies at upgrade and expires them at the exact deadline", ()
     next: { match: { targetScore: 250 }, replies: [{ ...reply, version: 1, expiresAt: 600000 }] },
   });
 });
+
+it("uses browser name length and case rules for international names", () => {
+  const table = MatchTable.open("Álex");
+  const join = (playerName: string) => table.rejection("Guest", { type: "JOIN", playerName });
+  expect(join("  áLEX ")).toBe("NameAlreadyTaken");
+  expect(join("🤿".repeat(10))).toBeNull();
+  expect(join("🤿".repeat(10) + "!")).toBe("InvalidPlayerName");
+});
