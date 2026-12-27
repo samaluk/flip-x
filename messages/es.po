@@ -77,176 +77,6 @@ msgctxt "NotFoundPage.SWMHO-"
 msgid "Go home"
 msgstr "Volver al inicio"
 
-#: game/cards/action-content.tsx
-msgctxt "Cards.nm-yce"
-msgid "PLAY ON AN ACTIVE PLAYER"
-msgstr "JUEGA SOBRE UN JUGADOR ACTIVO"
-
-#: game/cards/action-content.tsx
-msgctxt "Cards.mfDLmn"
-msgid "SAVE THIS CARD UNTIL NEEDED"
-msgstr "GUARDA ESTA CARTA HASTA QUE LA NECESITES"
-
-#: game/cards/action-content.tsx
-msgctxt "Cards.n2uOzU"
-msgid "SECOND"
-msgstr "SEGUNDA"
-
-#: game/cards/action-content.tsx
-msgctxt "Cards.uGKkSN"
-msgid "CHANCE"
-msgstr "OPORTUNIDAD"
-
-#: game/cards/action-content.tsx
-msgctxt "Cards.f-bSw4"
-msgid "INSTANT"
-msgstr "INSTANTÁNEA"
-
-#: game/cards/action-content.tsx
-msgctxt "Cards.6M6q_0"
-msgid "ACTION"
-msgstr "ACCIÓN"
-
-#: game/cards/action-content.tsx
-msgctxt "Cards.LhDRin"
-msgid "FLIP"
-msgstr "VOLTEA"
-
-#: game/cards/action-content.tsx
-#: game/cards/number-content.tsx
-msgctxt "Cards.I9xDqF"
-msgid "THREE"
-msgstr "TRES"
-
-#: game/cards/action-content.tsx
-msgctxt "Cards.f-cLL5"
-msgid "FREEZE"
-msgstr "CONGELAR"
-
-#: game/cards/modifier-content.tsx
-#: game/ui/flip-x-card.tsx
-#: game/ui/use-round-event-format.ts
-msgctxt "Cards.ZHccEc"
-msgid "×2"
-msgstr "×2"
-
-#: game/cards/modifier-content.tsx
-#: game/ui/flip-x-card.tsx
-#: game/ui/use-round-event-format.ts
-msgctxt "Cards.G5qKtr"
-msgid "+{value}"
-msgstr "+{value}"
-
-#: game/cards/modifier-content.tsx
-msgctxt "Cards.vKToVR"
-msgid "×2 THE SUM OF YOUR NUMBER CARDS"
-msgstr "×2 LA SUMA DE TUS CARTAS NUMÉRICAS"
-
-#: game/cards/modifier-content.tsx
-msgctxt "Cards.9-ji51"
-msgid "+{value} THE SUM OF YOUR NUMBER CARDS"
-msgstr "+{value} LA SUMA DE TUS CARTAS NUMÉRICAS"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.terrkE"
-msgid "ZERO"
-msgstr "CERO"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.yz4DcX"
-msgid "ONE"
-msgstr "UNO"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.8Npezj"
-msgid "TWO"
-msgstr "DOS"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.aa070x"
-msgid "FOUR"
-msgstr "CUATRO"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.f_00qX"
-msgid "FIVE"
-msgstr "CINCO"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.rbxTcM"
-msgid "SIX"
-msgstr "SEIS"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.g-1zxC"
-msgid "SEVEN"
-msgstr "SIETE"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.WhHFG-"
-msgid "EIGHT"
-msgstr "OCHO"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.FQyBHt"
-msgid "NINE"
-msgstr "NUEVE"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.D0Tdbd"
-msgid "TEN"
-msgstr "DIEZ"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.2VfxJt"
-msgid "ELEVEN"
-msgstr "ONCE"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.acgVM-"
-msgid "TWELVE"
-msgstr "DOCE"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.uw_bnO"
-msgid "THIRTEEN"
-msgstr "TRECE"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.V4Cn3L"
-msgid "FOURTEEN"
-msgstr "CATORCE"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.VUx22I"
-msgid "FIFTEEN"
-msgstr "QUINCE"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.VvhbHv"
-msgid "SIXTEEN"
-msgstr "DIECISÉIS"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.lnFMfq"
-msgid "SEVENTEEN"
-msgstr "DIECISIETE"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.nRGIw3"
-msgid "EIGHTEEN"
-msgstr "DIECIOCHO"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.IRpFs1"
-msgid "NINETEEN"
-msgstr "DIECINUEVE"
-
-#: game/cards/number-content.tsx
-msgctxt "Cards.A9SywT"
-msgid "TWENTY"
-msgstr "VEINTE"
-
 #: game/hooks/use-game-page-join.ts
 #: game/ui/view-messages.ts
 msgctxt "Game.e_6mlg"
@@ -582,44 +412,6 @@ msgctxt "StartGameButton.MxeQIj"
 msgid "Start Game"
 msgstr "Empezar partida"
 
-#: game/ui/flip-x-card.tsx
-msgctxt "Cards.kFkPWB"
-msgid "Number"
-msgstr "Número"
-
-#: game/ui/flip-x-card.tsx
-msgctxt "Cards.saDFoR"
-msgid "Bonus"
-msgstr "Bonus"
-
-#: game/ui/flip-x-card.tsx
-msgctxt "Cards.QlsDcr"
-msgid "Action"
-msgstr "Acción"
-
-#: game/ui/flip-x-card.tsx
-#: game/ui/use-round-event-format.ts
-msgctxt "Cards.85hyTu"
-msgid "Flip Three"
-msgstr "Tres más"
-
-#: game/ui/flip-x-card.tsx
-#: game/ui/use-round-event-format.ts
-msgctxt "Cards.EgadwQ"
-msgid "Freeze"
-msgstr "Congelar"
-
-#: game/ui/flip-x-card.tsx
-#: game/ui/use-round-event-format.ts
-msgctxt "Cards.NY9djt"
-msgid "Second Chance"
-msgstr "Segunda oportunidad"
-
-#: game/ui/flip-x-card.tsx
-msgctxt "Cards.CuXNi7"
-msgid "No. {label}"
-msgstr "N.º {label}"
-
 #: game/ui/player-lane-sections.tsx
 msgctxt "PlayerLane.1PCThj"
 msgid "Busted"
@@ -871,6 +663,36 @@ msgid "Flip 3 being resolved..."
 msgstr "Resolviendo Tres más..."
 
 #: game/ui/use-round-event-format.ts
+#: game/ui/view-messages.ts
+msgctxt "Cards.85hyTu"
+msgid "Flip Three"
+msgstr "Tres más"
+
+#: game/ui/use-round-event-format.ts
+#: game/ui/view-messages.ts
+msgctxt "Cards.EgadwQ"
+msgid "Freeze"
+msgstr "Congelar"
+
+#: game/ui/use-round-event-format.ts
+#: game/ui/view-messages.ts
+msgctxt "Cards.NY9djt"
+msgid "Second Chance"
+msgstr "Segunda oportunidad"
+
+#: game/ui/use-round-event-format.ts
+#: game/ui/view-messages.ts
+msgctxt "Cards.ZHccEc"
+msgid "×2"
+msgstr "×2"
+
+#: game/ui/use-round-event-format.ts
+#: game/ui/view-messages.ts
+msgctxt "Cards.G5qKtr"
+msgid "+{value}"
+msgstr "+{value}"
+
+#: game/ui/use-round-event-format.ts
 msgctxt "Events.n3XQ56"
 msgid "No table event has been logged yet."
 msgstr "Aún no hay eventos en la mesa."
@@ -1039,6 +861,181 @@ msgstr "No se pudo cargar la partida"
 msgctxt "Game.FazwRl"
 msgid "Try again"
 msgstr "Reintentar"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.nm-yce"
+msgid "PLAY ON AN ACTIVE PLAYER"
+msgstr "JUEGA SOBRE UN JUGADOR ACTIVO"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.mfDLmn"
+msgid "SAVE THIS CARD UNTIL NEEDED"
+msgstr "GUARDA ESTA CARTA HASTA QUE LA NECESITES"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.n2uOzU"
+msgid "SECOND"
+msgstr "SEGUNDA"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.uGKkSN"
+msgid "CHANCE"
+msgstr "OPORTUNIDAD"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.f-bSw4"
+msgid "INSTANT"
+msgstr "INSTANTÁNEA"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.6M6q_0"
+msgid "ACTION"
+msgstr "ACCIÓN"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.LhDRin"
+msgid "FLIP"
+msgstr "VOLTEA"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.I9xDqF"
+msgid "THREE"
+msgstr "TRES"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.f-cLL5"
+msgid "FREEZE"
+msgstr "CONGELAR"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.vKToVR"
+msgid "×2 THE SUM OF YOUR NUMBER CARDS"
+msgstr "×2 LA SUMA DE TUS CARTAS NUMÉRICAS"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.9-ji51"
+msgid "+{value} THE SUM OF YOUR NUMBER CARDS"
+msgstr "+{value} LA SUMA DE TUS CARTAS NUMÉRICAS"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.terrkE"
+msgid "ZERO"
+msgstr "CERO"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.yz4DcX"
+msgid "ONE"
+msgstr "UNO"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.8Npezj"
+msgid "TWO"
+msgstr "DOS"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.aa070x"
+msgid "FOUR"
+msgstr "CUATRO"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.f_00qX"
+msgid "FIVE"
+msgstr "CINCO"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.rbxTcM"
+msgid "SIX"
+msgstr "SEIS"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.g-1zxC"
+msgid "SEVEN"
+msgstr "SIETE"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.WhHFG-"
+msgid "EIGHT"
+msgstr "OCHO"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.FQyBHt"
+msgid "NINE"
+msgstr "NUEVE"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.D0Tdbd"
+msgid "TEN"
+msgstr "DIEZ"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.2VfxJt"
+msgid "ELEVEN"
+msgstr "ONCE"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.acgVM-"
+msgid "TWELVE"
+msgstr "DOCE"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.uw_bnO"
+msgid "THIRTEEN"
+msgstr "TRECE"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.V4Cn3L"
+msgid "FOURTEEN"
+msgstr "CATORCE"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.VUx22I"
+msgid "FIFTEEN"
+msgstr "QUINCE"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.VvhbHv"
+msgid "SIXTEEN"
+msgstr "DIECISÉIS"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.lnFMfq"
+msgid "SEVENTEEN"
+msgstr "DIECISIETE"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.nRGIw3"
+msgid "EIGHTEEN"
+msgstr "DIECIOCHO"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.IRpFs1"
+msgid "NINETEEN"
+msgstr "DIECINUEVE"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.A9SywT"
+msgid "TWENTY"
+msgstr "VEINTE"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.kFkPWB"
+msgid "Number"
+msgstr "Número"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.saDFoR"
+msgid "Bonus"
+msgstr "Bonus"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.QlsDcr"
+msgid "Action"
+msgstr "Acción"
+
+#: game/ui/view-messages.ts
+msgctxt "Cards.CuXNi7"
+msgid "No. {label}"
+msgstr "N.º {label}"
 
 #: shared/connectivity/offline-feedback.tsx
 msgctxt "Connectivity.xEhFzj"

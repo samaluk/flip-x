@@ -1,6 +1,15 @@
 "use client";
 
 import * as Schema from "effect/Schema";
+import { m } from "motion/react";
+import {
+  FannedCardsIcon,
+  HeartIcon,
+  LightningBolt,
+  ModifierShellFan,
+  PadlockIcon,
+  ZeroGlyph,
+} from "@/game/cards/card-graphics";
 import { AlertCircleIcon } from "lucide-react";
 import { createElement, type ElementType, type ReactNode, type SyntheticEvent } from "react";
 
@@ -41,6 +50,13 @@ const elements: Record<string, ElementType> = {
   RadioGroupItem,
   AlertCircleIcon,
   Skeleton,
+  motion: m.div,
+  FannedCardsIcon,
+  HeartIcon,
+  LightningBolt,
+  ModifierShellFan,
+  PadlockIcon,
+  ZeroGlyph,
 };
 
 export type Bindings = {
@@ -59,6 +75,39 @@ function content(node: ViewNode, translate: Translate): string {
   return translate(node.body, args);
 }
 
+const attributes = new Set([
+  "key",
+  "variant",
+  "size",
+  "type",
+  "value",
+  "id",
+  "htmlFor",
+  "radius",
+  "aria-hidden",
+  "data-session-ready",
+  "fill",
+  "stroke",
+  "bodyFill",
+  "shackleFill",
+]);
+const styles = new Set([
+  "borderStyle",
+  "borderWidth",
+  "borderColor",
+  "background",
+  "backgroundColor",
+  "color",
+  "WebkitTextStroke",
+  "paintOrder",
+  "transform",
+]);
+const spring = { type: "spring", stiffness: 300, damping: 20 };
+const motions: Record<string, object> = {
+  hover: { whileHover: { scale: 1.04, y: -2 }, transition: spring },
+  hoverSmall: { whileHover: { scale: 1.03, y: -1 }, transition: spring },
+};
+
 function property(
   key: string,
   value: string,
@@ -66,7 +115,23 @@ function property(
   bindings: Bindings,
   data: string,
 ) {
+  if (attributes.has(key)) {
+    props[key] = value;
+    return;
+  }
+  if (styles.has(key)) {
+    props.style = { ...(typeof props.style === "object" ? props.style : {}), [key]: value };
+    return;
+  }
   switch (key) {
+    case "data":
+      return;
+    case "motion":
+      Object.assign(props, motions[value]);
+      return;
+    case "flip":
+      props.flip = value === "true";
+      return;
     case "disabled":
       props.disabled = value === "true";
       return;
@@ -95,18 +160,6 @@ function property(
       props["aria-label"] = color.label;
       return;
     }
-    case "key":
-    case "variant":
-    case "size":
-    case "type":
-    case "value":
-    case "id":
-    case "htmlFor":
-    case "radius":
-    case "aria-hidden":
-    case "data-session-ready":
-      props[key] = value;
-      return;
     default:
       throw new Error(`Unexpected view property ${key}`);
   }
@@ -120,6 +173,15 @@ function draw(node: ViewNode, translate: Translate, bindings: Bindings): ReactNo
   const props: Record<string, unknown> = body ? { className: body } : {};
   for (const [key, value] of Object.entries(node.props ?? {}))
     property(key, value, props, bindings, node.props?.data ?? "");
+  return createElement(elements[tag], props, ...drawChildren(children, props, translate, bindings));
+}
+
+function drawChildren(
+  children: readonly ViewNode[],
+  props: Record<string, unknown>,
+  translate: Translate,
+  bindings: Bindings,
+) {
   const output: ReactNode[] = [];
   for (const child of children) {
     if (child.tag !== ":") output.push(draw(child, translate, bindings));
@@ -127,7 +189,7 @@ function draw(node: ViewNode, translate: Translate, bindings: Bindings): ReactNo
       props[child.body] = content(child.children[0], translate);
     else throw new Error("Unexpected translated attribute");
   }
-  return createElement(elements[tag], props, ...output);
+  return output;
 }
 
 export function View({ request, bindings = {} }: { request: unknown; bindings?: Bindings }) {

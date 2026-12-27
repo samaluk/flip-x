@@ -163,6 +163,7 @@ priv enum RequestWire {
     Claim { owner: Option<str>, id: str },
     Loading { game: bool },
     HomePage { view: SetupView, name: str, code: str, ready: bool },
+    Card { card: flipx.Card, display: CardDisplay },
     ErrorPage { message: str },
     Home { state: Option<Home>, event: HomeEvent },
     Setup { input: SetupInput },
@@ -496,6 +497,7 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Lobby { state } => .Lookup { lobby: lobby(state) }
         .Loading { game } => .Tree { root: if game { game_loading() } else { home_loading() } }
         .HomePage { view, name, code, ready } => .Tree { root: home_view(view, name, code, ready) }
+        .Card { card, display } => .Tree { root: card_view(card,display) }
         .ErrorPage { message } => .Tree { root: error_view(message) }
         .Home { state, event } => .Home { state: home(move state, move event) }
         .Setup { input } => .Setup { view: setup(input) }

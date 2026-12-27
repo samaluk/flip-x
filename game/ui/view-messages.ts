@@ -49,11 +49,57 @@ function useGameMessages(): Messages {
     "Game.color": () => t("Player color"),
   };
 }
+function useCardsMessages(): Messages {
+  const t = useExtracted("Cards");
+  return {
+    "Cards.play": () => t("PLAY ON AN ACTIVE PLAYER"),
+    "Cards.save": () => t("SAVE THIS CARD UNTIL NEEDED"),
+    "Cards.second": () => t("SECOND"),
+    "Cards.chance": () => t("CHANCE"),
+    "Cards.instant": () => t("INSTANT"),
+    "Cards.action": () => t("ACTION"),
+    "Cards.flip": () => t("FLIP"),
+    "Cards.3": () => t("THREE"),
+    "Cards.freeze": () => t("FREEZE"),
+    "Cards.double": () => t("×2"),
+    "Cards.plus": ({ value }) => t("+{value}", { value }),
+    "Cards.doubleTip": () => t("×2 THE SUM OF YOUR NUMBER CARDS"),
+    "Cards.plusTip": ({ value }) => t("+{value} THE SUM OF YOUR NUMBER CARDS", { value }),
+    "Cards.0": () => t("ZERO"),
+    "Cards.1": () => t("ONE"),
+    "Cards.2": () => t("TWO"),
+    "Cards.4": () => t("FOUR"),
+    "Cards.5": () => t("FIVE"),
+    "Cards.6": () => t("SIX"),
+    "Cards.7": () => t("SEVEN"),
+    "Cards.8": () => t("EIGHT"),
+    "Cards.9": () => t("NINE"),
+    "Cards.10": () => t("TEN"),
+    "Cards.11": () => t("ELEVEN"),
+    "Cards.12": () => t("TWELVE"),
+    "Cards.13": () => t("THIRTEEN"),
+    "Cards.14": () => t("FOURTEEN"),
+    "Cards.15": () => t("FIFTEEN"),
+    "Cards.16": () => t("SIXTEEN"),
+    "Cards.17": () => t("SEVENTEEN"),
+    "Cards.18": () => t("EIGHTEEN"),
+    "Cards.19": () => t("NINETEEN"),
+    "Cards.20": () => t("TWENTY"),
+    "Cards.numberKind": () => t("Number"),
+    "Cards.bonusKind": () => t("Bonus"),
+    "Cards.actionKind": () => t("Action"),
+    "Cards.flip_three": () => t("Flip Three"),
+    "Cards.freezeName": () => t("Freeze"),
+    "Cards.second_chance": () => t("Second Chance"),
+    "Cards.label": ({ label }) => t("No. {label}", { label }),
+  };
+}
 export function useViewMessages() {
   const messages: Messages = {
     ...useMatchSetupMessages(),
     ...useLobbyMessages(),
     ...useGameMessages(),
+    ...useCardsMessages(),
   };
   return (key: string, args: Record<string, string> = {}) => {
     const lookup = messages[key];
