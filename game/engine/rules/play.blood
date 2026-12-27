@@ -286,13 +286,17 @@ pub enum TurnAction {
     Stay,
 }
 
+pub fn check_turn(r: Round, hands: Vec<Hand>, player: u64, action: TurnAction) fails { Rejection } {
+    if r.phase != .PlayerTurns || r.active != .Some(player) || hands[player].status == .Absent { fail .InvalidTurn }
+    if action == .Stay && (r.flip3 is .Some(f) && f.target == player && f.remaining > 0) { fail .InvalidTurn }
+    if action == .Hit && r.draw.is_empty() && r.discard.is_empty() { fail .DeckExhausted }
+}
+
 pub fn Table.take_turn(mut t: Table, player: u64, action: TurnAction) fails { Rejection } {
-    let on_turn = t.round.phase == .PlayerTurns && t.round.active == .Some(player) && t.hands[player].status != .Absent
-    if !on_turn { fail .InvalidTurn }
+    check_turn(t.round, t.hands, player, action)?
     match action {
         .Hit => hit(mut t, player)?,
         .Stay => {
-            if t.is_flipping_three(player) { fail .InvalidTurn }
             stay(mut t, player)
         }
     }
@@ -300,8 +304,7 @@ pub fn Table.take_turn(mut t: Table, player: u64, action: TurnAction) fails { Re
 }
 
 pub fn Table.resolve_action(mut t: Table, source: u64, target: Option<u64>) fails { Rejection } {
-    let .Some(pending) = t.round.pending.clone() else { fail .InvalidAction }
-    if pending.source != source { fail .InvalidAction }
+    let pending = check_source(t.round, source)?
     let .Some(player) = target else { fail .InvalidTarget }
     if !pending.eligible.contains(player) { fail .InvalidTarget }
 
@@ -310,4 +313,10 @@ pub fn Table.resolve_action(mut t: Table, source: u64, target: Option<u64>) fail
     if pending.resume == .Dealing { t.round.opening_seat = opening_end(t) - 1 }
     assign_target_action(mut t, source, pending.kind, player)
     play_on(mut t)?
+}
+
+pub fn check_source(r: Round, source: u64) -> Pending fails { Rejection } {
+    let .Some(pending) = r.pending.clone() else { fail .InvalidAction }
+    if pending.source != source { fail .InvalidAction }
+    pending
 }

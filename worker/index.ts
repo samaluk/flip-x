@@ -5,7 +5,7 @@ import { MatchState } from "../game/logic/match-state";
 import { CreatedMatch, CreateMatchBody, Lobby, RequestBody } from "../game/protocol/match-http";
 import { MatchOutcome } from "../game/protocol/match-protocol";
 import { lobbyCodeUnavailable, rateLimited } from "../shared/lib/errors/domain";
-import { generateLobbyCode } from "../shared/lib/lobby-code";
+import { reserve, validLobbyCode } from "../game/application/delivery";
 import type { Env } from "./env";
 import { isWithinLimit } from "./session-limits";
 
@@ -13,8 +13,6 @@ export { LobbyCode } from "./lobby-code";
 export { MatchRoom } from "./match-room";
 export { SessionLimits } from "./session-limits";
 
-const LOBBY_CODE_ATTEMPTS = 10;
-const LOBBY_CODE = /^[A-Z0-9]{4}$/;
 const MATCH_PATH = /^\/matches\/([\w:-]{1,64})\/(socket|requests|import)$/;
 const LOBBY_PATH = /^\/lobbies\/([^/]+)$/;
 
@@ -50,16 +48,6 @@ async function claim(env: Env, code: string, matchId: string) {
   return Schema.decodeUnknownSync(ClaimReply)(await response.json()).claimed;
 }
 
-async function claimLobbyCode(env: Env, matchId: string) {
-  for (let attempt = 0; attempt < LOBBY_CODE_ATTEMPTS; attempt += 1) {
-    const code = generateLobbyCode();
-    if (await claim(env, code, matchId)) {
-      return code;
-    }
-  }
-  return null;
-}
-
 /**
  * Copies one match from Convex, keeping its id and lobby code. Repeating it only claims the code
  * again. The answer says so when a newer match already has that code.
@@ -87,20 +75,21 @@ async function createMatch(request: Request, env: Env) {
     return reply({ error: "unreadable request" }, 400);
   }
   const matchId = crypto.randomUUID();
-  if (!(await isWithinLimit(env, body.success.sessionId, "createMatch"))) {
-    return reply(encodeCreated({ matchId, lobbyCode: "", outcome: { rejected: rateLimited() } }));
+  let plan = reserve(await isWithinLimit(env, body.success.sessionId, "createMatch"));
+  while (plan.step === "claim") {
+    plan = reserve(await claim(env, plan.code, matchId), plan);
   }
-  const lobbyCode = await claimLobbyCode(env, matchId);
-  if (!lobbyCode) {
-    const outcome = { rejected: lobbyCodeUnavailable() };
-    return reply(encodeCreated({ matchId, lobbyCode: "", outcome }));
+  const lobbyCode = plan.code;
+  if (plan.step !== "create") {
+    const rejected = plan.step === "limited" ? rateLimited() : lobbyCodeUnavailable();
+    return reply(encodeCreated({ matchId, lobbyCode, outcome: { rejected } }));
   }
   const response = await roomFor(env, matchId).fetch("https://room/", {
     method: "PUT",
     body: JSON.stringify({ ...body.success, matchId, lobbyCode }),
   });
   const outcome = decodeOutcome(await response.json());
-  if ("rejected" in outcome) {
+  if (reserve("accepted" in outcome, plan).step === "release") {
     await codeFor(env, lobbyCode).fetch("https://lobby/", { method: "DELETE" });
   }
   return reply(encodeCreated({ matchId, lobbyCode, outcome }));
@@ -108,7 +97,7 @@ async function createMatch(request: Request, env: Env) {
 
 async function findLobby(rawCode: string, env: Env) {
   const code = decodeURIComponent(rawCode).trim().toUpperCase();
-  if (!LOBBY_CODE.test(code)) {
+  if (!validLobbyCode(code)) {
     return reply(null);
   }
   const owner = await codeFor(env, code).fetch("https://lobby/");

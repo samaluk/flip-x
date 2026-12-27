@@ -1,49 +1,77 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
+import { callEngine } from "@/game/logic/wasm-module";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { AppError } from "@/shared/lib/errors/domain";
 import {
   ClientFrame,
-  HEARTBEAT_MS,
   type MatchRequest,
+  RequestEnvelope,
   ServerFrame,
 } from "@/game/protocol/match-protocol";
-
-const FIRST_RETRY_MS = 500;
-const LONGEST_RETRY_MS = 16_000;
-/** A live connection is never silent for longer, because every heartbeat gets an answer. */
-const LONGEST_SILENCE_MS = HEARTBEAT_MS + 2_000;
 
 const encodeFrame = Schema.encodeSync(Schema.fromJsonString(ClientFrame));
 const decodeFrame = Schema.decodeUnknownSync(Schema.fromJsonString(ServerFrame));
 
-export type MatchReply = Result.Result<{ version: number }, AppError>;
-type PendingRequest = { request: MatchRequest; resolve: (reply: MatchReply) => void };
+const Connection = Schema.Struct({
+  connected: Schema.Boolean,
+  opening: Schema.Boolean,
+  waiting: Schema.Boolean,
+  heard: Schema.Number,
+  delay: Schema.Number,
+  queue: Schema.Array(Schema.Struct({ type: Schema.Literal("request"), ...RequestEnvelope })),
+});
+const decodeNetwork = Schema.decodeUnknownSync(
+  Schema.Struct({
+    network: Schema.Struct({
+      connection: Connection,
+      effects: Schema.Struct({
+        open: Schema.Boolean,
+        close: Schema.Boolean,
+        notify: Schema.Boolean,
+        retry: Schema.NullOr(Schema.Number),
+        heartbeat: Schema.NullOr(Schema.Number),
+        frames: Schema.Array(ClientFrame),
+      }),
+    }),
+  }),
+);
 
+export type MatchReply = Result.Result<{ version: number }, AppError>;
 export type MatchView = {
-  /** Undefined until the match first answers, and null when it doesn't exist. */
   snapshot: MatchSnapshot | null | undefined;
   isConnected: boolean;
   pending: readonly MatchRequest[];
 };
 
-/**
- * One player's live link to a match. It reconnects by itself and sends every unanswered request
- * again under the same id, so a lost reply never costs or repeats a move.
- */
+type Input =
+  | { type: "connect" | "open" | "close" | "beat" | "resume" | "disconnect" | "reconnect" }
+  | { type: "request"; id: string; request: MatchRequest }
+  | typeof ServerFrame.Type;
+
+function networkEvent(input: Input, session: string) {
+  const { type: kind } = input;
+  return {
+    kind,
+    session: session,
+    now: Date.now(),
+    jitter: kind === "close" || kind === "beat" ? Math.random() : 0,
+    id: "id" in input ? input.id : undefined,
+    request: kind === "request" ? input.request : undefined,
+  };
+}
+
 export class MatchConnection {
   #view: MatchView = { snapshot: undefined, isConnected: false, pending: [] };
+  #connection: typeof Connection.Type | undefined;
   readonly #url: string;
   readonly #sessionId: string;
   readonly #listeners = new Set<() => void>();
-  readonly #pending = new Map<string, PendingRequest>();
+  readonly #callbacks = new Map<string, (reply: MatchReply) => void>();
   #socket: WebSocket | null = null;
-  #retries = 0;
-  #retryTimer: ReturnType<typeof setTimeout> | undefined;
+  #retry: ReturnType<typeof setTimeout> | undefined;
   #heartbeat: ReturnType<typeof setInterval> | undefined;
-  #isAwaitingPong = false;
-  #lastHeardAt = 0;
 
   constructor(matchServerUrl: string, matchId: string, sessionId: string) {
     const url = new URL(`/matches/${matchId}/socket`, matchServerUrl);
@@ -53,7 +81,6 @@ export class MatchConnection {
   }
 
   readonly getView = () => this.#view;
-
   readonly subscribe = (listener: () => void) => {
     this.#listeners.add(listener);
     return () => {
@@ -61,143 +88,75 @@ export class MatchConnection {
     };
   };
 
-  readonly connect = () => {
-    if (this.#socket) {
-      return;
-    }
-    clearTimeout(this.#retryTimer);
-    const socket = new WebSocket(this.#url);
-    this.#socket = socket;
-    this.#lastHeardAt = Date.now();
-    this.#startHeartbeat({ isAwaitingPong: true });
-    socket.addEventListener("open", () => this.#greet(socket));
-    socket.addEventListener("message", ({ data }) => this.#receive(socket, data));
-    socket.addEventListener("close", () => this.#lose(socket));
-  };
-
-  /** Connects anew. A socket from before the network changed can look open for long after it died. */
-  readonly reconnect = () => {
-    const oldSocket = this.#socket;
-    this.#forgetSocket();
-    this.#show({ isConnected: false });
-    this.connect();
-    oldSocket?.close();
-  };
-
-  /** Catches up after the page was away, when its heartbeat may have stood still. */
-  readonly resume = () => {
-    if (!this.#socket || Date.now() - this.#lastHeardAt > LONGEST_SILENCE_MS) {
-      this.reconnect();
-    }
-  };
-
-  readonly disconnect = () => {
-    const socket = this.#socket;
-    this.#forgetSocket();
-    clearTimeout(this.#retryTimer);
-    socket?.close();
-  };
+  readonly connect = () => this.#dispatch({ type: "connect" });
+  readonly reconnect = () => this.#dispatch({ type: "reconnect" });
+  readonly resume = () => this.#dispatch({ type: "resume" });
+  readonly disconnect = () => this.#dispatch({ type: "disconnect" });
 
   readonly request = (request: MatchRequest): Promise<MatchReply> => {
     const id = crypto.randomUUID();
     return new Promise((resolve) => {
-      this.#pending.set(id, { request, resolve });
-      this.#show({ pending: this.#pendingRequests() });
-      if (this.#view.isConnected) {
-        this.#send({ type: "request", id, request });
-      }
+      this.#callbacks.set(id, resolve);
+      this.#dispatch({ type: "request", id, request });
     });
   };
 
-  #greet(socket: WebSocket) {
-    if (socket !== this.#socket) {
-      return;
+  #open() {
+    clearTimeout(this.#retry);
+    const socket = new WebSocket(this.#url);
+    this.#socket = socket;
+    socket.addEventListener("open", () => {
+      if (socket === this.#socket) this.#dispatch({ type: "open" });
+    });
+    socket.addEventListener("close", () => {
+      if (socket === this.#socket) this.#dispatch({ type: "close" });
+    });
+    socket.addEventListener("message", ({ data }) => {
+      if (socket !== this.#socket) return;
+      this.#dispatch(decodeFrame(data));
+    });
+  }
+
+  #dispatch(input: Input) {
+    const { type: kind } = input;
+    const event = networkEvent(input, this.#sessionId);
+    const {
+      network: { connection, effects },
+    } = decodeNetwork(callEngine({ network: { connection: this.#connection, event } }));
+    this.#connection = connection;
+    this.#apply(effects);
+    if (effects.notify) {
+      this.#view = {
+        snapshot: kind === "snapshot" ? input.snapshot : this.#view.snapshot,
+        isConnected: connection.connected,
+        pending: connection.queue.map((f) => f.request),
+      };
+      this.#listeners.forEach((listener) => listener());
     }
-    this.#retries = 0;
-    this.#startHeartbeat({ isAwaitingPong: false });
-    this.#send({ type: "hello", sessionId: this.#sessionId });
-    for (const [id, { request }] of this.#pending) {
-      this.#send({ type: "request", id, request });
-    }
-    this.#show({ isConnected: true });
-  }
-
-  #receive(socket: WebSocket, data: unknown) {
-    if (socket !== this.#socket) {
-      return;
-    }
-    this.#lastHeardAt = Date.now();
-    const frame = decodeFrame(data);
-    switch (frame.type) {
-      case "snapshot":
-        this.#show({ snapshot: frame.snapshot });
-        return;
-      case "reply": {
-        const pending = this.#pending.get(frame.id);
-        this.#pending.delete(frame.id);
-        this.#show({ pending: this.#pendingRequests() });
-        pending?.resolve(
-          "accepted" in frame.outcome
-            ? Result.succeed(frame.outcome.accepted)
-            : Result.fail(frame.outcome.rejected),
-        );
-        return;
-      }
-      case "pong":
-        this.#isAwaitingPong = false;
-        return;
-      default:
-        frame satisfies never;
+    if (kind === "reply") {
+      const resolve = this.#callbacks.get(input.id);
+      this.#callbacks.delete(input.id);
+      const { outcome } = input;
+      resolve?.(
+        "accepted" in outcome ? Result.succeed(outcome.accepted) : Result.fail(outcome.rejected),
+      );
     }
   }
 
-  #startHeartbeat({ isAwaitingPong }: { isAwaitingPong: boolean }) {
-    clearInterval(this.#heartbeat);
-    this.#isAwaitingPong = isAwaitingPong;
-    this.#heartbeat = setInterval(() => this.#beat(), HEARTBEAT_MS);
-  }
-
-  /**
-   * A phone that changes networks often keeps a socket that looks open but is dead. A browser also
-   * waits minutes for one that never opens, so opening may take no longer than one heartbeat.
-   */
-  #beat() {
-    if (this.#isAwaitingPong && this.#socket) {
-      const deadSocket = this.#socket;
-      this.#lose(deadSocket);
-      deadSocket.close();
-      return;
+  #apply(effects: ReturnType<typeof decodeNetwork>["network"]["effects"]) {
+    if (effects.close) {
+      const socket = this.#socket;
+      this.#socket = null;
+      clearInterval(this.#heartbeat);
+      clearTimeout(this.#retry);
+      socket?.close();
     }
-    this.#isAwaitingPong = true;
-    this.#send({ type: "ping" });
-  }
-
-  #lose(socket: WebSocket) {
-    if (socket !== this.#socket) {
-      return;
+    if (effects.open) this.#open();
+    if (effects.heartbeat !== null) {
+      clearInterval(this.#heartbeat);
+      this.#heartbeat = setInterval(() => this.#dispatch({ type: "beat" }), effects.heartbeat);
     }
-    this.#forgetSocket();
-    this.#show({ isConnected: false });
-    const delay = Math.min(FIRST_RETRY_MS * 2 ** this.#retries, LONGEST_RETRY_MS);
-    this.#retries += 1;
-    this.#retryTimer = setTimeout(this.connect, delay * (0.5 + Math.random() / 2));
-  }
-
-  #forgetSocket() {
-    this.#socket = null;
-    clearInterval(this.#heartbeat);
-  }
-
-  #pendingRequests() {
-    return [...this.#pending.values()].map(({ request }) => request);
-  }
-
-  #send(frame: ClientFrame) {
-    this.#socket?.send(encodeFrame(frame));
-  }
-
-  #show(change: Partial<MatchView>) {
-    this.#view = { ...this.#view, ...change };
-    this.#listeners.forEach((listener) => listener());
+    if (effects.retry !== null) this.#retry = setTimeout(this.connect, effects.retry);
+    for (const frame of effects.frames) this.#socket?.send(encodeFrame(frame));
   }
 }

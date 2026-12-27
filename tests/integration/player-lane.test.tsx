@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { PlayerLane } from "@/game/ui/player-lane";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { withIntlEn } from "@/tests/test-intl";
 
 function player(
@@ -180,4 +180,17 @@ describe("player lane", () => {
 
     expect(screen.getAllByText("Action", { exact: true })).toHaveLength(1);
   });
+});
+
+it("deals only newly added cards and preserves the first face across snapshots", () => {
+  const lane = (numbers: MatchSnapshot["players"][number]["numberCards"]) =>
+    withIntlEn(<PlayerLane player={player({ numberCards: numbers })} isActive={false} />);
+  const { container, rerender } = render(lane([LANE_NUMBER]));
+  const first = container.querySelector(".flip-x-card-shell");
+  expect(first).not.toHaveClass("flip-x-card-deal");
+  rerender(lane([LANE_NUMBER, { ...LANE_NUMBER, id: "n2", label: "8", numberValue: 8 }]));
+  const cards = container.querySelectorAll(".flip-x-card-shell");
+  expect(cards[0]).toBe(first);
+  expect(cards[0]).not.toHaveClass("flip-x-card-deal");
+  expect(cards[1]).toHaveClass("flip-x-card-deal");
 });

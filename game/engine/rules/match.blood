@@ -1,6 +1,6 @@
 namespace flipx
 
-const MIN_PLAYERS: u64 = 2
+pub const MIN_PLAYERS: u64 = 2
 
 @derive(std.Json, Copy, Eq, Show)
 pub enum MatchStatus {
@@ -137,15 +137,25 @@ priv fn conclude(move game: Match, move table: Table) -> Outcome {
     Outcome { game, table, breakdowns: .Some(move breakdowns) }
 }
 
+pub fn check_start(at: Position) fails { Rejection } {
+    if at.game.status != .Setup { fail .InvalidMatchState }
+    let .Some(viewer) = at.viewer else { fail .PlayerNotJoined }
+    if at.game.host_player_id != .Some(at.seats[viewer].player_id.clone()) { fail .NotHost }
+    if at.seats.len() < MIN_PLAYERS { fail .InsufficientPlayers }
+}
+
+pub fn check_next(at: Position) fails { Rejection } {
+    if at.game.status != .InProgress { fail .InvalidMatchState }
+    if at.viewer.is_none() { fail .PlayerNotJoined }
+    let .Some(previous) = at.round else { fail .MatchNotFound }
+    if previous.phase != .Completed { fail .InvalidMatchState }
+}
+
 priv fn start_match(move at: Position, move stacked: Option<Vec<Card>>) -> Outcome fails { Rejection } {
+    check_start(at)?
     let game = at.game
     let seats = at.seats
     let random = at.random
-    if game.status != .Setup { fail .InvalidMatchState }
-    let .Some(viewer) = at.viewer else { fail .PlayerNotJoined }
-    if game.host_player_id != .Some(seats[viewer].player_id.clone()) { fail .NotHost }
-    if seats.len() < MIN_PLAYERS { fail .InsufficientPlayers }
-
     game.status = .InProgress
     game.current_round_number = 1
     let draw: Vec<Card> = []
@@ -160,13 +170,10 @@ priv fn start_match(move at: Position, move stacked: Option<Vec<Card>>) -> Outco
 }
 
 priv fn start_next_round(move at: Position, move stacked: Option<Vec<Card>>) -> Outcome fails { Rejection } {
+    check_next(at)?
     let game = at.game
     let seats = at.seats
-    if game.status != .InProgress { fail .InvalidMatchState }
-    if at.viewer.is_none() { fail .PlayerNotJoined }
     let .Some(previous) = at.round else { fail .MatchNotFound }
-    if previous.phase != .Completed { fail .InvalidMatchState }
-
     game.dealer_seat = (game.dealer_seat + 1) % seats.len().to_i64()
     game.current_round_number += 1
     let decks = if stacked is .Some(cards) {

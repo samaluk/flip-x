@@ -25,12 +25,14 @@ Architecture references:
 
 - `docs/repo-layout.md` describes the repository layout.
 - One Durable Object owns each match. See `docs/adr/0002-durable-object-matches.md`.
-- `game/application/match-room.ts` decides what a request does to a match, without a server.
-  `worker/` adds storage, sockets, lobby codes and limits. `game/protocol/` holds the messages.
-- Game rules are Blood code in `game/engine/rules/`, compiled to WebAssembly. See
+- `game/application/` binds the match Worker to Blood. `worker/` handles storage and sockets.
+  `game/protocol/` holds the messages.
+- Match rules, delivery and browser views are Blood code in `game/engine/rules/`. See
   `docs/adr/0001-blood-game-engine.md`.
-- `game/logic/` holds shared types, settings, event codecs and view models.
-- `game/client/` is the browser's side: one socket per match that reconnects and repeats requests.
+- `game/logic/` holds shared types, event codecs and the WebAssembly bridge.
+- `game/client/` connects Blood to browser sockets, HTTP and timers.
+- `game/ui/view.tsx` maps Blood element trees to React. Edit game views in `game/engine/rules/`.
+  For translated view text, edit `game/ui/messages.json` and run `pnpm exec vp run i18n:generate`.
 
 ## Required Reading
 
@@ -139,7 +141,7 @@ Use this planning rule to shape the implementation:
 - Prefer existing project patterns over new abstractions.
 - Keep gameplay rules in `game/engine/rules/`; do not reimplement them in
   TypeScript or mix persistence into them.
-- Keep who-may-do-what in `game/application/`. `worker/` holds no game knowledge.
+- Keep permission checks in `game/engine/rules/room.blood` and the rules it calls. `worker/` holds no game knowledge.
 - Decode everything that crosses a boundary with an Effect schema: frames, HTTP bodies, stored values.
 - Use Effect where the existing boundary already uses Effect; do not introduce
   Effect into plain gameplay rules without a clear architectural reason.

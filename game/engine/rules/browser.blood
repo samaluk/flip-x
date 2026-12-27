@@ -1,0 +1,260 @@
+namespace flipx.wire
+
+@derive(std.Json)
+priv struct Optimistic {
+    @std.Json(rename_all: "camelCase") player_id: str,
+    action: flipx.TurnAction,
+}
+
+@derive(std.Json)
+priv struct BrowserPlayer {
+    @std.Json(rename_all: "camelCase") player_id: str,
+    display_name: str,
+    color_id: Option<str>,
+    seat_index: i64,
+    total_score: i64,
+}
+
+@derive(std.Json)
+priv struct BrowserTable {
+    @std.Json(rename_all: "camelCase") status: flipx.MatchStatus,
+    version: i64,
+    current_round_number: i64,
+    target_score: i64,
+    latest_event: Option<Latest>,
+    is_host: Option<bool>,
+    lobby_code: Option<str>,
+    dealer_seat: i64,
+    viewer_player_id: Option<str>,
+    active_player_id: Option<str>,
+    winner_player_id: Option<str>,
+    pending_action: Option<PendingWire>,
+    @std.Json(rename: "pendingFlip3") pending_flip3: Option<PublicFlip>,
+    round_status: Option<flipx.Phase>,
+    players: Vec<BrowserPlayer>,
+    permissions: Option<Permissions>,
+    optimistic_turn: Option<Optimistic>,
+}
+
+@derive(std.Json)
+priv struct Lane {
+    @std.Json(rename_all: "camelCase") index: u64,
+    is_active: bool,
+    is_viewer: bool,
+    is_dealer: bool,
+    is_action_source: bool,
+    is_targetable: bool,
+    is_self_targeting: bool,
+    incoming_action_kind: Option<flipx.ActionKind>,
+    @std.Json(rename: "flip3Remaining") remaining: Option<i64>,
+    compact: bool,
+}
+
+@derive(std.Json)
+priv struct Button {
+    action: str,
+    label: str,
+    disabled: bool,
+}
+
+@derive(std.Json)
+priv struct Controls {
+    buttons: Vec<Button>,
+    prompt: Option<str>,
+    hint: Option<str>,
+    announce: bool,
+    name: str,
+    count: i64,
+}
+
+@derive(std.Json)
+priv struct Screen {
+    @std.Json(rename_all: "camelCase") page: Vec<str>,
+    header: Vec<str>,
+    viewer: Option<Lane>,
+    opponents: Vec<Lane>,
+    active: Option<u64>,
+    winner: Option<u64>,
+    announcement: str,
+    controls: Controls,
+    columns: u64,
+    pending: bool,
+    can_edit: bool,
+    start_disabled: bool,
+    lobby_actions: bool,
+    finished: bool,
+    invite: Option<str>,
+}
+
+priv fn optimistic(t: BrowserTable, pending: Vec<Request>) -> Option<Optimistic> {
+    let .Some(id) = t.viewer_player_id else { return .None }
+    if t.active_player_id != t.viewer_player_id { return .None }
+    for r in pending {
+        if r.kind == "TAKE_TURN" && r.expected_version == .Some(t.version.to_f64()) && r.action is .Some(action) {
+            return .Some(Optimistic { player_id: id.clone(), action })
+        }
+    }
+    .None
+}
+
+priv fn source(t: BrowserTable) -> bool {
+    let .Some(p) = t.pending_action else { return false }
+    if t.permissions is .Some(a) { return a.resolve_action.is_none() }
+    t.viewer_player_id == .Some(p.source_player_id.clone())
+}
+
+priv fn lane(t: BrowserTable, index: u64) -> Lane {
+    let p = t.players[index].clone()
+    let id: Option<str> = .Some(p.player_id.clone())
+    let own = id == t.viewer_player_id
+    let eligible = false
+    let incoming: Option<flipx.ActionKind> = .None
+    if t.pending_action is .Some(action) {
+        eligible = action.eligible_target_ids.contains(p.player_id)
+        if eligible && action.source_player_id != p.player_id { incoming = .Some(action.action_kind) }
+    }
+    let target = if t.permissions is .Some(a) { a.targets.contains(p.player_id) } else { source(t) && eligible }
+    let remaining: Option<i64> = if t.pending_flip3 is .Some(f) && f.target_player_id == p.player_id {
+        .Some(f.cards_remaining)
+    } else { .None }
+    Lane { index, is_active: id == t.active_player_id, is_viewer: own, is_dealer: p.seat_index == t.dealer_seat,
+        is_action_source: source(t), is_targetable: target, is_self_targeting: target && own, incoming_action_kind: incoming,
+        remaining, compact: !own }
+}
+
+priv fn controls(t: BrowserTable, active: Option<u64>) -> Controls {
+    let c = Controls { buttons: [], prompt: .None, hint: .None, announce: false, name: "", count: 0 }
+    if t.status == .Completed { return c }
+    if t.round_status == .Some(.Completed) {
+        let disabled = if t.permissions is .Some(a) { a.start_next_round.is_some() } else { t.viewer_player_id.is_none() }
+        c.buttons.push(Button { action: "next", label: "next", disabled })
+    } else if t.pending_action is .Some(action) {
+        let freeze = action.action_kind == .Freeze
+        if source(t) {
+            c.prompt = .Some(if freeze { "freeze" } else { "flip" })
+            c.hint = .Some("choose")
+        } else {
+            c.prompt = .Some(if freeze { "freezing" } else { "flipping" })
+        }
+    } else if active is .Some(i) && t.round_status == .Some(.PlayerTurns) {
+        c.name = t.players[i].display_name.clone()
+        if t.pending_flip3 is .Some(f) && t.viewer_player_id == .Some(f.target_player_id.clone()) {
+            c.count = f.cards_remaining
+        }
+        if t.viewer_player_id.is_none() { c.hint = .Some("join") }
+        else if t.viewer_player_id != t.active_player_id { c.hint = .Some("wait") }
+        else if t.optimistic_turn is .Some(o) && t.viewer_player_id == .Some(o.player_id.clone()) {
+            c.hint = .Some(if o.action == .Hit { "drawing" } else { "staying" })
+            c.announce = true
+        }
+        let hit = Button { action: "hit", label: if c.count > 0 { "draw" } else { "hit" }, disabled: c.hint.is_some() }
+        let stay = Button { action: "stay", label: "stay", disabled: c.hint.is_some() || c.count > 0 }
+        if c.hint == .Some("drawing") { hit.label = "drawing" }
+        if c.hint == .Some("staying") { stay.label = "staying" }
+        if t.permissions is .Some(a) {
+            hit.disabled = c.hint.is_some() || a.hit.is_some()
+            stay.disabled = c.hint.is_some() || a.stay.is_some()
+        }
+        c.buttons.push(hit)
+        c.buttons.push(stay)
+    }
+    c
+}
+
+priv fn announce(t: BrowserTable, winner: Option<u64>, active: Option<u64>) -> str {
+    if t.status == .Completed {
+        if winner.is_none() { return "over" }
+        if t.viewer_player_id == t.winner_player_id { return "won" }
+        return "winner"
+    }
+    if t.round_status == .Some(.Completed) { return "scored" }
+    if active.is_some() { return "deciding" }
+    "waiting"
+}
+
+priv fn render(t: BrowserTable, busy: bool) -> Screen {
+    let own: Option<Lane> = .None
+    let opponents: Vec<Lane> = []
+    let active: Option<u64> = .None
+    let winner: Option<u64> = .None
+    for i in 0..t.players.len() {
+        let row = lane(t, i)
+        if row.is_active { active = .Some(i) }
+        if t.winner_player_id == .Some(t.players[i].player_id.clone()) { winner = .Some(i) }
+        if row.is_viewer { own = .Some(row) } else { opponents.push(row) }
+    }
+    opponents.sort_by { a, b => t.players[a.index].seat_index.cmp(t.players[b.index].seat_index) }
+    let bar = controls(t, active)
+    let page: Vec<str> = ["header"]
+    let header: Vec<str> = []
+    let edit = t.status == .Setup && t.is_host == .Some(true)
+    let disabled = t.players.len() < flipx.MIN_PLAYERS
+    if t.permissions is .Some(a) {
+        edit = a.update_settings.is_none()
+        disabled = a.start_match.is_some()
+    }
+    if t.status == .Setup {
+        if t.lobby_code.is_some() { header.push("code") }
+        if edit { header.push("start") }
+        if t.viewer_player_id.is_none() { page.push("join") }
+        page.push("settings")
+    }
+    page.push("table")
+    Screen { lobby_actions: t.status == .Setup || own.is_none(), finished: t.status == .Completed,
+        page, header, viewer: own, columns: std.num.min(opponents.len(), 5), opponents, active, winner,
+        announcement: announce(t, winner, active), controls: bar, pending: busy || t.optimistic_turn.is_some(),
+        can_edit: edit, start_disabled: disabled, invite: if t.lobby_code is .Some(code) { .Some("?code=$code") } else { .None } }
+}
+
+@derive(std.Json)
+priv struct Interaction {
+    kind: str,
+    version: Option<i64>,
+    target: Option<str>,
+    value: Option<f64>,
+    name: Option<str>,
+    color: Option<str>,
+}
+
+priv fn request_template(kind: str) -> Request {
+    Request { kind: kind.clone(), expected_version: .None,
+        player_name: .None, player_color_id: .None, patch: .None, action: .None,
+        target_player_id: .None, deterministic_start: .None }
+}
+
+priv fn join_request(name: str, color: str) -> Request {
+    let req = request_template("JOIN")
+    req.player_name = .Some(name.clone())
+    req.player_color_id = .Some(color.clone())
+    req
+}
+
+priv fn command_for(move input: Interaction) -> Request fails { std.json.Bad } {
+    let r = request_template("")
+    if input.version is .Some(n) { r.expected_version = .Some(n.to_f64()) }
+    match input.kind {
+        "start" => { r.kind = "START_MATCH" }
+        "next" => { r.kind = "START_NEXT_ROUND" }
+        "preset" => {
+            r.kind = "UPDATE_SETTINGS"
+            for p in editor(0,0,0).presets { if input.target == .Some(p.id.clone()) { r.patch = .Some(p.settings.clone()) } }
+            if r.patch.is_none() { return missing("preset")? }
+        }
+        "points" | "maximum" => {
+            r.kind = "UPDATE_SETTINGS"
+            let value = input.value ?? missing("selected setting")?
+            r.patch = .Some(SettingsPatch {
+                target_score: if input.kind == "points" { .Some(value) } else { .None },
+                max_number_card_value: if input.kind == "maximum" { .Some(value) } else { .None },
+            })
+        }
+        "hit" | "stay" => {
+            r.kind = "TAKE_TURN"
+            r.action = if input.kind == "hit" { .Some(.Hit) } else { .Some(.Stay) }
+        }
+        "target" => { r.kind = "RESOLVE_ACTION"; r.target_player_id = input.target }
+        "join" => return join_request(input.name ?? missing("name")?,input.color ?? missing("color")?),
+        _ => return missing("interaction")?,
+    }
+    r
+}

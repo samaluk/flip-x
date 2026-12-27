@@ -20,13 +20,13 @@ export type PlayerColorId =
   | "stone"
   | "red";
 
-export type PlayerColor = {
+type PlayerColor = {
   id: PlayerColorId;
   label: string;
   swatchClass: string;
 };
 
-export const PLAYER_COLORS: readonly PlayerColor[] = [
+const PLAYER_COLORS: readonly PlayerColor[] = [
   // fallow-ignore-next-line code-duplication -- static swatch rows; require-static-classes forbids a shared `bg-player-${id}` template
   { id: "cyan", label: "Cyan", swatchClass: "bg-player-cyan text-player-cyan-foreground" },
   { id: "mint", label: "Mint", swatchClass: "bg-player-mint text-player-mint-foreground" },
@@ -72,11 +72,6 @@ export function getPlayerColor(colorId: string | null | undefined, fallbackIndex
       ((fallbackIndex % PLAYER_COLORS.length) + PLAYER_COLORS.length) % PLAYER_COLORS.length
     ]
   );
-}
-
-export function firstAvailablePlayerColorId(usedColorIds: Iterable<string>) {
-  const used = new Set(usedColorIds);
-  return PLAYER_COLORS.find((color) => !used.has(color.id))?.id ?? PLAYER_COLORS[0].id;
 }
 
 export function playerInitials(displayName: string) {

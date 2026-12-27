@@ -118,7 +118,7 @@ export class PlayerPage {
     };
   }
 
-  leave() {
+  unmountPage() {
     this.#root.unmount();
     this.paint();
     this.#page.remove();

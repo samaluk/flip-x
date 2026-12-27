@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { GameTableView } from "@/game/screens/game-table-view";
 import { vrtSnapshotMatchComplete, vrtSnapshotMidRound } from "@/tests/fixtures/vrt-game-snapshots";
 import { withIntlEn } from "@/tests/test-intl";

@@ -1,0 +1,106 @@
+namespace flipx.wire
+
+@derive(std.Json)
+priv struct Frame {
+    @std.Json(rename_all: "camelCase", rename: "type") kind: str,
+    @std.Json(omit_empty: true) session_id: Option<str>,
+    @std.Json(omit_empty: true) id: Option<str>,
+    @std.Json(omit_empty: true) request: Option<std.json.Value>,
+}
+
+@derive(std.Json)
+priv struct Connection {
+    @std.Json(rename_all: "camelCase") connected: bool,
+    opening: bool,
+    waiting: bool,
+    heard: i64,
+    delay: i64,
+    queue: Vec<Frame>,
+}
+
+@derive(std.Json)
+priv struct NetworkEvent {
+    kind: str,
+    session: str,
+    now: i64,
+    jitter: f64,
+    id: Option<str>,
+    request: Option<std.json.Value>,
+}
+
+@derive(std.Json)
+priv struct Effects {
+    @std.Json(rename_all: "camelCase") open: bool,
+    close: bool,
+    notify: bool,
+    retry: Option<f64>,
+    heartbeat: Option<i64>,
+    frames: Vec<Frame>,
+}
+
+const HEARTBEAT: i64 = 10000
+
+priv fn begin(mut c: Connection, mut effects: Effects, now: i64) {
+    c.opening = true
+    c.connected = false
+    c.waiting = true
+    c.heard = now
+    effects.open = true
+    effects.heartbeat = .Some(HEARTBEAT)
+}
+
+priv fn update(mut c: Connection, event: NetworkEvent) -> Effects {
+    let e = Effects { open: false, close: false, notify: false, retry: .None, heartbeat: .None, frames: [] }
+    let live = c.connected || c.opening
+    match event.kind {
+        "connect" => {
+            if !live { begin(mut c, mut e, event.now) }
+        }
+        "resume" | "reconnect" => {
+            if event.kind == "reconnect" || !live || event.now - c.heard > HEARTBEAT + 2000 {
+                e.close = true
+                e.notify = true
+                begin(mut c, mut e, event.now)
+            }
+        }
+        "open" => {
+            c.connected = true
+            c.opening = false
+            c.waiting = false
+            c.delay = 500
+            e.heartbeat = .Some(HEARTBEAT)
+            e.frames.push(Frame { kind: "hello", session_id: .Some(event.session.clone()), id: .None, request: .None })
+            for f in c.queue { e.frames.push(f.clone()) }
+            e.notify = true
+        }
+        "request" => {
+            let frame = Frame { kind: "request", session_id: .None, id: event.id.clone(), request: event.request.clone() }
+            if c.connected { e.frames.push(frame.clone()) }
+            c.queue.push(frame)
+            e.notify = true
+        }
+        "snapshot" | "reply" | "pong" => {
+            c.heard = event.now
+            if event.kind == "reply" { c.queue = [f.clone() for f in c.queue if f.id != event.id] }
+            if event.kind == "pong" { c.waiting = false }
+            e.notify = event.kind != "pong"
+        }
+        "beat" | "close" | "disconnect" => {
+            if event.kind == "beat" && live && !c.waiting {
+                c.waiting = true
+                e.frames.push(Frame { kind: "ping", session_id: .None, id: .None, request: .None })
+            } else {
+                c.connected = false
+                c.opening = false
+                e.close = true
+                if event.kind != "disconnect" {
+                    e.notify = true
+                    e.retry = .Some(c.delay.to_f64() * (0.5 + event.jitter / 2.0))
+                    c.delay = std.num.min(16000, c.delay * 2)
+                }
+            }
+        }
+        _ => {}
+    }
+    e
+}

@@ -1,7 +1,7 @@
 import type { ActionKind, ModifierCard, NumberCard } from "@/game/logic/card-types";
 import { scoreHands } from "@/game/engine/engine";
 import { createDefaultPlayerRoundState } from "@/game/logic/round-state";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 
 const MATCH_ID = "jz7abcd1234567890";
 const DEFAULT_SETTINGS = {

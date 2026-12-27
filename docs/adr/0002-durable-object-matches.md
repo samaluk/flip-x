@@ -11,8 +11,8 @@ The reason is testing. The Tear suite of #1343 drove real pages against a simula
 protocol that ran one mutation at a time. The backend we shipped was the part it could not explore.
 Now Tear drives the Worker, the socket client, the protocol and the page that we ship.
 
-- `game/application/match-room.ts` decides, without a server: state and request in, next state or a
-  typed `AppError` out. Rules stay in the Blood engine.
+- `game/application/match-room.ts` binds the Worker to Blood. Given a stored room, session,
+  command, time and randomness, Blood returns a rejection, a remembered version, or the next room.
 - `worker/match-room.ts` is the only code that touches storage and sockets. A match is **one stored
   value** that holds its state and its recent replies, so a move and the memory of having made it are
   saved together, in one billed row.

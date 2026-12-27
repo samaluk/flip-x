@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { createPlayerRoundStates, createRoundRuntime } from "@/tests/builders/round-runtime";
-import { buildMatchSnapshot } from "@/game/logic/view-models";
+import { buildMatchSnapshot } from "@/tests/builders/table-view";
 
 describe("pure match snapshot view model contract", () => {
   it("returns the expected top-level snapshot fields", () => {

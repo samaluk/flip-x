@@ -100,6 +100,7 @@ describe("HomeClient", () => {
       expect(mockPrefetch).toHaveBeenCalledWith("/game/match-123", { kind: PrefetchKind.FULL });
       expect(mockPush).toHaveBeenCalledWith("/game/match-123");
     });
+    expect(screen.getByRole("button", { name: "Create New Game" })).toBeEnabled();
   });
 
   it("switches to join flow, executes lookup then join, and navigates", async () => {
@@ -135,6 +136,7 @@ describe("HomeClient", () => {
       });
       expect(mockPush).toHaveBeenCalledWith("/game/match-join-456");
     });
+    expect(screen.getByRole("button", { name: "Join Game" })).toBeEnabled();
   });
 
   it("cancels join flow and returns to create flow", () => {
@@ -208,6 +210,7 @@ describe("HomeClient", () => {
     });
 
     expect(mockToast.error).toHaveBeenCalledWith("That name is already taken at this table.");
+    expect(screen.getByRole("button", { name: "Create New Game" })).toBeEnabled();
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -275,7 +278,28 @@ describe("HomeClient", () => {
     const [first, second] = mockJoinByCode.mock.calls.map(([request]) => request.playerColorId);
     expect(first).toBe("cyan");
     expect(second).not.toBe("cyan");
+    expect(mockFindLobby).toHaveBeenCalledTimes(2);
     expect(mockPush).toHaveBeenCalled();
+  });
+
+  it("allows a retry when the submission returns no result", async () => {
+    mockCreateMatch.mockResolvedValueOnce(undefined);
+    mockCreateMatch.mockResolvedValueOnce(Result.succeed({ matchId: "retry" }));
+    render(withIntlEn(<HomeClient />));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
+    const create = screen.getByRole("button", { name: "Create New Game" });
+
+    await act(async () => {
+      fireEvent.click(create);
+    });
+    expect(mockToast.error).toHaveBeenCalledExactlyOnceWith("Could not create the match.");
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(create).toBeEnabled();
+
+    await act(async () => {
+      fireEvent.click(create);
+    });
+    expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/retry");
   });
 
   it("shows fallback toast error on unexpected mutation exceptions for create", async () => {
@@ -291,6 +315,7 @@ describe("HomeClient", () => {
     });
 
     expect(mockToast.error).toHaveBeenCalledWith("Could not create the match.");
+    expect(screen.getByRole("button", { name: "Create New Game" })).toBeEnabled();
   });
 
   it("shows fallback toast error on unexpected mutation exceptions for join", async () => {
@@ -311,6 +336,7 @@ describe("HomeClient", () => {
     });
 
     expect(mockToast.error).toHaveBeenCalledWith("Could not join the game.");
+    expect(screen.getByRole("button", { name: "Join Game" })).toBeEnabled();
   });
 
   it("shows error toast when name exceeds maximum length", async () => {
@@ -342,4 +368,16 @@ describe("HomeClient", () => {
     expect(mockToast.error).toHaveBeenCalledWith("Please enter your name.");
     expect(mockJoinByCode).not.toHaveBeenCalled();
   });
+});
+
+it("keeps typed markup literal and preserves focus while the home view changes", () => {
+  render(withIntlEn(<HomeClient />));
+  const field = screen.getByLabelText("Your name");
+  field.focus();
+  fireEvent.change(field, { target: { value: "<b>Ada</b>" } });
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue("<b>Ada</b>");
+  fireEvent.click(screen.getByRole("button", { name: "Join Existing Game" }));
+  expect(screen.getByLabelText("Your name")).toBe(field);
+  expect(document.querySelector("b")).toBeNull();
 });

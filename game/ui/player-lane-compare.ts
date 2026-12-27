@@ -1,4 +1,4 @@
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 
 /**
  * Comparison helpers for `PlayerLane` memoization. These live in their own
@@ -7,8 +7,6 @@ import type { MatchSnapshot } from "@/game/logic/view-models";
  */
 
 export type SnapshotPlayer = MatchSnapshot["players"][number];
-
-export type LaneRoundStatus = SnapshotPlayer["roundStatus"];
 
 const PLAYER_LANE_MEMO_SCALAR_KEYS = [
   "isActive",

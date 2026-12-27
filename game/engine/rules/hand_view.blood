@@ -1,0 +1,69 @@
+namespace flipx.wire
+
+@derive(std.Json)
+priv struct HandInput {
+    @std.Json(rename_all: "camelCase") player: PublicPlayer,
+    is_dealer: Option<bool>,
+    is_viewer: Option<bool>,
+    is_action_source: Option<bool>,
+    is_self_targeting: Option<bool>,
+    incoming_action_kind: Option<flipx.ActionKind>,
+    @std.Json(rename: "flip3Remaining") remaining: Option<i64>,
+}
+
+@derive(std.Json)
+priv struct Tile {
+    card: flipx.Card,
+    active: bool,
+    @std.Json(omit_empty: true) variant: Option<str>,
+}
+
+@derive(std.Json)
+priv struct HandView {
+    cards: Vec<Tile>,
+    badges: Vec<str>,
+    pose: Option<str>,
+}
+
+priv fn append_actions(mut cards: Vec<Tile>, list: Vec<Action>, owner: str, received: bool, active: bool) {
+    let seen = Map.new<str, i64>()
+    for a in list {
+        let name = "$owner-${flipx.action_name(a.action_kind)}-${a.label}"
+        let repeat = seen.lookup(name) ?? 0
+        seen.insert(name.clone(), repeat + 1)
+        let card = flipx.Card { id: "$name-$repeat", face: .Action(a.action_kind), label: a.label.clone() }
+        cards.push(Tile { card, active, variant: if received { .Some("received") } else { .None } })
+    }
+}
+
+priv fn hand_view(move input: HandInput) -> HandView {
+    let p = input.player
+    let status = if p.bust_card.is_some() { flipx.Status.Busted } else { p.round_status }
+    let pose: Option<str> = match status {
+        .Busted => .Some("bust"),
+        .Stayed | .Frozen => .Some("stay"),
+        _ => .None,
+    }
+    let badges: Vec<str> = []
+    match status {
+        .Busted => badges.push("busted"),
+        .Stayed => badges.push("banked"),
+        .Frozen => badges.push("frozen"),
+        .Completed => badges.push("scored"),
+        .Active => {},
+        _ => badges.push("waiting"),
+    }
+    if input.is_dealer == .Some(true) { badges.push("dealer") }
+    if input.is_viewer == .Some(true) { badges.push("you") }
+    else if p.is_online { badges.push("online") }
+    if input.is_self_targeting == .Some(true) { badges.push("self") }
+    if input.incoming_action_kind.is_some() { badges.push("incoming") }
+    if (input.remaining ?? 0) > 0 { badges.push("draw") }
+    let cards: Vec<Tile> = []
+    for card in move p.modifier_cards { cards.push(Tile { card, active: false, variant: .None }) }
+    for card in move p.number_cards { cards.push(Tile { card, active: false, variant: .None }) }
+    if p.bust_card is .Some(c) { cards.push(Tile { card: c.clone(), active: false, variant: .None }) }
+    append_actions(mut cards, p.held_action_cards, "${p.player_id}-held", false, input.is_action_source == .Some(true))
+    append_actions(mut cards, p.received_action_cards, "${p.player_id}-received", true, false)
+    HandView { cards, badges, pose }
+}

@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { ActionCard, CardValue, ModifierCard, NumberCard } from "../../game/logic/card-types";
-import { DEFAULT_GAME_SETTINGS } from "../../game/logic/game-settings";
+import { settingsEditor } from "../../game/logic/game-settings";
 import type { MatchState } from "../../game/logic/match-state";
 
 const optional = Schema.optionalKey;
@@ -168,7 +168,7 @@ export function convertMatch(tables: ConvexTables, match: ConvexMatch): MatchSta
     status: match.status,
     version: match.version,
     targetScore: match.targetScore,
-    maxNumberCardValue: match.maxNumberCardValue ?? DEFAULT_GAME_SETTINGS.maxNumberCardValue,
+    maxNumberCardValue: match.maxNumberCardValue ?? settingsEditor(0).defaultMax,
     currentRoundNumber: match.currentRoundNumber,
     dealerSeat: match.dealerSeat,
     hostPlayerId: match.hostPlayerId ?? null,

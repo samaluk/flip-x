@@ -1,0 +1,57 @@
+namespace flipx.wire
+
+@derive(std.Json)
+pub struct Node {
+    tag: str,
+    body: str,
+    @std.Json(omit_empty: true) props: Map<str, str>,
+    @std.Json(omit_empty: true) children: Vec<Node>,
+}
+
+priv fn el(tag: str, body: str, move children: Vec<Node>) -> Node {
+    Node { tag: tag.clone(), body: body.clone(), props: Map.new<str,str>(), children }
+}
+
+pub fn Node.attr(move n: Node, name: str, value: str) -> Node {
+    n.props.insert(name.clone(), value.clone())
+    n
+}
+
+priv fn txt(value: str) -> Node { el("#", value, []) }
+priv fn msg(key: str) -> Node { el("@", key, []) }
+priv fn div(cls: str, move nodes: Vec<Node>) -> Node { el("div", cls, move nodes) }
+priv fn span(cls: str, move nodes: Vec<Node>) -> Node { el("span", cls, move nodes) }
+priv fn icon(name: str, cls: str) -> Node { el(name, cls, []).attr("aria-hidden","true") }
+
+priv fn error_view(message: str) -> Node {
+    div("flex min-h-svh flex-1 items-center justify-center px-4", [
+        div("w-full max-w-md space-y-6 text-center", [
+            div("mx-auto flex size-12 items-center justify-center rounded-full bg-destructive/10", [
+                icon("AlertCircleIcon","size-6 text-destructive")
+            ]),
+            div("space-y-2", [
+                el("h2","font-heading text-xl font-medium tracking-tight text-foreground",[msg("Game.loadFailure")]),
+                el("p","text-sm leading-relaxed text-muted-foreground",[txt(message)])
+            ]),
+            el("Button","mx-auto",[msg("Game.retry")]).attr("variant","outline").attr("click","retry")
+        ])
+    ])
+}
+
+pub fn Node.key(move n: Node, id: str) -> Node { n.attr("key", id) }
+pub fn Node.disabled(move n: Node, disabled: bool) -> Node {
+    if disabled { return n.attr("disabled", "true") }
+    n
+}
+
+pub fn Node.bind(move n: Node, name: str, move value: Node) -> Node {
+    n.children.push(el(":", name, [value]))
+    n
+}
+
+priv fn button(size: str, variant: str, cls: str, move children: Vec<Node>) -> Node {
+    el("Button", cls, move children).attr("size", size).attr("variant", variant)
+}
+
+priv fn paragraph(cls: str, move content: Node) -> Node { el("p", cls, [content]) }
+priv fn empty() -> Node { el("-", "", []) }

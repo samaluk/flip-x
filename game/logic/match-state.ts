@@ -11,7 +11,6 @@ const SeatedPlayer = Schema.Struct({
   seatIndex: Schema.Number,
   totalScore: Schema.Number,
 });
-export type SeatedPlayer = (typeof SeatedPlayer)["Type"];
 
 const LatestEvent = Schema.Struct({
   eventType: Schema.String,

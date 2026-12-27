@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  DEFAULT_PLAYER_COLOR_ID,
-  deserializePlayerColorId,
-  resolvePlayerColorId,
-} from "@/shared/lib/player-local-prefs";
+import { DEFAULT_PLAYER_COLOR_ID, deserializePlayerColorId } from "@/shared/lib/player-local-prefs";
+
+import { setupScreen } from "@/game/client/setup";
+import type { PlayerColorId } from "@/shared/lib/player-colors";
+const resolvePlayerColorId = (color: PlayerColorId, used: string[]) =>
+  setupScreen({ color, used, session: "session", name: "Ada" }).selectedColorId;
 
 describe("player-local-prefs", () => {
   describe("deserializePlayerColorId", () => {

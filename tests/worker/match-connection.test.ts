@@ -212,3 +212,23 @@ describe("a healthy connection when the network returns", () => {
     path.stop();
   });
 });
+
+it("greets the room before flushing requests queued offline in submission order", async () => {
+  const { matchId } = await server.createMatch(host, "Host");
+  const client = new MatchConnection(server.url.href, matchId, host);
+  const update = (expectedVersion: number, targetScore: number) =>
+    client.request({ type: "UPDATE_SETTINGS", expectedVersion, patch: { targetScore } });
+  const first = update(0, 250);
+  const second = update(1, 300);
+  expect(client.getView().pending).toHaveLength(2);
+  client.connect();
+  try {
+    await Promise.all([first, second]);
+    expect(client.getView()).toMatchObject({
+      pending: [],
+      snapshot: { version: 2, targetScore: 300 },
+    });
+  } finally {
+    client.disconnect();
+  }
+});

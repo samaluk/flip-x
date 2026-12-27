@@ -1,6 +1,54 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { calculateRoundHistory } from "@/game/logic/round-history";
+import { MatchTable } from "@/tests/builders/match-table";
+import { createRoundRuntime } from "@/tests/builders/round-runtime";
+import { createDefaultPlayerRoundState } from "@/game/logic/round-state";
+type MatchStatus = "setup" | "in_progress" | "completed";
+
+type PlayerScoreSummary = {
+  playerId: string;
+  totalScore: number;
+  seatIndex: number;
+};
+
+type CompletedRoundSummary = {
+  roundNumber: number;
+  scoreByPlayerId: Map<string, number>;
+};
+
+type ProjectedRoundSummary = {
+  roundNumber: number;
+  pointsAtRiskByPlayerId: Map<string, number>;
+};
+
+function calculateRoundHistory(args: {
+  targetScore: number;
+  currentRoundNumber: number;
+  matchStatus: MatchStatus;
+  players: PlayerScoreSummary[];
+  completedRounds: CompletedRoundSummary[];
+  projectedRound: ProjectedRoundSummary | null;
+}) {
+  const table = MatchTable.open("Host");
+  table.state = {
+    ...table.state,
+    ...args,
+    status: args.matchStatus,
+    players: args.players.map((p) => ({ ...p, sessionId: p.playerId, displayName: p.playerId })),
+    completedRounds: args.completedRounds.map((r) => ({
+      roundNumber: r.roundNumber,
+      scores: Object.fromEntries(r.scoreByPlayerId),
+    })),
+    round: args.projectedRound
+      ? createRoundRuntime({ roundNumber: args.projectedRound.roundNumber })
+      : null,
+    hands: args.players.map((p) => ({
+      ...createDefaultPlayerRoundState(p.playerId),
+      pointsAtRisk: args.projectedRound?.pointsAtRiskByPlayerId.get(p.playerId) ?? 0,
+    })),
+  };
+  return table.seenBy("Guest").roundHistory;
+}
 
 const players = [
   { playerId: "p1", totalScore: 45, seatIndex: 0 },

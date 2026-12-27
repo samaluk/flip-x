@@ -1,11 +1,8 @@
 "use client";
 
-import { AlertCircleIcon } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { View } from "@/game/ui/view";
 import { useEffect } from "react";
 import { usePostHog } from "@posthog/next";
-
-import { Button } from "@/shared/ui/button";
 
 export type GameErrorContentProps = {
   error: Error;
@@ -15,7 +12,6 @@ export type GameErrorContentProps = {
 };
 
 export function GameErrorContent({ error, retry, locale, matchId }: GameErrorContentProps) {
-  const t = useExtracted("Game");
   const posthog = usePostHog();
 
   useEffect(() => {
@@ -32,21 +28,6 @@ export function GameErrorContent({ error, retry, locale, matchId }: GameErrorCon
   }, [error, locale, matchId, posthog]);
 
   return (
-    <div className="flex min-h-svh flex-1 items-center justify-center px-4">
-      <div className="w-full max-w-md space-y-6 text-center">
-        <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-destructive/10">
-          <AlertCircleIcon className="size-6 text-destructive" />
-        </div>
-        <div className="space-y-2">
-          <h2 className="font-heading text-xl font-medium tracking-tight text-foreground">
-            {t("Could not load the match")}
-          </h2>
-          <p className="text-sm leading-relaxed text-muted-foreground">{error.message}</p>
-        </div>
-        <Button variant="outline" onClick={() => retry()} className="mx-auto">
-          {t("Try again")}
-        </Button>
-      </div>
-    </div>
+    <View request={{ errorPage: { message: error.message } }} bindings={{ click: { retry } }} />
   );
 }

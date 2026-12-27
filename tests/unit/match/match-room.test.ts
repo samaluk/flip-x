@@ -1,11 +1,58 @@
 import { Effect, Result } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createMatch } from "@/game/application/match-room";
+import { createMatch, decideRequest, hasReply } from "@/game/application/match-room";
 import { stackedDeck } from "@/tests/builders/cards";
 import { MatchTable, sessionOf } from "@/tests/builders/match-table";
 
 describe("lobby", () => {
+  it("changes who can start without consuming a version when a second player joins", () => {
+    const table = MatchTable.open("Host");
+    const start = { type: "START_MATCH", expectedVersion: 0 } as const;
+    const edit = {
+      type: "UPDATE_SETTINGS",
+      expectedVersion: 0,
+      patch: { targetScore: 250 },
+    } as const;
+    expect(table.seenBy("Host").permissions).toMatchObject({
+      startMatch: "InsufficientPlayers",
+      updateSettings: null,
+      join: null,
+    });
+    expect(table.rejection("Host", start)).toBe("InsufficientPlayers");
+    expect(table.rejection("Host", edit)).toBeNull();
+
+    table.send("Guest", { type: "JOIN", playerName: "Guest" });
+
+    expect(table.seenBy("Host")).toMatchObject({
+      viewerPlayerId: "match-1:0",
+      version: 0,
+      isHost: true,
+    });
+    expect(table.seenBy("Guest")).toMatchObject({
+      viewerPlayerId: "match-1:1",
+      version: 0,
+      isHost: false,
+    });
+    expect(table.seenBy("Host").permissions).toMatchObject({
+      startMatch: null,
+      updateSettings: null,
+    });
+    expect(table.seenBy("Guest").permissions).toMatchObject({
+      startMatch: "NotHost",
+      updateSettings: "NotHost",
+    });
+    expect(table.seenBy("Observer").permissions).toMatchObject({
+      startMatch: "PlayerNotJoined",
+      updateSettings: "NotHost",
+    });
+    expect(table.rejection("Observer", start)).toBe("PlayerNotJoined");
+    expect(table.rejection("Observer", edit)).toBe("NotHost");
+    expect(table.rejection("Guest", start)).toBe("NotHost");
+    expect(table.rejection("Guest", edit)).toBe("NotHost");
+    expect(table.send("Host", start)).toMatchObject({ version: 1, status: "in_progress" });
+  });
+
   it("opens with the host seated and lets a guest join in their color", () => {
     const table = MatchTable.open("Host");
     expect(table.seenBy("Host")).toMatchObject({
@@ -108,6 +155,15 @@ describe("game", () => {
       stackedDeck([1, 2, 3, "freeze", 5]),
     );
     const { pendingAction, players } = table.send("Host", table.turn("hit"));
+    expect(table.seenBy("Host").permissions).toMatchObject({
+      resolveAction: null,
+      targets: pendingAction?.eligibleTargetIds,
+      hit: "InvalidTurn",
+    });
+    expect(table.seenBy("Guest").permissions).toMatchObject({
+      resolveAction: "InvalidAction",
+      targets: [],
+    });
     expect(pendingAction?.actionKind).toBe("freeze");
 
     const resolved = table.send("Host", {
@@ -168,4 +224,34 @@ describe("game", () => {
     expect(seen).not.toContain(sessionOf("Guest"));
     expect(seen).not.toContain("card-2");
   });
+});
+
+it("honors stored replies at upgrade and expires them at the exact deadline", () => {
+  const table = MatchTable.open("Host", "Guest");
+  const sessionId = sessionOf("Host");
+  const reply = { sessionId, id: "before-upgrade", version: 0, expiresAt: 300000 };
+  const room = { match: table.state, replies: [reply] };
+  const request = {
+    type: "UPDATE_SETTINGS",
+    expectedVersion: 0,
+    patch: { targetScore: 250 },
+  } as const;
+  const retry = (now: number) =>
+    decideRequest(room, sessionId, request, { id: reply.id, now, allowStacked: false });
+  expect(hasReply(room, sessionId, reply.id, 299999)).toBe(true);
+  expect(hasReply(room, sessionOf("Guest"), reply.id, 299999)).toBe(false);
+  expect(retry(299999)).toEqual({ outcome: { accepted: { version: 0 } } });
+  expect(hasReply(room, sessionId, reply.id, 300000)).toBe(false);
+  expect(retry(300000)).toMatchObject({
+    outcome: { accepted: { version: 1 } },
+    next: { match: { targetScore: 250 }, replies: [{ ...reply, version: 1, expiresAt: 600000 }] },
+  });
+});
+
+it("uses browser name length and case rules for international names", () => {
+  const table = MatchTable.open("Álex");
+  const join = (playerName: string) => table.rejection("Guest", { type: "JOIN", playerName });
+  expect(join("  áLEX ")).toBe("NameAlreadyTaken");
+  expect(join("🤿".repeat(10))).toBeNull();
+  expect(join("🤿".repeat(10) + "!")).toBe("InvalidPlayerName");
 });

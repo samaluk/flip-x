@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 
 import {
+  type CommandRejected,
   type EngineCommand,
   type EngineOutcome,
   type EnginePosition,
@@ -38,7 +39,10 @@ export function accept(position: EnginePosition, command: EngineCommand): Engine
   return Effect.runSync(executeCommand(position, command));
 }
 
-export function rejectionOf(position: EnginePosition, command: EngineCommand) {
+export function rejectionOf(
+  position: EnginePosition,
+  command: EngineCommand,
+): CommandRejected["reason"] {
   return Effect.runSync(Effect.flip(executeCommand(position, command))).reason;
 }
 

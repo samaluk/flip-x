@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useId } from "react";
 
 /** Fan motif for modifier cards (top / bottom) */
 export function ModifierShellFan({
@@ -19,8 +19,7 @@ export function ModifierShellFan({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden
-      // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unnecessary-type-assertion
-      style={{ transform: flip ? "rotate(180deg)" : undefined } as CSSProperties}
+      style={{ transform: flip ? "rotate(180deg)" : undefined }}
     >
       <path
         d="M60 4 L20 28 L100 28 Z"
@@ -173,6 +172,37 @@ export function FannedCardsIcon({ className }: { className?: string }) {
         stroke="#2E4095"
         strokeWidth={1.2}
       />
+    </svg>
+  );
+}
+
+export function ZeroGlyph({ className }: { className: string }) {
+  const gid = "flip-x-zero-grad-" + useId().replace(/:/g, "");
+  return (
+    <svg className={className} viewBox="0 0 56 76" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+      <defs>
+        <linearGradient id={gid} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ed1c24" />
+          <stop offset="18%" stopColor="#2D368E" />
+          <stop offset="36%" stopColor="#fde96b" />
+          <stop offset="54%" stopColor="#6ca8d2" />
+          <stop offset="72%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#ed1c24" />
+        </linearGradient>
+      </defs>
+      <text
+        x="50%"
+        y="64"
+        textAnchor="middle"
+        fontSize="72"
+        fontWeight={900}
+        stroke="#2D368E"
+        strokeWidth={4}
+        fill={`url(#${gid})`}
+        style={{ fontFamily: "var(--font-sans), system-ui, sans-serif" }}
+      >
+        0
+      </text>
     </svg>
   );
 }

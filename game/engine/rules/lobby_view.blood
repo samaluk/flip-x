@@ -1,0 +1,129 @@
+namespace flipx.wire
+
+priv fn setting(label: str, value: str) -> Node {
+    div("rounded-xl border border-border/70 bg-background/30 px-3 py-2",[
+        el("dt","text-xs text-muted-foreground",[msg("GameSettings.$label")]),
+        el("dd","mbs-0.5 font-medium",[txt(value)])
+    ])
+}
+
+priv fn select_setting(label: str, selected: i64, values: Vec<i64>, busy: bool) -> Node {
+    let options: Vec<Node> = []
+    for n in values { options.push(el("option","",[txt("$n")]).key("$n").attr("value","$n")) }
+    el("label","grid gap-1.5 text-sm",[
+        span("font-medium",[msg("GameSettings.$label")]),
+        el("select","settings-select",move options).attr("value","$selected").attr("change",label).disabled(busy)
+    ])
+}
+
+priv fn settings_editor(count: u64, s: Settings, busy: bool) -> Node {
+    let spec = editor(count,s.target_score,s.max_number_card_value)
+    let tiles: Vec<Node> = []
+    for p in spec.presets {
+        let variant = if p.active { "default" } else if p.recommended { "outline-accent" } else { "outline" }
+        tiles.push(button("tile",variant,"",[
+            span("flex w-full items-center justify-between gap-2",[
+                span("",[msg("GameSettings.${p.id}")]),
+                if p.recommended { span("rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary",[msg("GameSettings.recommended")]) } else { empty() }
+            ]),
+            span("text-xs text-muted-foreground group-data-[slot=button]:text-current/70",[msg("GameSettings.${p.id}Tip")])
+        ]).key(p.id).attr("type","button").attr("click","preset").attr("data",p.id).disabled(busy))
+    }
+    let advanced = el("Accordion","",[el("AccordionItem","",[
+        el("AccordionTrigger","",[msg("GameSettings.advanced")]),
+        el("AccordionContent","",[
+            div("grid gap-4 pbs-2 sm:grid-cols-2",[
+                select_setting("target",s.target_score,spec.targets,busy),
+                select_setting("max",s.max_number_card_value,spec.maxima,busy)
+            ]),
+            paragraph("mbs-3 text-sm text-muted-foreground",msg("GameSettings.deck")
+                .attr("maxNumberCardValue","${s.max_number_card_value}").attr("maxModifierValue","${s.modifier_range.max}"))
+        ])
+    ]).attr("value","advanced")])
+    div("space-y-4",[
+        paragraph("text-xs text-muted-foreground",msg("GameSettings.recommendedFor").bind("preset",msg("GameSettings.${spec.recommended}"))),
+        div("space-y-4",[div("grid gap-2 md:grid-cols-3",move tiles),advanced])
+    ])
+}
+
+priv fn settings_panel(t: BrowserTable, s: Settings, busy: bool) -> Node {
+    el("section","surface-elevated rounded-2xl p-4 text-foreground sm:p-5",[
+        div("flex flex-col gap-4",[
+            div("flex min-w-0 items-center gap-2.5",[
+                icon("Settings2Icon","size-5 shrink-0 text-primary"),
+                el("h2","font-heading text-base font-medium tracking-tight",[msg("GameSettings.title")])
+            ]),
+            div("space-y-4",[
+                if t.status != .Setup { span("inline-block rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground",[msg("GameSettings.locked")]) } else { empty() },
+                el("dl","grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4",[
+                    setting("target","${s.target_score}"),setting("cards","0-${s.max_number_card_value}"),
+                    setting("modifiers","+2 to +${s.modifier_range.max}, x2"),setting("mode",s.mode_label)
+                ])
+            ]),
+            if render(t,busy).can_edit { settings_editor(t.players.len(),s,busy) } else { empty() }
+        ])
+    ])
+}
+
+priv fn lobby_code(code: str, copied: bool) -> Node {
+    el("output","surface-elevated flex items-center gap-3 rounded-xl px-5 py-3",[
+        span("font-mono text-3xl font-bold tracking-widest text-foreground",[txt(code)]),
+        button("sm","outline","",[
+            icon(if copied { "CheckIcon" } else { "CopyIcon" },"size-4"),
+            msg(if copied { "LobbyCodeDisplay.copied" } else { "LobbyCodeDisplay.copy" })
+        ]).attr("click","copy")
+    ]).bind("aria-label",msg("LobbyCodeDisplay.label"))
+}
+
+priv fn start_button(disabled: bool, pending: bool) -> Node {
+    el("motionForm","",[
+        el("Button","",[
+            icon("PlayIcon","size-4"), msg(if pending { "StartGameButton.pending" } else { "StartGameButton.start" })
+        ]).attr("size","pill").attr("type","submit").disabled(disabled || pending)
+    ]).attr("action","start").attr("motion","tap")
+}
+
+@derive(std.Json)
+priv struct JoinFields { name: str, color: str, used: Vec<str>, busy: bool, trimmed: str }
+
+priv fn seat_form(fields: JoinFields) -> Node {
+    div("surface-elevated rounded-2xl p-6",[
+        el("h2","font-heading text-lg font-medium tracking-tight text-foreground",[msg("Game.joinTitle")]),
+        paragraph("mbs-1 mbe-4 text-sm text-muted-foreground",msg("Game.joinTip")),
+        el("form","flex flex-col gap-4 sm:max-w-md",[
+            div("flex gap-3",[
+                el("Input","max-w-xs",[]).attr("value",fields.name).attr("change","name").bind("placeholder",msg("Game.name")).attr("maxLength","20"),
+                el("Button","",[msg("Game.join")]).attr("type","submit").disabled(fields.busy || fields.trimmed.is_empty())
+            ]),
+            color_picker("Game.color",fields.color,fields.used)
+        ]).attr("action","join")
+    ])
+}
+
+priv fn match_page(t: BrowserTable, fields: JoinFields) -> Node {
+    let screen = render(t,false)
+    let actions: Vec<Node> = []
+    for item in screen.header { actions.push(el("slot",item,[]).attr("data",if item == "code" { t.lobby_code.clone().unwrap_or("") } else if screen.start_disabled { "disabled" } else { "" })) }
+    let cls = if screen.lobby_actions { "flex flex-wrap items-center justify-between gap-3 pe-24 sm:pe-28" } else { "flex justify-end pe-24 sm:pe-28" }
+    let header = div(cls,[
+        if screen.lobby_actions { div("flex flex-wrap items-center gap-3",move actions) } else { empty() },
+        button("sm",if screen.lobby_actions { "outline" } else { "ghost" },"",[
+            icon("LinkIcon",""),span("hidden sm:inline",[msg("Game.invite")])
+        ]).attr("click","invite").attr("data",screen.invite.unwrap_or(""))
+    ])
+    let panels: Vec<Node> = []
+    for item in screen.page {
+        match item {
+            "header" => panels.push(header.clone().key(item)),
+            "join" => panels.push(seat_form(fields).key(item)),
+            _ => panels.push(el("slot",item,[])),
+        }
+    }
+    el("main","mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-3 pbs-4 pbe-6 sm:gap-5 sm:px-5 sm:pbs-5 sm:pbe-8 lg:px-6",move panels)
+}
+
+priv fn alert_view(title: str, body: str) -> Node {
+    div("mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8",[
+        el("Alert","",[el("AlertTitle","",[txt(title)]),el("AlertDescription","",[txt(body)])])
+    ])
+}

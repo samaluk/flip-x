@@ -1,0 +1,142 @@
+namespace flipx.wire
+
+priv fn table_badges(t: BrowserTable, screen: Screen) -> Node {
+    let state = match t.status { .Setup => "setup", .InProgress => "in_progress", .Completed => "completed" }
+    let badges: Vec<Node> = [
+        el("Badge","",[msg("GameTable.$state")]).attr("variant","outline").attr("data-slot","match-status").attr("data-status",state),
+        el("Badge","hidden sm:inline-flex",[msg("GameTable.dealer").attr("n","${t.dealer_seat + 1}")]).attr("variant","outline")
+    ]
+    if screen.winner is .Some(i) {
+        badges.push(el("Badge","max-w-48",[
+            icon("TrophyIcon","size-3"),span("truncate",[msg("GameTable.winnerName").attr("name",t.players[i].display_name)])
+        ]).attr("variant","default").attr("data-slot","match-winner"))
+    }
+    if screen.active is .Some(i) {
+        badges.push(el("Badge","max-w-48",[
+            icon("UserRoundIcon","size-3"),span("truncate",[msg("GameTable.turn").attr("name",t.players[i].display_name)])
+        ]).attr("variant","default"))
+    }
+    if screen.pending {
+        badges.push(el("Badge","",[
+            icon("RefreshCwIcon","size-3 animate-spin"),span("hidden sm:inline",[msg("GameTable.updating")])
+        ]).attr("variant","secondary").attr("aria-live","polite"))
+    }
+    div("ms-auto flex flex-wrap items-center gap-1.5",move badges)
+}
+
+priv fn table_call(t: BrowserTable, s: Screen) -> Node {
+    let label = msg("GameTable.${s.announcement}")
+    if s.winner is .Some(i) {
+        label = label.attr("name",t.players[i].display_name).attr("points","${t.players[i].total_score}")
+    } else if s.active is .Some(i) { label = label.attr("name",t.players[i].display_name) }
+    let viewer = if s.viewer is .Some(v) {
+        msg("GameTable.viewer").attr("name",t.players[v.index].display_name)
+    } else { msg("GameTable.observer") }
+    div("space-y-0.5",[
+        div("text-xs font-medium tracking-wide text-muted-foreground uppercase",[msg("GameTable.call")]),
+        div("text-sm leading-snug text-foreground",[
+            span("",[if s.finished { label.clone() } else { empty() }]).attr("aria-live","polite").attr("data-slot","match-result"),
+            if s.finished { empty() } else { label }
+        ]),
+        div("text-xs text-muted-foreground",[viewer])
+    ])
+}
+
+priv fn latest_resolution(event: Option<Latest>) -> Node {
+    let names = if event is .Some(e) && e.player_names is .Some(n) && !n.is_empty() {
+        div("text-xs text-muted-foreground",[txt(n)])
+    } else { empty() }
+    div("space-y-0.5 border-bs border-border pbs-2.5 sm:border-s sm:border-bs-0 sm:ps-4 sm:pbs-0",[
+        div("flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase",[
+            icon("AlertTriangleIcon","size-3"),msg("GameTable.latest")
+        ]),
+        div("text-sm leading-snug text-foreground",[event_text(event)]).attr("data-slot","game-latest-resolution"),
+        names
+    ])
+}
+
+priv fn hud(t: BrowserTable, screen: Screen, id: str) -> Node {
+    let title = msg("GameTable.title").attr("id",id)
+    el("section","surface-elevated overflow-hidden rounded-2xl text-foreground",[
+        div("flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5",[
+            div("flex min-w-0 items-center gap-2.5",[
+                icon(if screen.finished { "TrophyIcon" } else { "CircleDotIcon" },"size-5 shrink-0 text-primary"),
+                div("flex min-w-0 flex-col leading-tight",[
+                    el("h1","truncate font-heading text-sm font-medium tracking-tight text-foreground sm:text-base",[title.clone()]),
+                    span("text-xs text-muted-foreground",[
+                        msg("GameTable.race").attr("round","${t.current_round_number}").attr("target","${t.target_score}")
+                    ])
+                ])
+            ]),
+            table_badges(t,screen)
+        ]),
+        div("grid gap-3 border-bs border-border px-4 py-2.5 sm:grid-cols-2 sm:px-5",[
+            table_call(t,screen),latest_resolution(t.latest_event)
+        ])
+    ]).bind("aria-label",move title)
+}
+
+priv fn lane_slot(row: Lane) -> Node {
+    el("slot","lane",[]).attr("data",std.json.encode<Lane>(row))
+}
+
+priv fn opponents_view(t: BrowserTable, s: Screen, frozen: bool) -> Node {
+    let grids: Vec<str> = ["","grid-cols-1","grid-cols-1 sm:grid-cols-2","grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+        "grid-cols-2 lg:grid-cols-4","grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"]
+    let rows: Vec<Node> = []
+    for row in s.opponents {
+        let id = t.players[row.index].player_id.clone()
+        let lane = lane_slot(row)
+        rows.push(if frozen { div("",[lane]).key(id) } else { el("motion","",[lane]).key(id).attr("motion","item") })
+    }
+    let grid = "grid gap-3 ${grids[s.columns]}"
+    el("section","space-y-2",[
+        div("flex items-center justify-between px-1",[
+            div("flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase",[
+                icon("UsersIcon","size-3.5"),span("",[msg("GameTable.opponents")]),span("text-muted-foreground/60",[txt("·")]),
+                span("tabular-nums",[txt("${s.opponents.len()}")])
+            ])
+        ]),
+        if frozen { div(grid,move rows) } else { el("motion",grid,move rows).attr("motion","list") }
+    ]).bind("aria-label",msg("GameTable.opponents"))
+}
+
+priv fn history_section() -> Node {
+    el("Card","w-full",[el("CardContent","",[
+        el("Accordion","",[
+            el("AccordionItem","",[
+                el("AccordionTrigger","",[msg("RoundHistory.title")]).attr("size","lg"),
+                el("AccordionContent","",[el("slot","history",[])])
+            ]).attr("value","history"),
+            el("AccordionItem","",[
+                el("AccordionTrigger","",[msg("RoundHistory.breakdown")]).attr("size","lg"),
+                el("AccordionContent","",[
+                    div("px-5 pbs-2",[paragraph("text-sm text-muted-foreground",msg("RoundHistory.help"))]),
+                    el("slot","summary",[])
+                ])
+            ]).attr("value","breakdown")
+        ]).attr("selection","sections")
+    ])])
+}
+
+priv fn table_view(t: BrowserTable, busy: bool, id: str, frozen: bool) -> Node {
+    let s = render(t,busy)
+    let panels: Vec<Node> = [hud(t,s,id).key("hud")]
+    if !s.opponents.is_empty() { panels.push(opponents_view(t,s,frozen).key("opponents")) }
+    if s.viewer is .Some(own) {
+        panels.push(el("section","space-y-2",[
+            div("px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase",[msg("GameTable.hand")]),
+            lane_slot(own)
+        ]).key("hand").bind("aria-label",msg("GameTable.hand")))
+    }
+    panels.push(history_section().key("history"))
+    if !s.controls.buttons.is_empty() || s.controls.prompt.is_some() {
+        let controls = turn_controls(s.controls)
+        panels.push(el("section","surface-elevated hidden rounded-2xl px-4 py-3 lg:block",[controls.clone()])
+            .key("desktop").bind("aria-label",msg("GameTable.actions")))
+        panels.push(el("section","sticky inset-be-0 z-30 max-h-svh overflow-y-auto border-bs border-border bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden",[
+            div("mx-auto max-w-5xl",[controls])
+        ]).key("mobile").bind("aria-label",msg("GameTable.actions")))
+    }
+    div("flex flex-col gap-4 pbe-4",move panels)
+}

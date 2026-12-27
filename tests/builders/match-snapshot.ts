@@ -1,4 +1,4 @@
-import { buildMatchSnapshot } from "@/game/logic/view-models";
+import { buildMatchSnapshot } from "@/tests/builders/table-view";
 
 import { playerRoundState } from "./player-round-state";
 

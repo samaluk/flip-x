@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { TurnControls } from "@/game/ui/turn-controls";
-import type { MatchSnapshot } from "@/game/logic/view-models";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { withIntlEn } from "@/tests/test-intl";
 
 function snapshot(): MatchSnapshot {
@@ -103,4 +103,22 @@ describe("round flow UI", () => {
     expect(screen.getByRole("button", { name: /drawing/i })).toBeDisabled();
     expect(screen.getByRole("button", { name: /stay for alex/i })).toBeDisabled();
   });
+});
+
+it("disables a draw when the room reports an exhausted deck and still allows staying", () => {
+  renderTurnControls({
+    ...snapshot(),
+    permissions: {
+      join: null,
+      updateSettings: "InvalidMatchState",
+      startMatch: "InvalidMatchState",
+      startNextRound: "InvalidMatchState",
+      hit: "DeckExhausted",
+      stay: null,
+      resolveAction: "InvalidAction",
+      targets: [],
+    },
+  });
+  expect(screen.getByRole("button", { name: /hit for alex/i })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /stay for alex/i })).toBeEnabled();
 });

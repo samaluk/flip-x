@@ -9,14 +9,22 @@ Every gameplay rule lives in `game/engine/rules/` and is written in
 scoring, round completion, dealer rotation, the winner, and which commands are allowed. There is no
 TypeScript copy.
 
-`game/engine/engine.ts` is the only way in. `executeCommand` takes a position and a command and
-answers the next position with its events and scores, or a typed rejection. `scoreHands` scores the
-hands in a snapshot. Both send one JSON request to one exported function and decode the answer with
-an Effect schema. Loading, persistence, sessions, versions and idempotency live outside it, since
-[ADR 2](0002-durable-object-matches.md) in the match Worker.
+[Issue #1368](https://github.com/samaluk/flip-x/issues/1368) extends the module to the whole match.
+`game/logic/wasm-module.ts` passes JSON to one exported function. The application and browser
+bindings decode the results with Effect schemas. The original `executeCommand` and `scoreHands`
+bindings remain for rule tests and fixtures. [ADR 2](0002-durable-object-matches.md) covers storage
+and delivery.
 
 The module is deterministic and imports nothing from the host. A shuffled deck needs a 64-bit seed,
 which the host draws from Effect's `Random`.
+
+## Browser views
+
+The browser runs the same module as the Worker. It can build the home page before opening a socket,
+then render a viewer's match from a snapshot. Blood builds keyed element trees and names the actions.
+The React adapter applies those trees through a fixed set of elements, design-system components and
+event bindings. This keeps focus, keyboard input, localization and animation on their existing platform
+implementations. [Repository layout](../repo-layout.md) describes the boundary.
 
 ## The committed artifact
 

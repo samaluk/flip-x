@@ -9,6 +9,8 @@ import {
   withTwoPlayerMatch,
 } from "./helpers/match";
 
+const winner = (page: Page) => page.locator('[data-slot="match-winner"]');
+
 const staleError = (page: Page) => page.getByText("The game changed, so your table was updated.");
 
 const visibleButton = (page: Page, name: RegExp) =>
@@ -91,6 +93,47 @@ test("the slower player's table updates itself when both start the next round", 
       await expect(guestPage.getByText(round)).toBeVisible();
       await expect(staleError(guestPage)).toBeVisible();
       await expect.poll(() => tableOf(guestPage)).toBe(await tableOf(hostPage));
+    },
+  );
+});
+
+test("both browsers play to the same winner and recover the final table on reload", async ({
+  isolated,
+}) => {
+  await withTwoPlayerMatch(
+    isolated,
+    { host: "Kit", guest: "Val" },
+    async ({ hostPage, guestPage }) => {
+      await expect(async () => {
+        for (const page of [hostPage, guestPage]) {
+          if (await winner(page).isVisible()) break;
+          const next = visibleButton(page, /^Start next round$/);
+          if (await next.isVisible()) {
+            if (page === hostPage) await next.click();
+            continue;
+          }
+          const choice = visibleButton(page, /^(Select .+ as target|Draw \()/);
+          if ((await choice.isVisible()) && (await choice.isEnabled())) {
+            await choice.click();
+            continue;
+          }
+          const cards = page
+            .getByRole("region", { name: "Your hand" })
+            .locator(".flip-x-card-shell");
+          const action = visibleButton(
+            page,
+            (await cards.count()) >= 3 ? /^Stay for / : /^Hit for /,
+          );
+          if ((await action.isVisible()) && (await action.isEnabled())) await action.click();
+        }
+        expect(await winner(hostPage).isVisible()).toBe(true);
+      }).toPass({ timeout: 135000, intervals: [100] });
+      const final = await winner(hostPage).innerText();
+      await expect(winner(guestPage)).toHaveText(final);
+      await guestPage.reload();
+      await expect(winner(guestPage)).toHaveText(final);
+      await expect(guestPage.getByText("You are playing as Val")).toBeVisible();
+      await expect(guestPage.getByRole("button", { name: "Start next round" })).toHaveCount(0);
     },
   );
 });
