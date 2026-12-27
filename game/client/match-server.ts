@@ -1,7 +1,7 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
-import { interact } from "./screen";
+import { joinRequest } from "./screen";
 import { CreatedMatch, type CreateMatchBody, Lobby } from "@/game/protocol/match-http";
 import { MatchOutcome } from "@/game/protocol/match-protocol";
 import { type AppError, lobbyNotFound } from "@/shared/lib/errors/domain";
@@ -58,7 +58,7 @@ export async function joinByCode({
   if (!lobby) {
     return Result.fail(lobbyNotFound());
   }
-  const request = interact({ kind: "join", name: player.playerName, color: player.playerColorId });
+  const request = joinRequest(player.playerName, player.playerColorId);
   const outcome = await post(`/matches/${lobby.matchId}/requests`, {
     sessionId,
     id: crypto.randomUUID(),

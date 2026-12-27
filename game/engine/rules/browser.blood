@@ -10,6 +10,7 @@ priv struct Optimistic {
 priv struct BrowserPlayer {
     @std.Json(rename_all: "camelCase") player_id: str,
     display_name: str,
+    color_id: Option<str>,
     seat_index: i64,
     total_score: i64,
 }

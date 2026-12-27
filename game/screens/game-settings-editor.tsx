@@ -1,9 +1,7 @@
 "use client";
-import { interact } from "@/game/client/screen";
 
 import { useExtracted } from "next-intl";
 
-import { useMatchRequest } from "@/game/client/match-connection-provider";
 import { useMatchCommand } from "@/game/hooks/use-match-command";
 import { settingsEditor } from "@/game/logic/game-settings";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
@@ -23,7 +21,6 @@ type SettingsPatch = {
 export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
   const t = useExtracted("GameSettings");
   const { isPending, send } = useMatchCommand();
-  const request = useMatchRequest();
   const settings = snapshot.settings;
   const editor = settingsEditor(snapshot.players.length, settings);
 
@@ -55,7 +52,7 @@ export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
 
   function updateSettings(patch: SettingsPatch) {
     void send(
-      () => request(interact({ kind: "settings", version: snapshot.version, patch })),
+      { kind: "settings", version: snapshot.version, patch },
       t("Could not update game settings."),
     );
   }

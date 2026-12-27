@@ -1,7 +1,30 @@
 import * as Schema from "effect/Schema";
+import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { callEngine } from "@/game/logic/wasm-module";
 import { CreateMatchBody } from "@/game/protocol/match-http";
 import { isPlayerColorId, type PlayerColorId } from "@/shared/lib/player-colors";
+
+const Home = Schema.Struct({
+  busy: Schema.Boolean,
+  opened: Schema.Boolean,
+  used: Schema.Array(Schema.String),
+  found: Schema.NullOr(Schema.String),
+  revision: Schema.Number,
+});
+const decodeHome = Schema.decodeUnknownSync(
+  Schema.Struct({ home: Schema.Struct({ state: Home }) }),
+);
+
+export function updateHome(
+  state: typeof Home.Type | undefined,
+  event:
+    | { kind: "init"; code: string | null }
+    | { kind: "open" | "cancel" | "submit" }
+    | { kind: "found"; revision: number; code: string; used?: readonly string[] }
+    | { kind: "finish"; reason?: string },
+) {
+  return decodeHome(callEngine({ home: { state, event } })).home.state;
+}
 
 const decodeSetup = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -10,6 +33,7 @@ const decodeSetup = Schema.decodeUnknownSync(
         form: Schema.Literals(["create", "join"]),
         disabled: Schema.Boolean,
         lookup: Schema.NullOr(Schema.String),
+        usedColorIds: Schema.Array(Schema.String),
         selectedColorId: Schema.String,
         issue: Schema.NullOr(Schema.Literals(["empty", "too_long", "no_session", "code"])),
         create: Schema.NullOr(CreateMatchBody),
@@ -30,7 +54,9 @@ export function setupScreen(input: {
   name: string;
   color: PlayerColorId;
   session: string | undefined;
-  used: readonly string[];
+  used?: readonly string[];
+  found?: string | null;
+  players?: MatchSnapshot["players"];
   code?: string | null;
   opened?: boolean;
   busy?: boolean;
@@ -41,6 +67,7 @@ export function setupScreen(input: {
     callEngine({
       setup: {
         input: {
+          used: [],
           busy: false,
           opened: false,
           ...input,

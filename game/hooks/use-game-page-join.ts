@@ -1,5 +1,5 @@
 "use client";
-import { interact } from "@/game/client/screen";
+import { joinRequest } from "@/game/client/screen";
 
 import * as Result from "effect/Result";
 import { useExtracted } from "next-intl";
@@ -36,15 +36,11 @@ export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
   const t = useExtracted("Game");
   const { translateToast: translateError } = useAppErrors();
   const getPlayerNameIssueToast = useGamePlayerNameIssueToast();
-  const usedColorIds =
-    players
-      ?.map((player) => player.colorId)
-      .filter((playerColorId): playerColorId is string => typeof playerColorId === "string") ?? [];
-  const { selectedColorId, issue } = setupScreen({
+  const { selectedColorId, issue, usedColorIds } = setupScreen({
     name: playerName,
     color: colorId,
     session: sessionId,
-    used: usedColorIds,
+    players,
   });
 
   const [, joinFormAction, isJoining] = useActionState(async () => {
@@ -56,7 +52,7 @@ export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
     }
 
     const result = await toastResultMutationFailure(
-      request(interact({ kind: "join", name: trimmedName, color: selectedColorId })),
+      request(joinRequest(trimmedName, selectedColorId)),
       {
         missingMessage: t("Could not join the game."),
         translateError,
@@ -78,7 +74,7 @@ export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
     selectedColorId,
     setColorId,
     setPlayerName,
-    usedColorIds,
+    usedColorIds: [...usedColorIds],
   } satisfies {
     joinFormAction: typeof joinFormAction;
     isJoining: boolean;

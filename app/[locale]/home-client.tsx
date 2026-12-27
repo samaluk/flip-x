@@ -29,14 +29,14 @@ export function HomeClient() {
             namePlaceholder={labels.namePlaceholder}
             colorId={setup.selectedColorId}
             onColorChange={setup.setColorId}
-            usedColorIds={setup.isJoinMode ? setup.usedColorIds : []}
+            usedColorIds={setup.usedColorIds}
             colorLabel={labels.playerColor}
           />
 
           {!setup.isJoinMode ? (
             <CreateForm
               onSubmit={(event) => void setup.submit(event)}
-              onOpenJoinFlow={() => setup.setHasOpenedJoinFlow(true)}
+              onOpenJoinFlow={setup.openJoin}
               disabled={setup.disabled}
               createButtonLabel={labels.createNewGame}
               dividerLabel={labels.or}
@@ -47,10 +47,7 @@ export function HomeClient() {
               joinCode={setup.joinCode ?? ""}
               onJoinCodeChange={(code) => void setup.setJoinCode(code)}
               onSubmit={(event) => void setup.submit(event)}
-              onCancel={() => {
-                setup.setHasOpenedJoinFlow(false);
-                void setup.setJoinCode(null);
-              }}
+              onCancel={setup.cancelJoin}
               disabled={setup.disabled}
               lobbyCodeLabel={labels.lobbyCode}
               codePlaceholder={labels.codePlaceholder}

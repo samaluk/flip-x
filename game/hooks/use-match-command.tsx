@@ -2,13 +2,14 @@
 
 import { createContext, type ReactNode, use, useRef, useTransition } from "react";
 
-import type { MatchReply } from "@/game/client/match-connection";
+import { useMatchRequest } from "@/game/client/match-connection-provider";
+import { interact, type Interaction } from "@/game/client/screen";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 import { toastResultMutationFailure } from "@/shared/lib/result-mutation-toast";
 
 type MatchCommands = {
   isPending: boolean;
-  send: (command: () => Promise<MatchReply>, missingMessage: string) => Promise<void>;
+  send: (input: Interaction, missingMessage: string) => Promise<void>;
 };
 
 const MatchCommandContext = createContext<MatchCommands | null>(null);
@@ -20,15 +21,17 @@ const MatchCommandContext = createContext<MatchCommands | null>(null);
 function useMatchCommands(): MatchCommands {
   const [isPending, startTransition] = useTransition();
   const { translateToast: translateError } = useAppErrors();
+  const request = useMatchRequest();
   const inFlight = useRef(false);
 
-  async function send(command: () => Promise<MatchReply>, missingMessage: string) {
-    if (inFlight.current) {
+  async function send(input: Interaction, missingMessage: string) {
+    const command = interact(input, inFlight.current);
+    if (!command) {
       return;
     }
     inFlight.current = true;
     const options = { missingMessage, translateError };
-    const delivered = toastResultMutationFailure(command(), options).finally(() => {
+    const delivered = toastResultMutationFailure(request(command), options).finally(() => {
       inFlight.current = false;
     });
     startTransition(async () => {

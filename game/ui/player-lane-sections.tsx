@@ -7,7 +7,7 @@ import type { HandView } from "@/game/client/hand";
 import { FlipXCard, type FlipXCardProps } from "@/game/ui/flip-x-card";
 import type { SnapshotPlayer } from "@/game/ui/player-lane-compare";
 import { Badge } from "@/shared/ui/badge";
-import { cn } from "@/shared/lib/utils";
+import { assertNever, cn } from "@/shared/lib/utils";
 import { Avatar, AvatarBadge, AvatarFallback } from "@/shared/ui/avatar";
 import { getPlayerColor, playerInitials } from "@/shared/lib/player-colors";
 
@@ -156,6 +156,8 @@ function face(card: HandView["cards"][number]["card"]): FlipXCardProps {
       return { kind: card.type, label: card.label, modifierValue: card.modifierValue };
     case "action":
       return { kind: card.type, label: card.label, actionKind: card.actionKind };
+    default:
+      return assertNever(card);
   }
 }
 

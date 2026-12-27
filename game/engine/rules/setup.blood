@@ -4,10 +4,47 @@ const DEFAULT_TARGET: i64 = 200
 const DEFAULT_MAX: i64 = 12
 
 @derive(std.Json)
+priv struct Home {
+    opened: bool,
+    busy: bool,
+    found: Option<str>,
+    used: Vec<str>,
+    revision: u64,
+}
+
+@derive(std.Json)
+priv struct HomeEvent {
+    kind: str,
+    code: Option<str>,
+    used: Option<Vec<str>>,
+    reason: Option<str>,
+    revision: Option<u64>,
+}
+
+priv fn home(move state: Option<Home>, move event: HomeEvent) -> Home {
+    let next = state.unwrap_or(Home { opened: false, busy: false, found: .None, used: [], revision: 0 })
+    match event.kind {
+        "init" => { next.opened = event.code.is_some() && event.code != .Some("") }
+        "open" => { next.opened = true }
+        "cancel" => { next.opened = false; next.revision += 1; next.found = .None; next.used = [] }
+        "found" => if event.revision == .Some(next.revision) { next.found = event.code; next.used = event.used.unwrap_or([]) }
+        "submit" => { next.busy = true }
+        "finish" => {
+            next.busy = false
+            if event.reason == .Some("PlayerColorAlreadyTaken") { next.revision += 1 }
+        }
+        _ => {}
+    }
+    next
+}
+
+@derive(std.Json)
 priv struct SetupInput {
     name: str,
     color: str,
     code: Option<str>,
+    found: Option<str>,
+    players: Option<Vec<BrowserPlayer>>,
     opened: bool,
     session: Option<str>,
     used: Vec<str>,
@@ -34,6 +71,7 @@ priv struct SetupView {
     @std.Json(rename_all: "camelCase") form: str,
     disabled: bool,
     lookup: Option<str>,
+    used_color_ids: Vec<str>,
     selected_color_id: str,
     issue: Option<str>,
     create: Option<HostBody>,
@@ -51,13 +89,17 @@ priv fn setup(input: SetupInput) -> SetupView {
     let code = input.code.clone().unwrap_or("")
     let joining = input.opened || !code.is_empty()
     let valid_code = code.len() == 4
-    let color = if input.used.contains(input.color) { available(input.used) } else { input.color.clone() }
+    let used: Vec<str> = if input.found == input.code { input.used.clone() } else { [] }
+    if input.players is .Some(players) {
+        for p in players { if p.color_id is .Some(c) { used.push(c.clone()) } }
+    }
+    let color = if used.contains(input.color) { available(used) } else { input.color.clone() }
     let issue: Option<str> = if joining && !valid_code { .Some("code") } else { name_issue(input.name, input.session) }
     let form = SetupView {
         form: if joining { "join" } else { "create" },
         disabled: input.busy || input.name.is_empty() || input.session.is_none() || (joining && !valid_code),
         lookup: if valid_code { .Some(code.clone()) } else { .None },
-        selected_color_id: color.clone(), issue, create: .None, join: .None,
+        used_color_ids: used, selected_color_id: color.clone(), issue, create: .None, join: .None,
     }
     if form.issue.is_none() && input.session is .Some(id) {
         if joining {

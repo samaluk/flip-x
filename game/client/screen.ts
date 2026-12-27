@@ -55,7 +55,7 @@ const decodeRender = Schema.decodeUnknownSync(
   Schema.Struct({ rendered: Schema.Struct({ screen: Screen }) }),
 );
 const decodeCommand = Schema.decodeUnknownSync(
-  Schema.Struct({ send: Schema.Struct({ request: RequestEnvelope.request }) }),
+  Schema.Struct({ send: Schema.Struct({ request: Schema.NullOr(RequestEnvelope.request) }) }),
 );
 
 export function renderTable(snapshot: MatchSnapshot, busy = false) {
@@ -72,6 +72,12 @@ export type Interaction =
     }
   | { kind: "join"; name: string; color: string };
 
-export function interact(input: Interaction) {
-  return decodeCommand(callEngine({ interact: { input } })).send.request;
+export function interact(input: Interaction, busy: boolean) {
+  return decodeCommand(callEngine({ interact: { input, busy } })).send.request;
+}
+
+export function joinRequest(name: string, color: string) {
+  const request = interact({ kind: "join", name, color }, false);
+  if (!request) throw new Error("Missing join request");
+  return request;
 }
