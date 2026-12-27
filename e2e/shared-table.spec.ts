@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { controlReplies } from "./helpers/delivery";
+import { controlReplies, stackRounds } from "./helpers/delivery";
 import {
   clickStartGameWhenReady,
   createLobbyAsHost,
@@ -100,40 +100,44 @@ test("the slower player's table updates itself when both start the next round", 
 test("both browsers play to the same winner and recover the final table on reload", async ({
   isolated,
 }) => {
-  await withTwoPlayerMatch(
-    isolated,
-    { host: "Kit", guest: "Val" },
-    async ({ hostPage, guestPage }) => {
-      await expect(async () => {
-        for (const page of [hostPage, guestPage]) {
-          if (await winner(page).isVisible()) break;
-          const next = visibleButton(page, /^Start next round$/);
-          if (await next.isVisible()) {
-            if (page === hostPage) await next.click();
-            continue;
-          }
-          const choice = visibleButton(page, /^(Select .+ as target|Draw \()/);
-          if ((await choice.isVisible()) && (await choice.isEnabled())) {
-            await choice.click();
-            continue;
-          }
-          const cards = page
-            .getByRole("region", { name: "Your hand" })
-            .locator(".flip-x-card-shell");
-          const action = visibleButton(
-            page,
-            (await cards.count()) >= 3 ? /^Stay for / : /^Hit for /,
-          );
-          if ((await action.isVisible()) && (await action.isEnabled())) await action.click();
-        }
-        expect(await winner(hostPage).isVisible()).toBe(true);
-      }).toPass({ timeout: 135000, intervals: [100] });
-      const final = await winner(hostPage).innerText();
-      await expect(winner(guestPage)).toHaveText(final);
-      await guestPage.reload();
-      await expect(winner(guestPage)).toHaveText(final);
-      await expect(guestPage.getByText("You are playing as Val")).toBeVisible();
-      await expect(guestPage.getByRole("button", { name: "Start next round" })).toHaveCount(0);
-    },
-  );
+  const host = await (await isolated.create()).newPage();
+  const guest = await (await isolated.create()).newPage();
+  await stackRounds(host, [12, 7, "freeze"], [12, 11, "flip_three", 10, "freeze", 9, 8, 7, 6, 5]);
+  const matchId = await createLobbyAsHost(host, "Kit");
+  await joinGameAsGuest(guest, matchId, "Val");
+  await clickStartGameWhenReady(host);
+
+  await visibleButton(host, /^Hit for Kit$/).click();
+  await visibleButton(host, /^Select Val as target$/).click();
+  await expect(visibleButton(host, /^Hit for Kit$/)).toBeDisabled();
+  await visibleButton(host, /^Stay for Kit$/).click();
+
+  const hand = guest.getByRole("region", { name: "Your hand" }).locator(".flip-x-card-shell");
+  for (const dealer of [guest, host, guest]) {
+    await visibleButton(host, /^Start next round$/).click();
+    await visibleButton(dealer, /^Hit for /).click();
+    await visibleButton(dealer, /^Select Val as target$/).click();
+    for (const count of [3, 2, 1]) {
+      const draw = guest.getByRole("button", { name: `Draw (${count})` });
+      await expect(draw).toBeEnabled();
+      await expect(visibleButton(guest, /^Stay for Val$/)).toBeDisabled();
+      await draw.click();
+    }
+    await visibleButton(guest, /^Select Kit as target$/).click();
+    for (const cards of [4, 5, 6, 7]) {
+      await expect(hand).toHaveCount(cards);
+      await visibleButton(guest, /^Hit for Val$/).click();
+    }
+  }
+
+  await expect(winner(host)).toBeVisible();
+  await expect(winner(host)).toHaveText("Winner: Val");
+  const final = await winner(host).innerText();
+  await expect(winner(guest)).toHaveText(final);
+  await expect(guest.getByText("You win the match with 222 points!")).toBeVisible();
+  await guest.reload();
+  await expect(winner(guest)).toHaveText(final);
+  await expect(guest.getByText("You win the match with 222 points!")).toBeVisible();
+  await expect(guest.getByText("You are playing as Val")).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Start next round" })).toHaveCount(0);
 });
