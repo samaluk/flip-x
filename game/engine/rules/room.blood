@@ -37,8 +37,8 @@ priv struct State {
 
 @derive(std.Json)
 priv struct SettingsPatch {
-    @std.Json(rename_all: "camelCase") target_score: Option<f64>,
-    max_number_card_value: Option<f64>,
+    @std.Json(rename_all: "camelCase", omit_empty: true) target_score: Option<f64>,
+    @std.Json(omit_empty: true) max_number_card_value: Option<f64>,
 }
 
 @derive(std.Json)
@@ -54,13 +54,13 @@ priv struct Stacked {
 @derive(std.Json)
 priv struct Request {
     @std.Json(rename_all: "camelCase", rename: "type") kind: str,
-    player_name: Option<str>,
-    player_color_id: Option<str>,
-    expected_version: Option<f64>,
-    patch: Option<SettingsPatch>,
-    action: Option<flipx.TurnAction>,
-    target_player_id: Option<str>,
-    deterministic_start: Option<Stacked>,
+    @std.Json(omit_empty: true) player_name: Option<str>,
+    @std.Json(omit_empty: true) player_color_id: Option<str>,
+    @std.Json(omit_empty: true) expected_version: Option<f64>,
+    @std.Json(omit_empty: true) patch: Option<SettingsPatch>,
+    @std.Json(omit_empty: true) action: Option<flipx.TurnAction>,
+    @std.Json(omit_empty: true) target_player_id: Option<str>,
+    @std.Json(omit_empty: true) deterministic_start: Option<Stacked>,
 }
 
 @derive(std.Json)

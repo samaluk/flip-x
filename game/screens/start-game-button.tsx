@@ -1,4 +1,5 @@
 "use client";
+import { interact } from "@/game/client/screen";
 
 import { LazyMotion, domAnimation, m } from "motion/react";
 import { PlayIcon } from "lucide-react";
@@ -11,25 +12,17 @@ import { Button } from "@/shared/ui/button";
 
 export interface StartGameButtonProps {
   version: number;
-  isHost: boolean;
   disabled: boolean;
 }
 
-export function StartGameButton({ version, isHost, disabled }: StartGameButtonProps) {
+export function StartGameButton({ version, disabled }: StartGameButtonProps) {
   const request = useMatchRequest();
   const t = useExtracted("StartGameButton");
   const { isPending, send } = useMatchCommand();
   const [, startGame, isSubmitting] = useActionState(async () => {
-    await send(
-      () => request({ type: "START_MATCH", expectedVersion: version }),
-      t("Could not start the game."),
-    );
+    await send(() => request(interact({ kind: "start", version })), t("Could not start the game."));
     return null;
   }, null);
-
-  if (!isHost) {
-    return null;
-  }
 
   return (
     <LazyMotion features={domAnimation}>

@@ -1,16 +1,22 @@
+import * as Schema from "effect/Schema";
 import type { MatchView } from "@/game/client/match-connection";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
+import { callEngine } from "@/game/logic/wasm-module";
 
-/** Shows a player's own hit or stay at once, before the match answers. */
+const decodePreview = Schema.decodeUnknownSync(
+  Schema.Struct({
+    preview: Schema.Struct({
+      turn: Schema.NullOr(
+        Schema.Struct({ playerId: Schema.String, action: Schema.Literals(["hit", "stay"]) }),
+      ),
+    }),
+  }),
+);
+
 export function withOptimisticTurn({ snapshot, pending }: MatchView): MatchSnapshot | null {
-  if (!snapshot) {
-    return null;
-  }
-  const { viewerPlayerId, activePlayerId, version } = snapshot;
-  const turn = pending.find(
-    (request) => request.type === "TAKE_TURN" && request.expectedVersion === version,
-  );
-  return turn?.type === "TAKE_TURN" && viewerPlayerId && viewerPlayerId === activePlayerId
-    ? { ...snapshot, optimisticTurn: { action: turn.action, playerId: viewerPlayerId } }
-    : snapshot;
+  if (!snapshot) return null;
+  const {
+    preview: { turn },
+  } = decodePreview(callEngine({ optimistic: { snapshot, pending } }));
+  return turn ? { ...snapshot, optimisticTurn: turn } : snapshot;
 }

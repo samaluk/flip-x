@@ -7,21 +7,21 @@ import type { ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { assertNever } from "@/shared/lib/utils";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
-import { resolveTurnControlsPhase, type TurnControlsPhase } from "@/game/ui/turn-controls-phase";
+import { renderTable, type TurnControlsPhase } from "@/game/client/screen";
 
 export function TurnControls({
   snapshot,
+  phase = renderTable(snapshot).controls,
   onHit,
   onStay,
   onStartNextRound,
 }: {
   snapshot: MatchSnapshot;
+  phase?: TurnControlsPhase;
   onHit: () => void;
   onStay: () => void;
   onStartNextRound: () => void;
 }) {
-  const phase = resolveTurnControlsPhase(snapshot);
-
   switch (phase.kind) {
     case "none":
       return null;
@@ -108,7 +108,6 @@ function ActiveTurnControls({
   onStay: () => void;
 }) {
   const t = useExtracted("TurnControls");
-  const turnPending = phase.optimisticAction !== null;
 
   let statusHint: ReactNode = null;
   if (!phase.hasViewer) {
@@ -133,7 +132,7 @@ function ActiveTurnControls({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button onClick={onHit} disabled={!phase.viewerControlsTurn || turnPending} size="pill">
+      <Button onClick={onHit} disabled={phase.disableHit} size="pill">
         <HandIcon />
         {phase.optimisticAction === "hit"
           ? t("Drawing...")
@@ -141,12 +140,7 @@ function ActiveTurnControls({
             ? t("Draw ({count})", { count: String(phase.flip3CardsRemaining) })
             : t("Hit for {name}", { name: phase.activeDisplayName })}
       </Button>
-      <Button
-        variant="outline"
-        onClick={onStay}
-        disabled={!phase.viewerControlsTurn || phase.isInFlip3 || turnPending}
-        size="pill"
-      >
+      <Button variant="outline" onClick={onStay} disabled={phase.disableStay} size="pill">
         <BanIcon />
         {phase.optimisticAction === "stay"
           ? t("Staying...")

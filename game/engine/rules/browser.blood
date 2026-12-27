@@ -1,0 +1,226 @@
+namespace flipx.wire
+
+@derive(std.Json)
+priv struct Optimistic {
+    @std.Json(rename_all: "camelCase") player_id: str,
+    action: flipx.TurnAction,
+}
+
+@derive(std.Json)
+priv struct BrowserPlayer {
+    @std.Json(rename_all: "camelCase") player_id: str,
+    display_name: str,
+    seat_index: i64,
+    total_score: i64,
+}
+
+@derive(std.Json)
+priv struct BrowserTable {
+    @std.Json(rename_all: "camelCase") status: flipx.MatchStatus,
+    version: i64,
+    is_host: Option<bool>,
+    lobby_code: Option<str>,
+    dealer_seat: i64,
+    viewer_player_id: Option<str>,
+    active_player_id: Option<str>,
+    winner_player_id: Option<str>,
+    pending_action: Option<PendingWire>,
+    @std.Json(rename: "pendingFlip3") pending_flip3: Option<PublicFlip>,
+    round_status: Option<flipx.Phase>,
+    players: Vec<BrowserPlayer>,
+    permissions: Option<Permissions>,
+    optimistic_turn: Option<Optimistic>,
+}
+
+@derive(std.Json)
+priv struct Lane {
+    @std.Json(rename_all: "camelCase") index: u64,
+    is_active: bool,
+    is_viewer: bool,
+    is_dealer: bool,
+    is_action_source: bool,
+    is_targetable: bool,
+    is_self_targeting: bool,
+    incoming_action_kind: Option<flipx.ActionKind>,
+    @std.Json(rename: "flip3Remaining") remaining: Option<i64>,
+    compact: bool,
+}
+
+@derive(std.Json)
+priv struct Controls {
+    @std.Json(rename_all: "camelCase") kind: str,
+    has_viewer: bool,
+    action_kind: Option<flipx.ActionKind>,
+    viewer_controls_turn: bool,
+    @std.Json(rename: "isInFlip3") forced: bool,
+    @std.Json(rename: "flip3CardsRemaining") remaining: i64,
+    active_display_name: str,
+    optimistic_action: Option<flipx.TurnAction>,
+    disable_hit: bool,
+    disable_stay: bool,
+}
+
+@derive(std.Json)
+priv struct Screen {
+    @std.Json(rename_all: "camelCase") page: Vec<str>,
+    header: Vec<str>,
+    table: Vec<str>,
+    viewer: Option<Lane>,
+    opponents: Vec<Lane>,
+    active: Option<u64>,
+    winner: Option<u64>,
+    announcement: str,
+    controls: Controls,
+    columns: u64,
+    pending: bool,
+    can_edit: bool,
+    start_disabled: bool,
+    invite: Option<str>,
+}
+
+priv fn optimistic(t: BrowserTable, pending: Vec<Request>) -> Option<Optimistic> {
+    let .Some(id) = t.viewer_player_id else { return .None }
+    if t.active_player_id != t.viewer_player_id { return .None }
+    for r in pending {
+        if r.kind == "TAKE_TURN" && r.expected_version == .Some(t.version.to_f64()) && r.action is .Some(action) {
+            return .Some(Optimistic { player_id: id.clone(), action })
+        }
+    }
+    .None
+}
+
+priv fn source(t: BrowserTable) -> bool {
+    let .Some(p) = t.pending_action else { return false }
+    if t.permissions is .Some(a) { return a.resolve_action.is_none() }
+    t.viewer_player_id == .Some(p.source_player_id.clone())
+}
+
+priv fn lane(t: BrowserTable, index: u64) -> Lane {
+    let p = t.players[index].clone()
+    let id: Option<str> = .Some(p.player_id.clone())
+    let own = id == t.viewer_player_id
+    let eligible = false
+    let incoming: Option<flipx.ActionKind> = .None
+    if t.pending_action is .Some(action) {
+        eligible = action.eligible_target_ids.contains(p.player_id)
+        if eligible && action.source_player_id != p.player_id { incoming = .Some(action.action_kind) }
+    }
+    let target = if t.permissions is .Some(a) { a.targets.contains(p.player_id) } else { source(t) && eligible }
+    let remaining: Option<i64> = if t.pending_flip3 is .Some(f) && f.target_player_id == p.player_id {
+        .Some(f.cards_remaining)
+    } else { .None }
+    Lane { index, is_active: id == t.active_player_id, is_viewer: own, is_dealer: p.seat_index == t.dealer_seat,
+        is_action_source: source(t), is_targetable: target, is_self_targeting: target && own, incoming_action_kind: incoming,
+        remaining, compact: !own }
+}
+
+priv fn controls(t: BrowserTable, active: Option<u64>) -> Controls {
+    let c = Controls { kind: "none", has_viewer: t.viewer_player_id.is_some(), action_kind: .None,
+        viewer_controls_turn: false, forced: false, remaining: 0, active_display_name: "",
+        optimistic_action: .None, disable_hit: true, disable_stay: true }
+    if t.status == .Completed { return c }
+    if t.round_status == .Some(.Completed) {
+        c.kind = "completed_round"
+        if t.permissions is .Some(a) { c.has_viewer = a.start_next_round.is_none() }
+    } else if t.pending_action is .Some(action) {
+        c.kind = if source(t) { "pending_resolve" } else { "pending_wait" }
+        c.action_kind = .Some(action.action_kind)
+    } else if active is .Some(i) && t.round_status == .Some(.PlayerTurns) {
+        c.kind = "active_turn"
+        c.active_display_name = t.players[i].display_name.clone()
+        c.viewer_controls_turn = t.viewer_player_id == t.active_player_id
+        if t.pending_flip3 is .Some(f) && t.viewer_player_id == .Some(f.target_player_id.clone()) {
+            c.remaining = f.cards_remaining
+            c.forced = c.remaining > 0
+        }
+        if t.optimistic_turn is .Some(o) && t.viewer_player_id == .Some(o.player_id.clone()) {
+            c.optimistic_action = .Some(o.action)
+        }
+        let blocked = !c.viewer_controls_turn || c.optimistic_action.is_some()
+        c.disable_hit = blocked
+        c.disable_stay = blocked || c.forced
+        if t.permissions is .Some(a) {
+            c.disable_hit = blocked || a.hit.is_some()
+            c.disable_stay = blocked || a.stay.is_some()
+        }
+    }
+    c
+}
+
+priv fn announce(t: BrowserTable, winner: Option<u64>, active: Option<u64>) -> str {
+    if t.status == .Completed {
+        if winner.is_none() { return "over" }
+        if t.viewer_player_id == t.winner_player_id { return "won" }
+        return "winner"
+    }
+    if t.round_status == .Some(.Completed) { return "scored" }
+    if active.is_some() { return "deciding" }
+    "waiting"
+}
+
+priv fn render(t: BrowserTable, busy: bool) -> Screen {
+    let own: Option<Lane> = .None
+    let opponents: Vec<Lane> = []
+    let active: Option<u64> = .None
+    let winner: Option<u64> = .None
+    for i in 0..t.players.len() {
+        let row = lane(t, i)
+        if row.is_active { active = .Some(i) }
+        if t.winner_player_id == .Some(t.players[i].player_id.clone()) { winner = .Some(i) }
+        if row.is_viewer { own = .Some(row) } else { opponents.push(row) }
+    }
+    opponents.sort_by { a, b => t.players[a.index].seat_index.cmp(t.players[b.index].seat_index) }
+    let bar = controls(t, active)
+    let page: Vec<str> = ["header"]
+    let header: Vec<str> = []
+    let table: Vec<str> = ["hud"]
+    let edit = t.status == .Setup && t.is_host == .Some(true)
+    let disabled = t.players.len() < flipx.MIN_PLAYERS
+    if t.permissions is .Some(a) {
+        edit = a.update_settings.is_none()
+        disabled = a.start_match.is_some()
+    }
+    if t.status == .Setup {
+        if t.lobby_code.is_some() { header.push("code") }
+        if edit { header.push("start") }
+        if t.viewer_player_id.is_none() { page.push("join") }
+        page.push("settings")
+    }
+    page.push("table")
+    if !opponents.is_empty() { table.push("opponents") }
+    if own.is_some() { table.push("hand") }
+    table.push("history")
+    if bar.kind != "none" { table.push("desktop"); table.push("mobile") }
+    Screen { page, header, table, viewer: own, columns: std.num.min(opponents.len(), 5), opponents, active, winner,
+        announcement: announce(t, winner, active), controls: bar, pending: busy || t.optimistic_turn.is_some(),
+        can_edit: edit, start_disabled: disabled, invite: if t.lobby_code is .Some(code) { .Some("?code=$code") } else { .None } }
+}
+
+@derive(std.Json)
+priv struct Interaction {
+    kind: str,
+    version: Option<i64>,
+    target: Option<str>,
+    patch: Option<SettingsPatch>,
+    name: Option<str>,
+    color: Option<str>,
+}
+
+priv fn command_for(move input: Interaction) -> Request fails { std.json.Bad } {
+    let r = Request { kind: "", expected_version: if input.version is .Some(n) { .Some(n.to_f64()) } else { .None },
+        player_name: .None, player_color_id: .None, patch: .None, action: .None,
+        target_player_id: .None, deterministic_start: .None }
+    match input.kind {
+        "start" => { r.kind = "START_MATCH" }
+        "next" => { r.kind = "START_NEXT_ROUND" }
+        "settings" => { r.kind = "UPDATE_SETTINGS"; r.patch = input.patch }
+        "hit" | "stay" => {
+            r.kind = "TAKE_TURN"
+            r.action = if input.kind == "hit" { .Some(.Hit) } else { .Some(.Stay) }
+        }
+        "target" => { r.kind = "RESOLVE_ACTION"; r.target_player_id = input.target }
+        "join" => { r.kind = "JOIN"; r.player_name = input.name; r.player_color_id = input.color }
+        _ => return missing("interaction")?,
+    }
+    r
+}

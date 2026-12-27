@@ -1,4 +1,5 @@
 "use client";
+import { interact } from "@/game/client/screen";
 
 import * as Result from "effect/Result";
 import { useExtracted } from "next-intl";
@@ -53,7 +54,7 @@ export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
     }
 
     const result = await toastResultMutationFailure(
-      request({ type: "JOIN", playerName: trimmedName, playerColorId: selectedColorId }),
+      request(interact({ kind: "join", name: trimmedName, color: selectedColorId })),
       {
         missingMessage: t("Could not join the game."),
         translateError,

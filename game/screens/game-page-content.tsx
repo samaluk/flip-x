@@ -3,6 +3,7 @@
 import { LinkIcon } from "lucide-react";
 import { useExtracted } from "next-intl";
 
+import { renderTable, type TableScreen } from "@/game/client/screen";
 import { MatchCommandProvider } from "@/game/hooks/use-match-command";
 import { GameSettingsPanel } from "@/game/screens/game-settings-panel";
 import { GameTable } from "@/game/screens/game-table";
@@ -51,25 +52,37 @@ export function GamePageContent({
   onColorChange,
   onCopyInvite,
 }: GamePageContentProps) {
-  const isSetup = snapshot.status === "setup";
-
+  const screen = renderTable(snapshot);
+  const panels = {
+    header: (
+      <GamePageHeader
+        key="header"
+        screen={screen}
+        snapshot={snapshot}
+        onCopyInvite={onCopyInvite}
+      />
+    ),
+    join: (
+      <GameJoinForm
+        key="join"
+        {...{
+          playerName,
+          selectedColorId,
+          usedColorIds,
+          isJoining,
+          joinFormAction,
+          onPlayerNameChange,
+          onColorChange,
+        }}
+      />
+    ),
+    settings: <GameSettingsPanel key="settings" snapshot={snapshot} canEdit={screen.canEdit} />,
+    table: <GameTable key="table" snapshot={snapshot} />,
+  };
   return (
     <MatchCommandProvider key={matchId}>
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-3 pbs-4 pbe-6 sm:gap-5 sm:px-5 sm:pbs-5 sm:pbe-8 lg:px-6">
-        <GamePageHeader snapshot={snapshot} onCopyInvite={onCopyInvite} />
-        {isSetup && !snapshot.viewerPlayerId ? (
-          <GameJoinForm
-            playerName={playerName}
-            selectedColorId={selectedColorId}
-            usedColorIds={usedColorIds}
-            isJoining={isJoining}
-            joinFormAction={joinFormAction}
-            onPlayerNameChange={onPlayerNameChange}
-            onColorChange={onColorChange}
-          />
-        ) : null}
-        {isSetup ? <GameSettingsPanel snapshot={snapshot} /> : null}
-        <GameTable snapshot={snapshot} />
+        {screen.page.map((panel) => panels[panel])}
       </main>
     </MatchCommandProvider>
   );
@@ -77,45 +90,38 @@ export function GamePageContent({
 
 function GamePageHeader({
   snapshot,
+  screen,
   onCopyInvite,
 }: {
   snapshot: MatchSnapshot;
+  screen: TableScreen;
   onCopyInvite: () => void;
 }) {
   const t = useExtracted("Game");
-  const showLobbyActions = snapshot.status === "setup" || !snapshot.viewerPlayerId;
-
+  const showLobbyActions = screen.page.includes("settings") || !screen.viewer;
+  const header = {
+    code: <LobbyCodeDisplay key="code" code={snapshot.lobbyCode ?? ""} />,
+    start: (
+      <StartGameButton key="start" version={snapshot.version} disabled={screen.startDisabled} />
+    ),
+  };
   return (
-    <div className={headerClass(showLobbyActions)}>
-      {showLobbyActions ? <GamePageLobbyActions snapshot={snapshot} /> : null}
+    <div
+      className={
+        showLobbyActions
+          ? "flex flex-wrap items-center justify-between gap-3 pe-24 sm:pe-28"
+          : "flex justify-end pe-24 sm:pe-28"
+      }
+    >
+      {showLobbyActions ? (
+        <div className="flex flex-wrap items-center gap-3">
+          {screen.header.map((item) => header[item])}
+        </div>
+      ) : null}
       <Button variant={showLobbyActions ? "outline" : "ghost"} size="sm" onClick={onCopyInvite}>
         <LinkIcon />
         <span className="hidden sm:inline">{t("Copy invite link")}</span>
       </Button>
-    </div>
-  );
-}
-
-function headerClass(showLobbyActions: boolean) {
-  return showLobbyActions
-    ? "flex flex-wrap items-center justify-between gap-3 pe-24 sm:pe-28"
-    : "flex justify-end pe-24 sm:pe-28";
-}
-
-// fallow-ignore-next-line complexity -- setup-only lobby controls are a small presentational leaf; interaction behavior is covered by the existing game flow tests.
-function GamePageLobbyActions({ snapshot }: { snapshot: MatchSnapshot }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      {snapshot.status === "setup" && snapshot.lobbyCode ? (
-        <LobbyCodeDisplay code={snapshot.lobbyCode} />
-      ) : null}
-      {snapshot.status === "setup" ? (
-        <StartGameButton
-          version={snapshot.version}
-          isHost={snapshot.isHost ?? false}
-          disabled={snapshot.permissions?.startMatch != null}
-        />
-      ) : null}
     </div>
   );
 }

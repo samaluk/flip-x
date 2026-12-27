@@ -19,7 +19,7 @@ import { PlayerLane } from "@/game/ui/player-lane";
 import { RoundHistoryTable } from "@/game/ui/round-history-table";
 import { ScoreSummary } from "@/game/ui/score-summary";
 import { TurnControls } from "@/game/ui/turn-controls";
-import { resolveTurnControlsPhase } from "@/game/ui/turn-controls-phase";
+import { renderTable, type TableScreen } from "@/game/client/screen";
 import { cn } from "@/shared/lib/utils";
 import {
   Accordion,
@@ -78,193 +78,52 @@ export function GameTableView({
 }: GameTableViewProps) {
   const latestBody = useLatestRoundEventBody(snapshot.latestEvent);
 
-  const pendingAction = snapshot.pendingAction;
-  const viewerIsSource = Boolean(
-    pendingAction &&
-    snapshot.viewerPlayerId &&
-    snapshot.viewerPlayerId === pendingAction.sourcePlayerId,
-  );
-  const viewerCanTargetSelf = Boolean(
-    viewerIsSource &&
-    pendingAction &&
-    pendingAction.eligibleTargetIds.includes(snapshot.viewerPlayerId ?? ""),
-  );
-
-  const activePlayer = snapshot.players.find(
-    (player) => player.playerId === snapshot.activePlayerId,
-  );
-  const viewerPlayer = snapshot.players.find(
-    (player) => player.playerId === snapshot.viewerPlayerId,
-  );
-  const { viewer, opponents } = partitionPlayers(snapshot);
-  const opponentsGridClass = opponentsGridCols(opponents.length);
-  const hasTurnControls = resolveTurnControlsPhase(snapshot).kind !== "none";
-  const controlsPending = isPending || !!snapshot.optimisticTurn;
-
-  const turnControls = (
+  const t = useExtracted("GameTable");
+  const screen = renderTable(snapshot, isPending);
+  const controls = (
     <TurnControls
       snapshot={snapshot}
+      phase={screen.controls}
       onHit={onHit}
       onStay={onStay}
       onStartNextRound={onStartNextRound}
     />
   );
-
-  return (
-    <GameTableLayout
-      snapshot={snapshot}
-      isPending={controlsPending}
-      latestBody={latestBody}
-      activePlayer={activePlayer}
-      viewerPlayer={viewerPlayer}
-      viewer={viewer}
-      opponents={opponents}
-      opponentsGridClass={opponentsGridClass}
-      freezeLaneLayout={freezeLaneLayout}
-      viewerIsSource={viewerIsSource}
-      viewerCanTargetSelf={viewerCanTargetSelf}
-      onResolveAction={onResolveAction}
+  const lane = ({ index, ...props }: TableScreen["opponents"][number]) => (
+    <PlayerLane
+      player={snapshot.players[index]}
+      {...props}
+      onSelectTarget={onResolveAction}
       disableCardFlip3d={disableCardFlip3d}
-      hasTurnControls={hasTurnControls}
-      turnControls={turnControls}
     />
   );
-}
-
-type GameTableLayoutProps = {
-  snapshot: MatchSnapshot;
-  isPending: boolean;
-  latestBody: string;
-  activePlayer: MatchSnapshot["players"][number] | undefined;
-  viewerPlayer: MatchSnapshot["players"][number] | undefined;
-  viewer: MatchSnapshot["players"][number] | null;
-  opponents: MatchSnapshot["players"];
-  opponentsGridClass: string;
-  freezeLaneLayout: boolean;
-  viewerIsSource: boolean;
-  viewerCanTargetSelf: boolean;
-  onResolveAction: (targetPlayerId: string) => void;
-  disableCardFlip3d: boolean;
-  hasTurnControls: boolean;
-  turnControls: ReactNode;
-};
-
-function GameTableLayout({
-  snapshot,
-  isPending,
-  latestBody,
-  activePlayer,
-  viewerPlayer,
-  viewer,
-  opponents,
-  opponentsGridClass,
-  freezeLaneLayout,
-  viewerIsSource,
-  viewerCanTargetSelf,
-  onResolveAction,
-  disableCardFlip3d,
-  hasTurnControls,
-  turnControls,
-}: GameTableLayoutProps) {
+  const panels = {
+    hud: <GameTableHud key="hud" snapshot={snapshot} screen={screen} latestBody={latestBody} />,
+    opponents: (
+      <GameTableOpponentsSection
+        key="opponents"
+        screen={screen}
+        snapshot={snapshot}
+        laneFor={lane}
+        freezeLaneLayout={freezeLaneLayout}
+      />
+    ),
+    hand: (
+      <section key="hand" aria-label={t("Your hand")} className="space-y-2">
+        <div className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          {t("Your hand")}
+        </div>
+        {screen.viewer && lane(screen.viewer)}
+      </section>
+    ),
+    history: <RoundHistorySection key="history" snapshot={snapshot} />,
+    desktop: <TurnControlsDesktop key="desktop" controls={controls} />,
+    mobile: <TurnControlsMobile key="mobile" controls={controls} />,
+  };
   return (
     <LazyMotion features={domAnimation}>
-      <div className="flex flex-col gap-4 pbe-4">
-        <GameTableHud
-          snapshot={snapshot}
-          isPending={isPending}
-          latestBody={latestBody}
-          activePlayer={activePlayer}
-          viewerPlayer={viewerPlayer}
-        />
-        <GameTablePlayers
-          snapshot={snapshot}
-          viewer={viewer}
-          opponents={opponents}
-          opponentsGridClass={opponentsGridClass}
-          freezeLaneLayout={freezeLaneLayout}
-          viewerIsSource={viewerIsSource}
-          viewerCanTargetSelf={viewerCanTargetSelf}
-          onResolveAction={onResolveAction}
-          disableCardFlip3d={disableCardFlip3d}
-        />
-        <RoundHistorySection snapshot={snapshot} />
-        <GameTableTurnControls hasTurnControls={hasTurnControls} controls={turnControls} />
-      </div>
+      <div className="flex flex-col gap-4 pbe-4">{screen.table.map((panel) => panels[panel])}</div>
     </LazyMotion>
-  );
-}
-
-function GameTableTurnControls({
-  hasTurnControls,
-  controls,
-}: {
-  hasTurnControls: boolean;
-  controls: ReactNode;
-}) {
-  if (!hasTurnControls) {
-    return null;
-  }
-  return (
-    <>
-      <TurnControlsDesktop controls={controls} />
-      <TurnControlsMobile controls={controls} />
-    </>
-  );
-}
-
-type GameTablePlayersProps = {
-  snapshot: MatchSnapshot;
-  viewer: MatchSnapshot["players"][number] | null;
-  opponents: MatchSnapshot["players"];
-  opponentsGridClass: string;
-  freezeLaneLayout: boolean;
-  viewerIsSource: boolean;
-  viewerCanTargetSelf: boolean;
-  onResolveAction: (targetPlayerId: string) => void;
-  disableCardFlip3d: boolean;
-};
-
-function GameTablePlayers({
-  viewer,
-  opponents,
-  opponentsGridClass,
-  snapshot,
-  freezeLaneLayout,
-  viewerIsSource,
-  viewerCanTargetSelf,
-  onResolveAction,
-  disableCardFlip3d,
-}: GameTablePlayersProps) {
-  const t = useExtracted("GameTable");
-
-  return (
-    <>
-      <GameTableOpponentsSection
-        opponents={opponents}
-        opponentsGridClass={opponentsGridClass}
-        snapshot={snapshot}
-        freezeLaneLayout={freezeLaneLayout}
-        viewerIsSource={viewerIsSource}
-        viewerCanTargetSelf={viewerCanTargetSelf}
-        onResolveAction={onResolveAction}
-        disableCardFlip3d={disableCardFlip3d}
-      />
-      {viewer ? (
-        <section aria-label={t("Your hand")} className="space-y-2">
-          <div className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {t("Your hand")}
-          </div>
-          <MatchPlayerLane
-            snapshot={snapshot}
-            player={viewer}
-            viewerIsSource={viewerIsSource}
-            viewerCanTargetSelf={viewerCanTargetSelf}
-            onResolveAction={onResolveAction}
-            disableCardFlip3d={disableCardFlip3d}
-          />
-        </section>
-      ) : null}
-    </>
   );
 }
 
@@ -296,99 +155,47 @@ function TurnControlsMobile({ controls }: { controls: ReactNode }) {
 
 type HudPlayer = MatchSnapshot["players"][number];
 
-type CallTextLabels = {
-  scored: string;
-  deciding: (name: string) => string;
-  waiting: string;
-};
-
-function resolveCallText(
-  {
-    roundStatus,
-    activeDisplayName,
-  }: {
-    roundStatus: MatchSnapshot["roundStatus"];
-    activeDisplayName: string | undefined;
-  },
-  labels: CallTextLabels,
-): string {
-  if (roundStatus === "completed") {
-    return labels.scored;
-  }
-  if (activeDisplayName) {
-    return labels.deciding(activeDisplayName);
-  }
-  return labels.waiting;
-}
-
-type MatchOverLabels = {
-  viewerWon: (points: string) => string;
-  playerWon: (name: string, points: string) => string;
-  over: string;
-};
-
-function findWinner(snapshot: MatchSnapshot) {
-  return snapshot.players.find((player) => player.playerId === snapshot.winnerPlayerId);
-}
-
-function matchOverText(
-  winner: HudPlayer | undefined,
-  viewerWon: boolean,
-  labels: MatchOverLabels,
-): string {
-  if (!winner) {
-    return labels.over;
-  }
-  const points = String(winner.totalScore);
-  return viewerWon ? labels.viewerWon(points) : labels.playerWon(winner.displayName, points);
-}
-
-type GameTableHudProps = {
-  snapshot: MatchSnapshot;
-  isPending: boolean;
-  latestBody: string;
-  activePlayer: HudPlayer | undefined;
-  viewerPlayer: HudPlayer | undefined;
-};
-
 function GameTableHud({
   snapshot,
-  isPending,
+  screen,
   latestBody,
-  activePlayer,
-  viewerPlayer,
-}: GameTableHudProps) {
+}: {
+  snapshot: MatchSnapshot;
+  screen: TableScreen;
+  latestBody: string;
+}) {
   const t = useExtracted("GameTable");
-  const winner = findWinner(snapshot);
-  const matchResult =
-    snapshot.status === "completed"
-      ? matchOverText(winner, winner?.playerId === snapshot.viewerPlayerId, {
-          viewerWon: (points) => t("You win the match with {points} points!", { points }),
-          playerWon: (name, points) =>
-            t("{name} wins the match with {points} points!", { name, points }),
-          over: t("The match is over."),
-        })
-      : null;
-  const callText = resolveCallText(
-    { roundStatus: snapshot.roundStatus, activeDisplayName: activePlayer?.displayName },
-    {
-      scored: t("The round is scored and ready for the next deal."),
-      deciding: (name) =>
-        t("{name} is deciding whether to push or bank points.", {
-          name,
-        }),
-      waiting: t("Waiting for the next resolution."),
-    },
-  );
-
+  const winner = screen.winner === null ? undefined : snapshot.players[screen.winner];
+  const activePlayer = screen.active === null ? undefined : snapshot.players[screen.active];
+  const viewerPlayer = screen.viewer ? snapshot.players[screen.viewer.index] : undefined;
+  const points = String(winner?.totalScore);
+  const announcements = {
+    won: () => t("You win the match with {points} points!", { points }),
+    winner: () =>
+      t("{name} wins the match with {points} points!", { name: winner?.displayName ?? "", points }),
+    over: () => t("The match is over."),
+    scored: () => t("The round is scored and ready for the next deal."),
+    deciding: () =>
+      t("{name} is deciding whether to push or bank points.", {
+        name: activePlayer?.displayName ?? "",
+      }),
+    waiting: () => t("Waiting for the next resolution."),
+  };
+  const text = announcements[screen.announcement]();
+  const matchResult = snapshot.status === "completed" ? text : null;
   return (
     <section
       aria-label={t("Match {id}", { id: snapshot.matchId.slice(0, 8) })}
       className="surface-elevated overflow-hidden rounded-2xl text-foreground"
     >
-      <MatchHeader snapshot={snapshot} isPending={isPending} activePlayer={activePlayer} />
+      <MatchHeader
+        snapshot={snapshot}
+        isPending={screen.pending}
+        activePlayer={activePlayer}
+        winner={winner}
+      />
       <div className="grid gap-3 border-bs border-border px-4 py-2.5 sm:grid-cols-2 sm:px-5">
-        <TableCall callText={callText} matchResult={matchResult} viewerPlayer={viewerPlayer} />
+        <TableCall callText={text} matchResult={matchResult} viewerPlayer={viewerPlayer} />
         <LatestResolution
           latestBody={latestBody}
           latestPlayerNames={snapshot.latestEvent?.playerNames}
@@ -402,12 +209,12 @@ type MatchHeaderProps = {
   snapshot: MatchSnapshot;
   isPending: boolean;
   activePlayer: HudPlayer | undefined;
+  winner: HudPlayer | undefined;
 };
 
-function MatchHeader({ snapshot, isPending, activePlayer }: MatchHeaderProps) {
+function MatchHeader({ snapshot, isPending, activePlayer, winner }: MatchHeaderProps) {
   const t = useExtracted("GameTable");
   const matchComplete = snapshot.status === "completed";
-  const winner = findWinner(snapshot);
 
   let matchStatus: string;
   switch (snapshot.status) {
@@ -536,47 +343,28 @@ function LatestResolution({ latestBody, latestPlayerNames }: LatestResolutionPro
   );
 }
 
-type GameTableOpponentsSectionProps = {
-  opponents: MatchSnapshot["players"];
-  opponentsGridClass: string;
-  freezeLaneLayout: boolean;
-  snapshot: MatchSnapshot;
-  viewerIsSource: boolean;
-  viewerCanTargetSelf: boolean;
-  onResolveAction: (targetPlayerId: string) => void;
-  disableCardFlip3d: boolean;
-};
-
+const grids = [
+  "",
+  "grid-cols-1",
+  "grid-cols-1 sm:grid-cols-2",
+  "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+  "grid-cols-2 lg:grid-cols-4",
+  "grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
+];
 function GameTableOpponentsSection({
-  opponents,
-  opponentsGridClass,
-  freezeLaneLayout,
+  screen,
   snapshot,
-  viewerIsSource,
-  viewerCanTargetSelf,
-  onResolveAction,
-  disableCardFlip3d,
-}: GameTableOpponentsSectionProps) {
+  freezeLaneLayout,
+  laneFor,
+}: {
+  screen: TableScreen;
+  snapshot: MatchSnapshot;
+  freezeLaneLayout: boolean;
+  laneFor: (lane: TableScreen["opponents"][number]) => ReactNode;
+}) {
   const t = useExtracted("GameTable");
-
-  if (opponents.length === 0) {
-    return null;
-  }
-
-  const gridClass = cn("grid gap-3", opponentsGridClass);
-
-  const laneFor = (player: MatchSnapshot["players"][number]) => (
-    <MatchPlayerLane
-      snapshot={snapshot}
-      player={player}
-      viewerIsSource={viewerIsSource}
-      viewerCanTargetSelf={viewerCanTargetSelf}
-      onResolveAction={onResolveAction}
-      disableCardFlip3d={disableCardFlip3d}
-      compact
-    />
-  );
-
+  const { opponents } = screen;
+  const gridClass = cn("grid gap-3", grids[screen.columns]);
   return (
     <section aria-label={t("Opponents")} className="space-y-2">
       <div className="flex items-center justify-between px-1">
@@ -590,69 +378,19 @@ function GameTableOpponentsSection({
       {freezeLaneLayout ? (
         <div className={gridClass}>
           {opponents.map((player) => (
-            <div key={player.playerId}>{laneFor(player)}</div>
+            <div key={snapshot.players[player.index].playerId}>{laneFor(player)}</div>
           ))}
         </div>
       ) : (
         <m.div variants={listStagger} initial="hidden" animate="show" className={gridClass}>
           {opponents.map((player) => (
-            <m.div key={player.playerId} variants={listItem}>
+            <m.div key={snapshot.players[player.index].playerId} variants={listItem}>
               {laneFor(player)}
             </m.div>
           ))}
         </m.div>
       )}
     </section>
-  );
-}
-
-type MatchPlayerLaneProps = {
-  snapshot: MatchSnapshot;
-  player: MatchSnapshot["players"][number];
-  viewerIsSource: boolean;
-  viewerCanTargetSelf: boolean;
-  onResolveAction: (targetPlayerId: string) => void;
-  disableCardFlip3d: boolean;
-  compact?: boolean;
-  overlapCards?: boolean;
-};
-
-function MatchPlayerLane({
-  snapshot,
-  player,
-  viewerIsSource,
-  viewerCanTargetSelf,
-  onResolveAction,
-  disableCardFlip3d,
-  compact,
-  overlapCards,
-}: MatchPlayerLaneProps) {
-  const pendingAction = snapshot.pendingAction;
-  const isTargetable =
-    viewerIsSource && !!pendingAction && pendingAction.eligibleTargetIds.includes(player.playerId);
-  const isSelfTargeting = viewerCanTargetSelf && player.playerId === snapshot.viewerPlayerId;
-  const incomingActionKindVal = incomingActionKindForPlayer(pendingAction, player.playerId);
-  const flip3RemainingVal =
-    snapshot.pendingFlip3 && snapshot.pendingFlip3.targetPlayerId === player.playerId
-      ? snapshot.pendingFlip3.cardsRemaining
-      : null;
-
-  return (
-    <PlayerLane
-      player={player}
-      isActive={snapshot.activePlayerId === player.playerId}
-      isViewer={snapshot.viewerPlayerId === player.playerId}
-      isDealer={player.seatIndex === snapshot.dealerSeat}
-      isActionSource={viewerIsSource}
-      isTargetable={isTargetable}
-      isSelfTargeting={isSelfTargeting}
-      incomingActionKind={incomingActionKindVal}
-      flip3Remaining={flip3RemainingVal}
-      onSelectTarget={viewerIsSource ? (playerId: string) => onResolveAction(playerId) : undefined}
-      disableCardFlip3d={disableCardFlip3d}
-      compact={compact}
-      overlapCards={overlapCards}
-    />
   );
 }
 
@@ -705,47 +443,4 @@ function RoundHistorySection({ snapshot }: RoundHistorySectionProps) {
       </CardContent>
     </Card>
   );
-}
-
-function incomingActionKindForPlayer(
-  pendingAction: MatchSnapshot["pendingAction"],
-  playerId: string,
-): "flip_three" | "freeze" | null {
-  if (!pendingAction || playerId === pendingAction.sourcePlayerId) {
-    return null;
-  }
-  return pendingAction.eligibleTargetIds.includes(playerId) ? pendingAction.actionKind : null;
-}
-
-/** Viewer first/pinned, opponents in seat order. */
-function partitionPlayers(snapshot: MatchSnapshot) {
-  const bySeat = [...snapshot.players].toSorted((a, b) => a.seatIndex - b.seatIndex);
-  const viewerId = snapshot.viewerPlayerId;
-  if (!viewerId) {
-    return {
-      // oxlint-disable-next-line typescript/consistent-type-assertions
-      viewer: null as MatchSnapshot["players"][number] | null,
-      opponents: bySeat,
-    };
-  }
-  const viewer = bySeat.find((p) => p.playerId === viewerId) ?? null;
-  const opponents = bySeat.filter((p) => p.playerId !== viewerId);
-  return { viewer, opponents };
-}
-
-/** Opponents grid: density scales with headcount but keeps lanes legible. */
-function opponentsGridCols(count: number) {
-  if (count <= 1) {
-    return "grid-cols-1";
-  }
-  if (count === 2) {
-    return "grid-cols-1 sm:grid-cols-2";
-  }
-  if (count === 3) {
-    return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
-  }
-  if (count === 4) {
-    return "grid-cols-2 lg:grid-cols-4";
-  }
-  return "grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 }

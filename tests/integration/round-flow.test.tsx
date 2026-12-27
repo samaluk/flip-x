@@ -104,3 +104,21 @@ describe("round flow UI", () => {
     expect(screen.getByRole("button", { name: /stay for alex/i })).toBeDisabled();
   });
 });
+
+it("disables a draw when the room reports an exhausted deck and still allows staying", () => {
+  renderTurnControls({
+    ...snapshot(),
+    permissions: {
+      join: null,
+      updateSettings: "InvalidMatchState",
+      startMatch: "InvalidMatchState",
+      startNextRound: "InvalidMatchState",
+      hit: "DeckExhausted",
+      stay: null,
+      resolveAction: "InvalidAction",
+      targets: [],
+    },
+  });
+  expect(screen.getByRole("button", { name: /hit for alex/i })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /stay for alex/i })).toBeEnabled();
+});

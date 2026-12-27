@@ -1,4 +1,5 @@
 "use client";
+import { interact } from "@/game/client/screen";
 
 import { useExtracted } from "next-intl";
 
@@ -63,7 +64,7 @@ export function GameSettingsEditor({ snapshot }: { snapshot: MatchSnapshot }) {
 
   function updateSettings(patch: SettingsPatch) {
     void send(
-      () => request({ type: "UPDATE_SETTINGS", expectedVersion: snapshot.version, patch }),
+      () => request(interact({ kind: "settings", version: snapshot.version, patch })),
       t("Could not update game settings."),
     );
   }

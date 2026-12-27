@@ -1,6 +1,6 @@
 namespace flipx
 
-const MIN_PLAYERS: u64 = 2
+pub const MIN_PLAYERS: u64 = 2
 
 @derive(std.Json, Copy, Eq, Show)
 pub enum MatchStatus {

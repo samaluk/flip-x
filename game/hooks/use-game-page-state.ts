@@ -3,6 +3,7 @@
 import { useExtracted } from "next-intl";
 import { toast } from "@/shared/ui/toast-queue";
 
+import { renderTable } from "@/game/client/screen";
 import { useMatchView } from "@/game/client/match-connection-provider";
 import { withOptimisticTurn } from "@/game/client/optimistic-turn";
 import { useGamePageJoin } from "@/game/hooks/use-game-page-join";
@@ -43,9 +44,8 @@ export function useGamePageState(matchId: string): GamePageState {
 
   const onCopyInvite = async () => {
     try {
-      const url = snapshot?.lobbyCode
-        ? `${window.location.origin}?code=${snapshot.lobbyCode}`
-        : window.location.href;
+      const invite = snapshot && renderTable(snapshot).invite;
+      const url = invite ? window.location.origin + invite : window.location.href;
       await navigator.clipboard.writeText(url);
       toast.success(t("Invite link copied."));
     } catch {

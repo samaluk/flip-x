@@ -156,6 +156,9 @@ priv enum RequestWire {
     Earlier { replies: Vec<Reply>, session: str, id: str, now: i64 },
     Lobby { state: State },
     Code { random: u32 },
+    Render { snapshot: BrowserTable, busy: bool },
+    Optimistic { snapshot: BrowserTable, pending: Vec<Request> },
+    Interact { input: Interaction },
     Network { connection: Option<Connection>, event: NetworkEvent },
     Snapshot { state: State, session: str, online: Vec<str> },
 }
@@ -200,6 +203,9 @@ priv enum ResponseWire {
     Known { found: bool },
     Lookup { lobby: Option<Lobby> },
     Generated { code: str },
+    Rendered { screen: Screen },
+    Preview { turn: Option<Optimistic> },
+    Send { request: Request },
     Network { connection: Connection, effects: Effects },
     View { snapshot: Snapshot },
     Rejected { reason: flipx.Rejection },
@@ -454,6 +460,9 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         }
         .Earlier { replies, session, id, now } => .Known { found: earlier(replies, session, id, now).is_some() }
         .Lobby { state } => .Lookup { lobby: lobby(state) }
+        .Render { snapshot, busy } => .Rendered { screen: render(snapshot, busy) }
+        .Optimistic { snapshot, pending } => .Preview { turn: optimistic(snapshot, pending) }
+        .Interact { input } => .Send { request: command_for(move input)? }
         .Network { connection, event } => {
             let c = connection.unwrap_or(Connection { connected: false, opening: false, waiting: false, delay: 500, heard: 0, queue: [] })
             let effects = update(mut c, event)
