@@ -162,6 +162,7 @@ priv enum RequestWire {
     Code { random: u32 },
     Setup { input: SetupInput },
     Editor { count: u64, target: i64, max: i64 },
+    Hand { input: HandInput },
     Scoreboard { players: Vec<BrowserPlayer>, rounds: Vec<History>, winner: Option<str> },
     Sections { previous: Option<flipx.Phase>, current: Option<flipx.Phase>, opened: Option<Vec<str>> },
     Render { snapshot: BrowserTable, busy: bool },
@@ -217,6 +218,7 @@ priv enum ResponseWire {
     Generated { code: str },
     Setup { view: SetupView },
     Editor { view: Editor },
+    Hand { view: HandView },
     Scoreboard { rows: Vec<Row> },
     Sections { opened: Vec<str> },
     Rendered { screen: Screen },
@@ -486,6 +488,7 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Lobby { state } => .Lookup { lobby: lobby(state) }
         .Setup { input } => .Setup { view: setup(input) }
         .Editor { count, target, max } => .Editor { view: editor(count, target, max) }
+        .Hand { input } => .Hand { view: hand_view(move input) }
         .Scoreboard { players, rounds, winner } => .Scoreboard { rows: scoreboard(players, rounds, winner) }
         .Sections { previous, current, opened } => .Sections { opened: sections(previous, current, opened) }
         .Render { snapshot, busy } => .Rendered { screen: render(snapshot, busy) }

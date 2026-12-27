@@ -8,8 +8,6 @@ import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 
 export type SnapshotPlayer = MatchSnapshot["players"][number];
 
-export type LaneRoundStatus = SnapshotPlayer["roundStatus"];
-
 const PLAYER_LANE_MEMO_SCALAR_KEYS = [
   "isActive",
   "isDealer",

@@ -2,133 +2,85 @@
 
 import { CrosshairIcon, RefreshCwIcon, UserIcon } from "lucide-react";
 import { useExtracted } from "next-intl";
-import { type ReactElement, useMemo } from "react";
+import type { HandView } from "@/game/client/hand";
 
-import { FlipXCard } from "@/game/ui/flip-x-card";
-import { actionCardKeys } from "@/game/ui/player-lane-animations";
-import type { LaneRoundStatus, SnapshotPlayer } from "@/game/ui/player-lane-compare";
+import { FlipXCard, type FlipXCardProps } from "@/game/ui/flip-x-card";
+import type { SnapshotPlayer } from "@/game/ui/player-lane-compare";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, AvatarBadge, AvatarFallback } from "@/shared/ui/avatar";
 import { getPlayerColor, playerInitials } from "@/shared/lib/player-colors";
 
-function statusVariant(status: LaneRoundStatus) {
-  switch (status) {
-    case "busted":
-      return "destructive" as const;
-    case "stayed":
-    case "frozen":
-    case "completed":
-      return "secondary" as const;
-    default:
-      return "outline" as const;
-  }
-}
-
-export type PlayerLaneSidebarProps = {
-  player: SnapshotPlayer;
-  compact: boolean;
-  displayStatus: LaneRoundStatus;
-  isDealer: boolean;
-  isViewer: boolean;
-  isSelfTargeting: boolean;
-  incomingActionKind: "flip_three" | "freeze" | null;
-  flip3Remaining: number | null;
-};
-
-function useRoundStatusLabel(displayStatus: LaneRoundStatus): string | null {
-  const t = useExtracted("PlayerLane");
-  if (displayStatus === "active") {
-    return null;
-  }
-
-  switch (displayStatus) {
-    case "busted":
-      return t("Busted");
-    case "stayed":
-      return t("Banked");
-    case "frozen":
-      return t("Frozen");
-    case "completed":
-      return t("Scored");
-    default:
-      return t("Waiting");
-  }
-}
-
-// why: badge visibility is independent orthogonal lane state, not a discriminated variant.
-// react-doctor-disable-next-line react-doctor/no-many-boolean-props
 function PlayerLaneBadges({
-  roundStatusLabel,
-  displayStatus,
-  isDealer,
-  isViewer,
-  isSelfTargeting,
-  incomingActionKind,
-  flip3Remaining,
-  isOnline,
+  badges,
+  remaining,
 }: {
-  roundStatusLabel: string | null;
-  displayStatus: LaneRoundStatus;
-  isDealer: boolean;
-  isViewer: boolean;
-  isSelfTargeting: boolean;
-  incomingActionKind: "flip_three" | "freeze" | null;
-  flip3Remaining: number | null;
-  isOnline: boolean;
+  badges: HandView["badges"];
+  remaining: number | null;
 }) {
   const t = useExtracted("PlayerLane");
-
+  const elements = {
+    busted: (
+      <Badge key="busted" variant="destructive" className="max-w-full">
+        {t("Busted")}
+      </Badge>
+    ),
+    banked: (
+      <Badge key="banked" variant="secondary" className="max-w-full">
+        {t("Banked")}
+      </Badge>
+    ),
+    frozen: (
+      <Badge key="frozen" variant="secondary" className="max-w-full">
+        {t("Frozen")}
+      </Badge>
+    ),
+    scored: (
+      <Badge key="scored" variant="secondary" className="max-w-full">
+        {t("Scored")}
+      </Badge>
+    ),
+    waiting: (
+      <Badge key="waiting" variant="outline" className="max-w-full">
+        {t("Waiting")}
+      </Badge>
+    ),
+    dealer: (
+      <Badge key="dealer" variant="default">
+        {t("Dealer")}
+      </Badge>
+    ),
+    you: (
+      <Badge key="you" variant="soft">
+        {t("You")}
+      </Badge>
+    ),
+    online: (
+      <Badge key="online" variant="secondary">
+        {t("Online")}
+      </Badge>
+    ),
+    self: (
+      <Badge key="self" variant="outline">
+        <UserIcon className="size-3" />
+        {t("Self")}
+      </Badge>
+    ),
+    incoming: (
+      <Badge key="incoming" variant="destructive">
+        <CrosshairIcon className="size-3" />
+        {t("Incoming")}
+      </Badge>
+    ),
+    draw: (
+      <Badge key="draw" variant="outline">
+        <RefreshCwIcon className="size-3 animate-spin" />
+        {t("{count} to draw", { count: String(remaining) })}
+      </Badge>
+    ),
+  };
   return (
-    <div className="flex w-full flex-wrap gap-1">
-      {roundStatusLabel ? (
-        <Badge variant={statusVariant(displayStatus)} className="max-w-full">
-          {roundStatusLabel}
-        </Badge>
-      ) : null}
-      {isDealer ? <Badge variant="default">{t("Dealer")}</Badge> : null}
-      {isViewer ? <Badge variant="soft">{t("You")}</Badge> : null}
-      {isOnline && !isViewer ? <Badge variant="secondary">{t("Online")}</Badge> : null}
-      <PlayerLaneActionBadges
-        isSelfTargeting={isSelfTargeting}
-        incomingActionKind={incomingActionKind}
-        flip3Remaining={flip3Remaining}
-      />
-    </div>
-  );
-}
-
-function PlayerLaneActionBadges({
-  isSelfTargeting,
-  incomingActionKind,
-  flip3Remaining,
-}: {
-  isSelfTargeting: boolean;
-  incomingActionKind: "flip_three" | "freeze" | null;
-  flip3Remaining: number | null;
-}) {
-  const t = useExtracted("PlayerLane");
-  return (
-    <>
-      {isSelfTargeting ? (
-        <Badge variant="outline">
-          <UserIcon className="size-3" />
-          {t("Self")}
-        </Badge>
-      ) : null}
-      {incomingActionKind ? (
-        <Badge variant="destructive">
-          <CrosshairIcon className="size-3" />
-          {t("Incoming")}
-        </Badge>
-      ) : null}
-      {flip3Remaining !== null && flip3Remaining > 0 ? (
-        <Badge variant="outline">
-          <RefreshCwIcon className="size-3 animate-spin" />
-          {t("{count} to draw", { count: String(flip3Remaining) })}
-        </Badge>
-      ) : null}
-    </>
+    <div className="flex w-full flex-wrap gap-1">{badges.map((badge) => elements[badge])}</div>
   );
 }
 
@@ -174,15 +126,14 @@ function PointsAtRisk({ pointsAtRisk }: { pointsAtRisk: number }) {
 export function PlayerLaneSidebar({
   player,
   compact,
-  displayStatus,
-  isDealer,
-  isViewer,
-  isSelfTargeting,
-  incomingActionKind,
+  badges,
   flip3Remaining,
-}: PlayerLaneSidebarProps) {
-  const roundStatusLabel = useRoundStatusLabel(displayStatus);
-
+}: {
+  player: SnapshotPlayer;
+  compact: boolean;
+  badges: HandView["badges"];
+  flip3Remaining: number | null;
+}) {
   return (
     <aside
       className={cn(
@@ -192,124 +143,33 @@ export function PlayerLaneSidebar({
     >
       <PlayerIdentity player={player} compact={compact} />
       <PointsAtRisk pointsAtRisk={player.pointsAtRisk} />
-      <PlayerLaneBadges
-        roundStatusLabel={roundStatusLabel}
-        displayStatus={displayStatus}
-        isDealer={isDealer}
-        isViewer={isViewer}
-        isSelfTargeting={isSelfTargeting}
-        incomingActionKind={incomingActionKind}
-        flip3Remaining={flip3Remaining}
-        isOnline={player.isOnline}
-      />
+      <PlayerLaneBadges badges={badges} remaining={flip3Remaining} />
     </aside>
   );
 }
 
-export type PlayerLaneCardStackProps = {
-  player: SnapshotPlayer;
-  dealingIdSet: ReadonlySet<string>;
-  cardStateAnimation: "bust" | "stay" | null;
-  compact: boolean;
-  disableCardFlip3d: boolean;
-  actionSourcePending: boolean;
-};
+function face(card: HandView["cards"][number]["card"]): FlipXCardProps {
+  switch (card.type) {
+    case "number":
+      return { kind: card.type, label: card.label, numberValue: card.numberValue };
+    case "modifier":
+      return { kind: card.type, label: card.label, modifierValue: card.modifierValue };
+    case "action":
+      return { kind: card.type, label: card.label, actionKind: card.actionKind };
+  }
+}
 
 export function PlayerLaneCardStack({
-  player,
+  hand,
   dealingIdSet,
-  cardStateAnimation,
   compact,
   disableCardFlip3d,
-  actionSourcePending,
-}: PlayerLaneCardStackProps) {
-  const cardElements = useMemo<ReactElement[]>(() => {
-    const heldKeys = actionCardKeys(`${player.playerId}-held`, player.heldActionCards);
-    const receivedKeys = actionCardKeys(`${player.playerId}-received`, player.receivedActionCards);
-    return [
-      ...player.modifierCards.map((card) => (
-        <FlipXCard
-          key={card.id}
-          kind="modifier"
-          modifierValue={card.modifierValue}
-          label={card.label}
-          dealing={dealingIdSet.has(card.id)}
-          stateAnimation={cardStateAnimation}
-          compact={compact}
-          disableFlip3d={disableCardFlip3d}
-        />
-      )),
-      ...player.numberCards.map((card) => (
-        <FlipXCard
-          key={card.id}
-          kind="number"
-          numberValue={card.numberValue}
-          label={card.label}
-          dealing={dealingIdSet.has(card.id)}
-          stateAnimation={cardStateAnimation}
-          compact={compact}
-          disableFlip3d={disableCardFlip3d}
-        />
-      )),
-      ...(player.bustCard
-        ? [
-            <FlipXCard
-              key={player.bustCard.id}
-              kind="number"
-              numberValue={player.bustCard.numberValue}
-              label={player.bustCard.label}
-              dealing={dealingIdSet.has(player.bustCard.id)}
-              stateAnimation={cardStateAnimation}
-              compact={compact}
-              disableFlip3d={disableCardFlip3d}
-            />,
-          ]
-        : []),
-      ...player.heldActionCards.map((card, index) => {
-        const key = heldKeys[index];
-        return (
-          <FlipXCard
-            key={key}
-            kind="action"
-            actionKind={card.actionKind}
-            label={card.label}
-            dealing={dealingIdSet.has(key)}
-            stateAnimation={cardStateAnimation}
-            compact={compact}
-            disableFlip3d={disableCardFlip3d}
-            active={actionSourcePending}
-          />
-        );
-      }),
-      ...player.receivedActionCards.map((card, index) => {
-        return (
-          <FlipXCard
-            key={receivedKeys[index]}
-            kind="action"
-            actionKind={card.actionKind}
-            label={card.label}
-            stateAnimation={cardStateAnimation}
-            compact={compact}
-            disableFlip3d={disableCardFlip3d}
-            variant="received"
-          />
-        );
-      }),
-    ];
-  }, [
-    actionSourcePending,
-    cardStateAnimation,
-    compact,
-    dealingIdSet,
-    disableCardFlip3d,
-    player.bustCard,
-    player.heldActionCards,
-    player.modifierCards,
-    player.numberCards,
-    player.playerId,
-    player.receivedActionCards,
-  ]);
-
+}: {
+  hand: HandView;
+  dealingIdSet: ReadonlySet<string>;
+  compact: boolean;
+  disableCardFlip3d: boolean;
+}) {
   const cardRow = (
     <div
       className={cn(
@@ -317,7 +177,18 @@ export function PlayerLaneCardStack({
         compact ? "gap-1.5" : "gap-2.5 sm:gap-3",
       )}
     >
-      {cardElements.length > 0 ? cardElements : null}
+      {hand.cards.map(({ card, active, variant }) => (
+        <FlipXCard
+          key={card.id}
+          {...face(card)}
+          active={active}
+          variant={variant}
+          dealing={!variant && dealingIdSet.has(card.id)}
+          stateAnimation={hand.pose}
+          compact={compact}
+          disableFlip3d={disableCardFlip3d}
+        />
+      ))}
     </div>
   );
 

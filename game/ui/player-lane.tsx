@@ -6,7 +6,7 @@ import { memo, type KeyboardEvent } from "react";
 import { cn } from "@/shared/lib/utils";
 import { arePlayerLanePropsEqual, type PlayerLaneProps } from "@/game/ui/player-lane-compare";
 import { usePlayerLaneAnimations } from "@/game/ui/player-lane-animations";
-import { getLaneStatus } from "@/game/ui/player-lane-status";
+import { renderHand } from "@/game/client/hand";
 import { PlayerLaneSidebar, PlayerLaneCardStack } from "@/game/ui/player-lane-sections";
 
 // why: these are independent orthogonal lane states (active ring, dealer
@@ -31,8 +31,16 @@ export const PlayerLane = memo(function PlayerLane({
   onSelectTarget,
 }: PlayerLaneProps) {
   const t = useExtracted("PlayerLane");
-  const displayStatus = getLaneStatus(player);
-  const { dealingIdSet, cardStateAnimation } = usePlayerLaneAnimations(player, displayStatus);
+  const hand = renderHand({
+    player,
+    isDealer,
+    isViewer,
+    isSelfTargeting,
+    incomingActionKind,
+    flip3Remaining,
+    isActionSource,
+  });
+  const dealingIdSet = usePlayerLaneAnimations(hand.cards);
 
   const targetSelectionProps = getTargetSelectionProps(
     player.playerId,
@@ -64,20 +72,14 @@ export const PlayerLane = memo(function PlayerLane({
         <PlayerLaneSidebar
           player={player}
           compact={compact}
-          displayStatus={displayStatus}
-          isDealer={isDealer}
-          isViewer={isViewer}
-          isSelfTargeting={isSelfTargeting}
-          incomingActionKind={incomingActionKind}
+          badges={hand.badges}
           flip3Remaining={flip3Remaining}
         />
         <PlayerLaneCardStack
-          player={player}
+          hand={hand}
           dealingIdSet={dealingIdSet}
-          cardStateAnimation={cardStateAnimation}
           compact={compact}
           disableCardFlip3d={disableCardFlip3d}
-          actionSourcePending={isActionSource}
         />
       </div>
     </section>

@@ -10,7 +10,7 @@ import {
   type PlayerLaneProps,
   type SnapshotPlayer,
 } from "@/game/ui/player-lane-compare";
-import { getLaneStatus } from "@/game/ui/player-lane-status";
+import { renderHand } from "@/game/client/hand";
 
 function snapshotPlayer(overrides: Partial<SnapshotPlayer> = {}): SnapshotPlayer {
   const base: SnapshotPlayer = {
@@ -164,13 +164,34 @@ describe("card comparators", () => {
   });
 });
 
-describe("getLaneStatus", () => {
-  it("bustCard overrides roundStatus", () => {
-    expect(
-      getLaneStatus(
-        snapshotPlayer({ bustCard: { id: "n1", type: "number", label: "7", numberValue: 7 } }),
-      ),
-    ).toBe("busted");
-    expect(getLaneStatus(snapshotPlayer({ roundStatus: "busted" }))).toBe("busted");
+it("keeps the bust card and pose even after the round is scored", () => {
+  const bustCard = { id: "n1", type: "number", label: "7", numberValue: 7 } satisfies NumberCard;
+  const hand = renderHand({ player: snapshotPlayer({ bustCard, roundStatus: "completed" }) });
+  expect(hand.pose).toBe("bust");
+  expect(hand.badges).toEqual(["busted", "online"]);
+  expect(hand.cards.map(({ card }) => card)).toEqual([bustCard]);
+});
+
+it.each([
+  ["active", null],
+  ["busted", "bust"],
+  ["stayed", "stay"],
+  ["frozen", "stay"],
+  ["completed", null],
+] as const)("renders the %s pose", (roundStatus, pose) => {
+  expect(renderHand({ player: snapshotPlayer({ roundStatus }) }).pose).toBe(pose);
+});
+
+it("keeps repeated held and received actions distinct in the rendered hand", () => {
+  const freeze = { actionKind: "freeze", label: "freeze" } as const;
+  const player = snapshotPlayer({
+    heldActionCards: [freeze, freeze],
+    receivedActionCards: [freeze],
   });
+  const { cards } = renderHand({ player, isActionSource: true });
+  expect(cards.map(({ card, active, variant }) => [card.id, active, variant])).toEqual([
+    ["p1-held-freeze-freeze-0", true, undefined],
+    ["p1-held-freeze-freeze-1", true, undefined],
+    ["p1-received-freeze-freeze-0", false, "received"],
+  ]);
 });
