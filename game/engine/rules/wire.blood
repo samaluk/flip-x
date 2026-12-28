@@ -166,8 +166,9 @@ priv enum RequestWire {
     SessionHelp,
     HomePage { view: SetupView, name: str, code: str, ready: bool, blocked: Option<bool> },
     Panel { snapshot: BrowserTable, settings: Settings, busy: bool },
-    MatchPage { snapshot: BrowserTable, fields: JoinFields },
-    Code { code: str, copied: bool },
+    MatchPage { snapshot: BrowserTable, fields: JoinFields, feedback: Option<Clipboard> },
+    Code { code: str, feedback: Option<Clipboard> },
+    Copy { state: Option<Clipboard>, event: CopyEvent },
     StartButton { disabled: bool, pending: bool },
     Alert { title: str, body: str },
     Summary { players: Vec<PublicPlayer> },
@@ -235,6 +236,7 @@ priv enum ResponseWire {
     Reserve { plan: Reservation },
     Claim { claimed: bool, write: bool },
     Tree { root: Node },
+    Copy { plan: CopyPlan },
     Session { plan: str },
     Home { state: Home },
     Setup { view: SetupView },
@@ -516,8 +518,9 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .SessionHelp => .Tree { root: div("mx-auto w-full max-w-md px-4 py-8",[session_help()]) }
         .HomePage { view, name, code, ready, blocked } => .Tree { root: home_view(view, name, code, ready, blocked == .Some(true)) }
         .Panel { snapshot, settings, busy } => .Tree { root: settings_panel(snapshot,settings,busy) }
-        .MatchPage { snapshot, fields } => .Tree { root: match_page(snapshot,fields) }
-        .Code { code, copied } => .Tree { root: lobby_code(code,copied) }
+        .MatchPage { snapshot, fields, feedback } => .Tree { root: match_page(snapshot,fields,feedback) }
+        .Code { code, feedback } => .Tree { root: lobby_code(code,copied(feedback,"code")) }
+        .Copy { state, event } => .Copy { plan: clipboard(move state, move event) }
         .StartButton { disabled, pending } => .Tree { root: start_button(disabled,pending) }
         .Alert { title, body } => .Tree { root: alert_view(title,body) }
         .Summary { players } => .Tree { root: score_summary(players) }

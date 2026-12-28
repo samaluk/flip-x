@@ -19,13 +19,13 @@ export function GamePageClient({ matchId }: { matchId: string }) {
       matchId={matchId}
       sessionId={sessionId}
     >
-      <GamePage matchId={matchId} sessionId={sessionId} />
+      <GamePage sessionId={sessionId} />
     </MatchConnectionProvider>
   );
 }
 
-export function GamePage({ matchId, sessionId }: { matchId: string; sessionId: string }) {
-  const { snapshot, isLoading, ...state } = useGamePageState(matchId, sessionId);
+export function GamePage({ sessionId }: { sessionId: string }) {
+  const { snapshot, isLoading, ...state } = useGamePageState(sessionId);
 
   if (isLoading) {
     return <GamePageLoading />;

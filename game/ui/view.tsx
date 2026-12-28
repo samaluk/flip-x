@@ -230,7 +230,8 @@ function property(
       props.flip = value === "true";
       return;
     case "disabled":
-      props.disabled = value === "true";
+    case "readOnly":
+      props[key] = value === "true";
       return;
     case "colorToken":
       props.className = getPlayerColor(value).swatchClass;
