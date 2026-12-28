@@ -104,7 +104,7 @@ async function createMatch(request: Request, env: Env) {
 }
 
 async function findLobby(rawCode: string, request: Request, env: Env) {
-  const { normalized: code, valid } = readLobbyCode(decodeURIComponent(rawCode).trim());
+  const { normalized: code, valid } = readLobbyCode(decodeURIComponent(rawCode));
   if (!valid) {
     return reply(null);
   }

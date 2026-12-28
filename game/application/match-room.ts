@@ -39,7 +39,13 @@ const decodeChange = Schema.decodeUnknownSync(
   Schema.Union([
     Schema.Struct({ changed: Schema.Struct({ state: MatchState, replies: Schema.Array(Reply) }) }),
     Schema.Struct({ replayed: Schema.Struct({ version: Schema.Number }) }),
-    Schema.Struct({ rejected: Schema.Struct({ reason: Rejection, minPlayers: Schema.Number }) }),
+    Schema.Struct({
+      rejected: Schema.Struct({
+        reason: Rejection,
+        minPlayers: Schema.Number,
+        name: Schema.optionalKey(Schema.String),
+      }),
+    }),
   ]),
 );
 const decodeView = Schema.decodeUnknownSync(
@@ -52,9 +58,15 @@ function change(input: unknown, details: Record<string, unknown>) {
   return Effect.gen(function* () {
     const result = decodeChange(callEngine(input));
     if (!("rejected" in result)) return result;
-    const { reason, minPlayers } = result.rejected;
+    const { reason, minPlayers, name } = result.rejected;
     return yield* Effect.fail(
-      decodeError({ _tag: reason, minPlayers, message: APP_ERROR_WIRE_CODE[reason], ...details }),
+      decodeError({
+        _tag: reason,
+        minPlayers,
+        name,
+        message: APP_ERROR_WIRE_CODE[reason],
+        ...details,
+      }),
     );
   });
 }
@@ -76,35 +88,25 @@ export function hasReply(room: StoredRoom | null, session: string, id: string, n
 }
 
 export function createMatch(match: NewMatch): Effect.Effect<MatchState, AppError> {
-  return change(
-    { create: { input: { ...match, hostName: match.hostName.trim() } } },
-    { colorId: match.hostColorId },
-  ).pipe(Effect.map(changedState));
+  return change({ create: { input: match } }, { colorId: match.hostColorId }).pipe(
+    Effect.map(changedState),
+  );
 }
 
 function attempt(
   state: MatchState,
   session: string,
-  input: MatchRequest,
+  request: MatchRequest,
   delivery?: { id: string; now: number; replies: StoredRoom["replies"]; allowStacked: boolean },
 ) {
   return Effect.gen(function* () {
-    const request =
-      input.type === "JOIN" ? { ...input, playerName: input.playerName.trim() } : input;
-    const keys =
-      request.type === "JOIN"
-        ? [
-            ...state.players.map((p) => p.displayName.toLowerCase()),
-            request.playerName.toLowerCase(),
-          ]
-        : [];
     const seed = yield* Effect.all({ high: randomWord, low: randomWord });
     const details =
       request.type === "JOIN"
-        ? { name: request.playerName, colorId: request.playerColorId ?? "" }
+        ? { colorId: request.playerColorId ?? "" }
         : { expectedVersion: request.expectedVersion, actualVersion: state.version };
     return yield* change(
-      { perform: { state, session, request, keys, seed, delivery } },
+      { perform: { state, session, request, seed, delivery } },
       { ...details, matchId: state.matchId },
     );
   });

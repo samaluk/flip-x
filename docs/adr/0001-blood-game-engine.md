@@ -26,6 +26,23 @@ The React adapter applies those trees through a fixed set of elements, design-sy
 event bindings. This keeps focus, keyboard input, localization and animation on their existing platform
 implementations. [Repository layout](../repo-layout.md) describes the boundary.
 
+## Player names
+
+The engine trims submitted names and lobby codes with ECMAScript whitespace rules. A name
+occupies 1–20 UTF-16 code units. A Join compares the trimmed candidate with the stored spelling
+of every other player's name using locale-independent lowercase. Existing names keep their
+spelling, including any padding in imported records. The engine never persists comparison keys.
+
+Node 26.15.1 uses Unicode 17. Blood 0.0.23 provides simple case mappings from Unicode 18.
+Comparing all scalars found 20 extra lowercase mappings in Blood. Restricting conversion to
+Unicode 17's Cased property excludes those additions. Lowercase İ expands to i plus U+0307.
+For final Σ the engine skips Case_Ignorable characters on either side before testing for a
+preceding cased letter and no following cased letter (Unicode §3.13).
+
+Run `node scripts/name-casing.mjs` with the pinned Node version to regenerate the two properties
+Blood lacks. Each array in `casing_data.blood` contains sorted start and end boundaries of
+half-open ranges. Recheck these comparisons when changing either runtime.
+
 ## The committed artifact
 
 `game/engine/_generated/wasm.ts` holds the module as base64, so Vercel and `pnpm install`

@@ -1,0 +1,60 @@
+namespace flipx.wire
+
+priv fn trim_field(value: str) -> str {
+    let start = value.len()
+    let end = value.len()
+    for entry in value.char_indices() {
+        let c = entry.1
+        let space = c == 0xfeff || (c != 0x85 && std.text.is_whitespace(c))
+        if !space {
+            if start == value.len() { start = entry.0 }
+            end = value.len()
+        } else if end == value.len() {
+            end = entry.0
+        }
+    }
+    if start == value.len() { return "" }
+    value[start..end].clone()
+}
+
+priv fn valid_name(name: str) -> bool {
+    let units: u64 = 0
+    for cp in name.chars() {
+        units += if cp > 65535 { 2 } else { 1 }
+    }
+    units > 0 && units <= 20
+}
+
+priv fn in_ranges(c: u32, boundaries: [u32]) -> bool {
+    let start: u64 = 0
+    let end = boundaries.len()
+    while start < end {
+        let mid = (start + end) / 2
+        if boundaries[mid] <= c { start = mid + 1 } else { end = mid }
+    }
+    start % 2 == 1
+}
+
+priv fn final_sigma(name: str, at: u64) -> bool {
+    let before = false
+    for entry in name.char_indices() {
+        if entry.0 == at || in_ranges(entry.1, CASE_IGNORABLE) { continue }
+        let cased = in_ranges(entry.1, CASED)
+        if entry.0 > at { return before && !cased }
+        before = cased
+    }
+    before
+}
+
+priv fn name_key(name: str) -> str {
+    if std.text.is_ascii(name) { return std.text.ascii_lower_str(name) }
+    let key: str = ""
+    for entry in name.char_indices() {
+        let c = entry.1
+        if c == 0x130 { key.push("i̇") }
+        else if c == 0x3a3 && final_sigma(name, entry.0) { key.push("ς") }
+        else if in_ranges(c, CASED) { key.push_char(std.text.lower_char(c)) }
+        else { key.push_char(c) }
+    }
+    key
+}

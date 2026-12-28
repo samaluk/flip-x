@@ -80,6 +80,28 @@ describe("match server on workerd", () => {
     expect((await server.json(`/lobbies/${rejected.lobbyCode}`)).body).toBeNull();
   });
 
+  it("trims at the room boundary and replays a delivered Join before validating another name", async () => {
+    const { matchId, lobbyCode } = await server.createMatch("locale-host", "  İΣ\ufeff");
+    const padded = encodeURIComponent("\u00a0" + lobbyCode.toLowerCase() + " ");
+    expect((await server.json(`/lobbies/${padded}`)).body).toMatchObject({ matchId, lobbyCode });
+
+    const join = (playerName: string, id: string) =>
+      send(matchId, "locale-guest", { type: "JOIN", playerName }, id);
+    const duplicate = "i\u0307ς";
+    expect(await join(" " + duplicate + " ", "try")).toMatchObject({
+      rejected: { _tag: "NameAlreadyTaken", name: duplicate },
+    });
+    const accepted = { accepted: { version: 0 } };
+    expect(await join("  🙂 Sam ", "try")).toEqual(accepted);
+    expect(await join(" ", "try")).toEqual(accepted);
+    expect(await join(" 🙂 SAM ", "return")).toEqual(accepted);
+    expect(await join("  🙂 Sam ", "try")).toEqual(accepted);
+    expect((await server.room(matchId)).match.players).toMatchObject([
+      { displayName: "İΣ", seatIndex: 0, colorId: "cyan" },
+      { displayName: "🙂 SAM", seatIndex: 1, colorId: "mint" },
+    ]);
+  });
+
   it("reserves each color once and keeps a returning player's seat in a full lobby", async () => {
     const { matchId, lobbyCode } = await server.createMatch("full-host", "Host");
     for (let i = 1; i < 20; i++) {
