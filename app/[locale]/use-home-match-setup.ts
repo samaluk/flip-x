@@ -1,7 +1,7 @@
 import * as Result from "effect/Result";
 import { parseAsString, useQueryState } from "nuqs";
 import { useExtracted } from "next-intl";
-import { startTransition, useEffect, useEffectEvent, useReducer } from "react";
+import { startTransition, useEffect, useEffectEvent, useReducer, useRef } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
 import { createMatch, findLobby, joinMatch, type JoinedMatch } from "@/game/client/match-server";
@@ -113,16 +113,25 @@ export function useHomeMatchSetup() {
     }
   });
 
+  const transport = useRef<{ revision: number; result: Promise<JoinedMatch | undefined> } | null>(
+    null,
+  );
   const send = useEffectEvent(async (signal: AbortSignal) => {
     const { ready, revision } = state;
     if (!ready) return;
-    const request = "join" in ready ? joinMatch(ready.join.body) : createMatch(ready.create.body);
-    const result = await request.catch(() => undefined);
+    if (transport.current?.revision !== revision) {
+      const request = "join" in ready ? joinMatch(ready.join.body) : createMatch(ready.create.body);
+      transport.current = { revision, result: request.catch(() => undefined) };
+    }
+    const result = await transport.current.result;
     if (!signal.aborted) finish(result, revision);
   });
   const attempt = state.ready ? state.revision : null;
   useEffect(() => {
-    if (attempt === null) return undefined;
+    if (attempt === null) {
+      transport.current = null;
+      return undefined;
+    }
     const controller = new AbortController();
     void send(controller.signal);
     return () => controller.abort();
