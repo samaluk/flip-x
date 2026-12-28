@@ -1,0 +1,89 @@
+namespace flipx.wire
+
+@derive(std.Json)
+priv struct Clipboard {
+    attempt: u64,
+    target: str,
+    phase: str,
+    value: str,
+}
+
+@derive(std.Json)
+priv struct CopyEvent {
+    kind: str,
+    data: Option<str>,
+    origin: Option<str>,
+    href: Option<str>,
+    attempt: Option<u64>,
+}
+
+@derive(std.Json)
+priv struct CopyPlan {
+    state: Clipboard,
+    clear: bool,
+    write: Option<str>,
+    success: Option<str>,
+    expire: Option<u64>,
+}
+
+priv fn idle_clipboard(attempt: u64) -> Clipboard {
+    Clipboard { attempt, target: "", phase: "idle", value: "" }
+}
+
+// Code and invite share one result. Starting either supersedes both the
+// pending write and the expiry timer of the previous action.
+priv fn clipboard(move previous: Option<Clipboard>, move event: CopyEvent) -> CopyPlan {
+    let state = previous.unwrap_or(idle_clipboard(0))
+    let plan = CopyPlan { state: move state, clear: false, write: .None, success: .None, expire: .None }
+    let attempt = plan.state.attempt
+    match event.kind {
+        "code" | "invite" => {
+            let data = event.data.unwrap_or("")
+            let value = if event.kind == "code" { data.clone() }
+                else if data.is_empty() { event.href.unwrap_or("") }
+                else {
+                    let origin = event.origin.unwrap_or("")
+                    "$origin$data"
+                }
+            plan.clear = true
+            plan.state = Clipboard { attempt: attempt + 1, target: event.kind, phase: "writing", value: value.clone() }
+            plan.write = .Some(move value)
+        }
+        "reset" => {
+            plan.clear = true
+            plan.state = idle_clipboard(attempt + 1)
+        }
+        "success" | "failure" => if event.attempt == .Some(attempt) && plan.state.phase == "writing" {
+            if event.kind == "success" {
+                plan.state.phase = "copied"
+                plan.success = .Some(if plan.state.target == "code" { "LobbyCodeDisplay.success" } else { "Game.invited" })
+                plan.expire = .Some(2000)
+            } else { plan.state.phase = "manual" }
+        }
+        "expire" => if event.attempt == .Some(attempt) && plan.state.phase == "copied" {
+            plan.clear = true
+            plan.state = idle_clipboard(attempt)
+        }
+        _ => {}
+    }
+    plan
+}
+
+priv fn copied(state: Option<Clipboard>, target: str) -> bool {
+    if state is .Some(s) { return s.phase == "copied" && s.target == target }
+    false
+}
+
+priv fn manual_copy(state: Clipboard) -> Node {
+    let code = state.target == "code"
+    let label = if code { "LobbyCodeDisplay.manual" } else { "Game.manual" }
+    el("Alert","",[
+        el("AlertTitle","",[msg(if code { "LobbyCodeDisplay.failed" } else { "Game.copyFailed" })]),
+        el("AlertDescription","",[
+            el("label","grid w-full min-w-0 gap-2",[
+                msg(label),
+                el("Input","",[]).attr("readOnly","true").attr("value",state.value)
+            ])
+        ])
+    ])
+}

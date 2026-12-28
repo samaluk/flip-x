@@ -1,10 +1,10 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
-import { joinRequest } from "./screen";
+import type { JoinCommand } from "./setup";
 import { CreatedMatch, type CreateMatchBody, Lobby } from "@/game/protocol/match-http";
 import { MatchOutcome } from "@/game/protocol/match-protocol";
-import { type AppError, lobbyNotFound } from "@/shared/lib/errors/domain";
+import type { AppError } from "@/shared/lib/errors/domain";
 
 // oxlint-disable-next-line typescript/no-non-null-assertion -- the build requires this variable
 export const MATCH_SERVER_URL = process.env.NEXT_PUBLIC_MATCH_SERVER_URL!;
@@ -38,31 +38,21 @@ export async function createMatch(match: CreateMatchBody): Promise<JoinedMatch> 
   return joined(matchId, outcome);
 }
 
-export async function findLobby(lobbyCode: string, signal?: AbortSignal): Promise<Lobby | null> {
-  return decodeLobby(await call(`/lobbies/${encodeURIComponent(lobbyCode)}`, { signal }));
+export async function findLobby(
+  lobbyCode: string,
+  sessionId: string,
+  signal?: AbortSignal,
+): Promise<Lobby | null> {
+  return decodeLobby(
+    await call(`/lobbies/${encodeURIComponent(lobbyCode)}`, {
+      method: "POST",
+      body: JSON.stringify({ sessionId }),
+      signal,
+    }),
+  );
 }
 
-export type JoinByCode = {
-  sessionId: string;
-  lobbyCode: string;
-  playerName: string;
-  playerColorId: string;
-};
-
-export async function joinByCode({
-  sessionId,
-  lobbyCode,
-  ...player
-}: JoinByCode): Promise<JoinedMatch> {
-  const lobby = await findLobby(lobbyCode);
-  if (!lobby) {
-    return Result.fail(lobbyNotFound());
-  }
-  const request = joinRequest(player.playerName, player.playerColorId);
-  const outcome = await post(`/matches/${lobby.matchId}/requests`, {
-    sessionId,
-    id: crypto.randomUUID(),
-    request,
-  });
-  return joined(lobby.matchId, decodeOutcome(outcome));
+export async function joinMatch({ matchId, ...body }: JoinCommand): Promise<JoinedMatch> {
+  const outcome = await post(`/matches/${matchId}/requests`, body);
+  return joined(matchId, decodeOutcome(outcome));
 }

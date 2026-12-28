@@ -27,13 +27,6 @@ const decodePresence = Schema.decodeUnknownSync(
     }),
   }),
 );
-const decodeValid = Schema.decodeUnknownSync(
-  Schema.Struct({ valid: Schema.Struct({ code: Schema.Boolean }) }),
-);
-
-export function validLobbyCode(code: string) {
-  return decodeValid(callEngine({ validate: { code } })).valid.code;
-}
 
 export function limitedAction(kind: MatchRequest["type"]) {
   return decodeLimit(callEngine({ limit: { kind } })).limit.action;

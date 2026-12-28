@@ -2,6 +2,7 @@
 
 import { isPlayerColorId } from "@/shared/lib/player-colors";
 import { View, type Bindings } from "@/game/ui/view";
+import { useLobbyClipboard } from "@/game/hooks/use-lobby-clipboard";
 import { MatchCommandProvider } from "@/game/hooks/use-match-command";
 import { GameSettingsPanel } from "@/game/screens/game-settings-panel";
 import { GameTable } from "@/game/screens/game-table";
@@ -11,16 +12,14 @@ import { StartGameButton } from "@/game/screens/start-game-button";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { PlayerColorId } from "@/shared/lib/player-colors";
 export type GamePageContentProps = {
-  matchId: string;
   snapshot: MatchSnapshot;
   playerName: string;
-  selectedColorId: PlayerColorId;
+  selectedColorId: PlayerColorId | null;
   usedColorIds: string[];
   isJoining: boolean;
   joinFormAction: () => void;
   onPlayerNameChange: (value: string) => void;
   onColorChange: (colorId: PlayerColorId) => void;
-  onCopyInvite: (invite: string) => void;
 };
 
 export function GamePageError({ title, body }: { title: string; body: string }) {
@@ -28,18 +27,22 @@ export function GamePageError({ title, body }: { title: string; body: string }) 
 }
 
 export function GamePageContent(p: GamePageContentProps) {
+  return <MatchContent key={JSON.stringify([p.snapshot.matchId, p.snapshot.lobbyCode])} {...p} />;
+}
+
+function MatchContent(p: GamePageContentProps) {
+  const clipboard = useLobbyClipboard();
   const { snapshot } = p;
   const fields = {
     name: p.playerName,
     color: p.selectedColorId,
     used: p.usedColorIds,
     busy: p.isJoining,
-    trimmed: p.playerName.trim(),
   };
   return (
-    <MatchCommandProvider key={p.matchId}>
+    <MatchCommandProvider>
       <View
-        request={{ matchPage: { snapshot, fields } }}
+        request={{ matchPage: { snapshot, fields, feedback: clipboard.feedback } }}
         bindings={{
           change: {
             name: p.onPlayerNameChange,
@@ -47,18 +50,21 @@ export function GamePageContent(p: GamePageContentProps) {
               if (isPlayerColorId(id)) p.onColorChange(id);
             },
           },
-          click: { invite: p.onCopyInvite },
+          click: { invite: clipboard.invite },
           submit: { join: p.joinFormAction },
-          slots: matchSlots(snapshot),
+          slots: matchSlots(snapshot, clipboard),
         }}
       />
     </MatchCommandProvider>
   );
 }
 
-function matchSlots(snapshot: MatchSnapshot): Bindings["slots"] {
+function matchSlots(
+  snapshot: MatchSnapshot,
+  clipboard: ReturnType<typeof useLobbyClipboard>,
+): Bindings["slots"] {
   return {
-    code: (code) => <LobbyCodeDisplay key="code" code={code} />,
+    code: (code) => <LobbyCodeDisplay key="code" code={code} clipboard={clipboard} />,
     start: (state) => (
       <StartGameButton key="start" version={snapshot.version} disabled={state === "disabled"} />
     ),

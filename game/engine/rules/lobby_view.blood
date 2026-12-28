@@ -71,7 +71,7 @@ priv fn lobby_code(code: str, copied: bool) -> Node {
         button("sm","outline","",[
             icon(if copied { "CheckIcon" } else { "CopyIcon" },"size-4"),
             msg(if copied { "LobbyCodeDisplay.copied" } else { "LobbyCodeDisplay.copy" })
-        ]).attr("click","copy")
+        ]).attr("click","copy").attr("data",code)
     ]).bind("aria-label",msg("LobbyCodeDisplay.label"))
 }
 
@@ -84,7 +84,7 @@ priv fn start_button(disabled: bool, pending: bool) -> Node {
 }
 
 @derive(std.Json)
-priv struct JoinFields { name: str, color: str, used: Vec<str>, busy: bool, trimmed: str }
+priv struct JoinFields { name: str, color: Option<str>, used: Vec<str>, busy: bool }
 
 priv fn seat_form(fields: JoinFields) -> Node {
     div("surface-elevated rounded-2xl p-6",[
@@ -92,15 +92,15 @@ priv fn seat_form(fields: JoinFields) -> Node {
         paragraph("mbs-1 mbe-4 text-sm text-muted-foreground",msg("Game.joinTip")),
         el("form","flex flex-col gap-4 sm:max-w-md",[
             div("flex gap-3",[
-                el("Input","max-w-xs",[]).attr("value",fields.name).attr("change","name").bind("placeholder",msg("Game.name")).attr("maxLength","20"),
-                el("Button","",[msg("Game.join")]).attr("type","submit").disabled(fields.busy || fields.trimmed.is_empty())
+                el("Input","max-w-xs",[]).attr("value",fields.name).attr("change","name").bind("placeholder",msg("Game.name")),
+                el("Button","",[msg("Game.join")]).attr("type","submit").disabled(fields.busy || fields.color.is_none() || trim_field(fields.name).is_empty())
             ]),
             color_picker("Game.color",fields.color,fields.used)
-        ]).attr("action","join")
+        ]).attr("submit","join")
     ])
 }
 
-priv fn match_page(t: BrowserTable, fields: JoinFields) -> Node {
+priv fn match_page(t: BrowserTable, fields: JoinFields, feedback: Option<Clipboard>) -> Node {
     let screen = render(t,false)
     let actions: Vec<Node> = []
     for item in screen.header { actions.push(el("slot",item,[]).attr("data",if item == "code" { t.lobby_code.clone().unwrap_or("") } else if screen.start_disabled { "disabled" } else { "" })) }
@@ -108,13 +108,16 @@ priv fn match_page(t: BrowserTable, fields: JoinFields) -> Node {
     let header = div(cls,[
         if screen.lobby_actions { div("flex flex-wrap items-center gap-3",move actions) } else { empty() },
         button("sm",if screen.lobby_actions { "outline" } else { "ghost" },"",[
-            icon("LinkIcon",""),span("hidden sm:inline",[msg("Game.invite")])
-        ]).attr("click","invite").attr("data",screen.invite.unwrap_or(""))
+            icon(if copied(feedback,"invite") { "CheckIcon" } else { "LinkIcon" },""),span("hidden sm:inline",[msg("Game.invite")])
+        ]).bind("aria-label",msg("Game.invite")).attr("click","invite").attr("data",screen.invite.unwrap_or(""))
     ])
     let panels: Vec<Node> = []
     for item in screen.page {
         match item {
-            "header" => panels.push(header.clone().key(item)),
+            "header" => {
+                panels.push(header.clone().key(item))
+                if feedback is .Some(s) && s.phase == "manual" { panels.push(manual_copy(s).key("manual")) }
+            }
             "join" => panels.push(seat_form(fields).key(item)),
             _ => panels.push(el("slot",item,[])),
         }

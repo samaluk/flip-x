@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -11,6 +10,7 @@ import {
 import { withOptimisticTurn } from "@/game/client/optimistic-turn";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { MatchRequest } from "@/game/protocol/match-protocol";
+import { useSeatEntry } from "@/game/hooks/use-game-page-join";
 import { GamePage } from "@/game/screens/game-page-client";
 import { GamePageContent } from "@/game/screens/game-page-content";
 import { toast } from "@/shared/ui/toast-queue";
@@ -55,11 +55,12 @@ export class PlayerPage {
   #lastDrawn = { snapshot: "", page: [""] };
 
   constructor(matchId: string, sessionId: string) {
-    const RecordRequests = ({ children }: { children: ReactNode }) => {
+    const RecordRequests = () => {
+      const entry = useSeatEntry(matchId, sessionId);
       const request = useMatchRequest();
       return (
         <MatchRequestProvider send={(asked) => this.#record(asked, request(asked))}>
-          {children}
+          <GamePage entry={entry} />
         </MatchRequestProvider>
       );
     };
@@ -67,9 +68,7 @@ export class PlayerPage {
     this.#root.render(
       withIntlEn(
         <MatchConnectionProvider matchId={matchId} sessionId={sessionId}>
-          <RecordRequests>
-            <GamePage matchId={matchId} />
-          </RecordRequests>
+          <RecordRequests />
           <PaintedView />
         </MatchConnectionProvider>,
       ),
@@ -204,7 +203,6 @@ function drawFromScratch(snapshot: MatchSnapshot) {
     withIntlEn(
       <MatchRequestProvider send={() => new Promise(() => {})}>
         <GamePageContent
-          matchId={snapshot.matchId}
           snapshot={snapshot}
           playerName=""
           selectedColorId="cyan"
@@ -213,7 +211,6 @@ function drawFromScratch(snapshot: MatchSnapshot) {
           joinFormAction={() => {}}
           onPlayerNameChange={() => {}}
           onColorChange={() => {}}
-          onCopyInvite={() => {}}
         />
       </MatchRequestProvider>,
     ),

@@ -1,6 +1,8 @@
+import { PLAYER_COLOR_IDS } from "../shared/lib/player-colors";
 import { expect, test } from "./fixtures";
 
 import {
+  clickStartGameWhenReady,
   createLobbyAsHost,
   findPageWithEnabledHitButton,
   getLobbyCode,
@@ -43,6 +45,34 @@ test.describe("gameplay", () => {
     );
   });
 
+  test("a padded invitation rejects a duplicate and keeps both players’ initials on reload", async ({
+    isolated,
+  }) => {
+    const host = await (await isolated.create()).newPage();
+    const guest = await (await isolated.create()).newPage();
+    const id = await createLobbyAsHost(host, " İΣ Lee ");
+    const code = await getLobbyCode(host);
+    const padded = encodeURIComponent("\ufeff " + code.toLowerCase() + "\u00a0");
+    await guest.goto(`/?code=${padded}`);
+    const form = await waitForHydratedJoinByCodeForm(guest, code);
+    const name = form.locator("#playerName");
+    const join = form.getByRole("button", { name: "Join Game" });
+    await name.fill(" i\u0307ς lee ");
+    await join.click();
+    await expect(guest.getByText("That name is already taken at this table.")).toBeVisible();
+    await name.fill(" 🙂 Sam ");
+    await join.click();
+    await expect(guest).toHaveURL(new RegExp(`/game/${id}$`));
+    await clickStartGameWhenReady(host);
+    await expect(guest.getByText("🙂S", { exact: true })).toBeVisible();
+    await guest.reload();
+    await expect(guest.getByText("You are playing as 🙂 Sam")).toBeVisible();
+    for (const page of [host, guest]) {
+      await expect(page.getByText("🙂S", { exact: true })).toHaveClass(/bg-player-mint/);
+      await expect(page.getByText("İL", { exact: true })).toHaveClass(/bg-player-cyan/);
+    }
+  });
+
   test("join-by-code flow claims the seat without prompting twice", async ({ isolated }) => {
     const suffix = `${Date.now()}`;
     const hostContext = await isolated.create();
@@ -60,13 +90,40 @@ test.describe("gameplay", () => {
       "Lobby code copied!",
     );
 
-    await guestPage.goto(`/?code=${lobbyCode}`, { waitUntil: "domcontentloaded" });
-    const joinForm = await waitForHydratedJoinByCodeForm(guestPage, lobbyCode);
+    const requests: string[] = [];
+    guestPage.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith("/lobbies/") || pathname.endsWith("/requests"))
+        requests.push(pathname);
+    });
+    await guestPage.goto("/?code=A%21BC", { waitUntil: "domcontentloaded" });
+    const joinForm = await waitForHydratedJoinByCodeForm(guestPage, "A!BC");
     const guestName = `Guest ${suffix}`;
     const nameInput = joinForm.locator("#playerName");
     await nameInput.fill(guestName);
     await expect(nameInput).toHaveValue(guestName);
 
+    const code = joinForm.locator("#joinCode");
+    await expect(code).toHaveAccessibleDescription("Enter 4 characters using A–Z or 0–9.");
+    const joinButton = joinForm.getByRole("button", { name: /Join Game/i });
+    await expect(joinButton).toBeDisabled();
+    await code.press("Enter");
+    for (const invalid of ["ſABC", "AB12!"]) {
+      await code.fill(invalid);
+      await expect(code).toHaveValue(invalid);
+      await expect(code).toHaveAccessibleDescription("Enter 4 characters using A–Z or 0–9.");
+      await expect(joinButton).toBeDisabled();
+    }
+    expect(requests).toEqual([]);
+    await code.selectText();
+    await code.pressSequentially(lobbyCode.toLowerCase());
+    await expect(code).toHaveAccessibleDescription("");
+    await code.press("X");
+    await expect(code).toHaveValue(`${lobbyCode}X`);
+    await expect(joinButton).toBeDisabled();
+    await code.press("Backspace");
+    await expect(code).toHaveAccessibleDescription("");
+    await nameInput.focus();
     await expect(joinForm.getByRole("radio", { name: "Cyan" })).toBeDisabled();
     const firstAvailableColor = joinForm.getByRole("radio", { name: "Mint" });
     await nameInput.press("Tab");
@@ -76,7 +133,6 @@ test.describe("gameplay", () => {
     await expect(guestColor).toBeFocused();
     await expect(guestColor).toHaveAttribute("aria-checked", "true");
 
-    const joinButton = joinForm.getByRole("button", { name: /Join Game/i });
     await waitForEnabled(joinButton);
     await joinButton.press("Enter");
 
@@ -84,4 +140,45 @@ test.describe("gameplay", () => {
     await expect(guestPage.getByRole("heading", { name: /join the game/i })).not.toBeVisible();
     await expect(guestPage.getByText(`You are playing as Guest ${suffix}`).first()).toBeVisible();
   });
+});
+
+test("a fresh lookup can close the lobby before a join is sent", async ({ page }) => {
+  const first = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/requests"))
+      requests.push(request.postData() ?? "");
+  });
+  let lookups = 0;
+  await page.route("**/lobbies/FULL", async (route) => {
+    const preview = ++lookups === 1;
+    if (preview) {
+      first.resolve();
+      await release.promise;
+    }
+    await route.fulfill({
+      json: {
+        lobbyCode: "FULL",
+        matchId: "full-table",
+        status: "setup",
+        usedColorIds: preview ? [] : [...PLAYER_COLOR_IDS],
+      },
+    });
+  });
+  await page.goto("/?code=FULL");
+  const form = await waitForHydratedJoinByCodeForm(page, "FULL");
+  await first.promise;
+  const code = form.locator("#joinCode");
+  await form.locator("#playerName").fill("Alex");
+  try {
+    await code.press("Enter");
+    await expect(form.getByText("All player colors are taken. This game is full.")).toBeVisible();
+  } finally {
+    release.resolve();
+  }
+  await code.press("Enter");
+  await expect(form.getByRole("button", { name: "Join Game" })).toBeDisabled();
+  expect(lookups).toBe(2);
+  expect(requests).toEqual([]);
 });

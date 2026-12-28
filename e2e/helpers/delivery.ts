@@ -1,4 +1,8 @@
 import type { Page } from "@playwright/test";
+import * as Schema from "effect/Schema";
+
+import { ClientFrame } from "../../game/protocol/match-protocol";
+import { stackedDeck, type CardFace } from "../../tests/builders/cards";
 
 type Frame = string | Buffer;
 
@@ -39,4 +43,25 @@ export async function controlReplies(page: Page) {
       await connection.disconnect();
     },
   };
+}
+
+const decodeFrame = Schema.decodeUnknownSync(Schema.fromJsonString(ClientFrame));
+
+export async function stackRounds(page: Page, first: CardFace[], subsequent: CardFace[]) {
+  await page.routeWebSocket(/\/matches\/[^/]+\/socket$/, (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((raw) => {
+      const frame = decodeFrame(String(raw));
+      if (
+        frame.type !== "request" ||
+        (frame.request.type !== "START_MATCH" && frame.request.type !== "START_NEXT_ROUND")
+      ) {
+        server.send(raw);
+        return;
+      }
+      const drawPile = stackedDeck(frame.request.type === "START_MATCH" ? first : subsequent);
+      const deterministicStart = { roundSeed: { drawPile } };
+      server.send(JSON.stringify({ ...frame, request: { ...frame.request, deterministicStart } }));
+    });
+  });
 }

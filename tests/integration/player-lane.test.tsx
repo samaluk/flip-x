@@ -56,6 +56,27 @@ function renderBustedLane(
 }
 
 describe("player lane", () => {
+  it.each([
+    ["🙂 Sam", "🙂S"],
+    ["🙂sam", "🙂S"],
+    ["👨‍👩‍👧 Jo", "👨‍👩‍👧J"],
+    ["e\u0301mile\ufeffde Leon", "E\u0301D"],
+    ["ß eta", "SSE"],
+    ["\ufeff ", "?"],
+  ])("shows intact avatar initials for %s", (displayName, initials) => {
+    render(withIntlEn(<PlayerLane player={player({ displayName })} isActive={false} />));
+    expect(screen.getByText(initials, { exact: true })).toBeVisible();
+  });
+
+  it.each([
+    { seatIndex: 21, expected: "mint" },
+    { seatIndex: -1, colorId: "unknown", expected: "red" },
+    { seatIndex: 2, colorId: "violet", expected: "violet" },
+  ])("uses $expected for the avatar at seat $seatIndex", ({ expected, ...seat }) => {
+    render(withIntlEn(<PlayerLane player={player(seat)} isActive={false} />));
+    expect(screen.getByText("AL")).toHaveClass(`bg-player-${expected}`);
+  });
+
   it("rerenders when targeting state changes", () => {
     const onSelectTarget = vi.fn();
     const { rerender } = render(

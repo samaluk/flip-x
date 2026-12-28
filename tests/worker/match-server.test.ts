@@ -80,6 +80,55 @@ describe("match server on workerd", () => {
     expect((await server.json(`/lobbies/${rejected.lobbyCode}`)).body).toBeNull();
   });
 
+  it("trims at the room boundary and replays a delivered Join before validating another name", async () => {
+    const { matchId, lobbyCode } = await server.createMatch("locale-host", "  İΣ\ufeff");
+    const padded = encodeURIComponent("\u00a0" + lobbyCode.toLowerCase() + " ");
+    expect((await server.json(`/lobbies/${padded}`)).body).toMatchObject({ matchId, lobbyCode });
+
+    const join = (playerName: string, id: string) =>
+      send(matchId, "locale-guest", { type: "JOIN", playerName }, id);
+    const duplicate = "i\u0307ς";
+    expect(await join(" " + duplicate + " ", "try")).toMatchObject({
+      rejected: { _tag: "NameAlreadyTaken", name: duplicate },
+    });
+    const accepted = { accepted: { version: 0 } };
+    expect(await join("  🙂 Sam ", "try")).toEqual(accepted);
+    expect(await join(" ", "try")).toEqual(accepted);
+    expect(await join(" 🙂 SAM ", "return")).toEqual(accepted);
+    expect(await join("  🙂 Sam ", "try")).toEqual(accepted);
+    expect((await server.room(matchId)).match.players).toMatchObject([
+      { displayName: "İΣ", seatIndex: 0, colorId: "cyan" },
+      { displayName: "🙂 SAM", seatIndex: 1, colorId: "mint" },
+    ]);
+  });
+
+  it("reserves each color once and keeps a returning player's seat in a full lobby", async () => {
+    const { matchId, lobbyCode } = await server.createMatch("full-host", "Host");
+    for (let i = 1; i < 20; i++) {
+      expect(await send(matchId, `full-${i}`, { type: "JOIN", playerName: `Guest ${i}` })).toEqual({
+        accepted: { version: 0 },
+      });
+    }
+    const path = `/lobbies/${lobbyCode}`;
+    const { body: lobby } = await server.json<{ usedColorIds: string[] }>(path);
+    expect(new Set(lobby.usedColorIds).size).toBe(20);
+    const before = (await server.room(matchId)).match.players;
+    const denied = await send(matchId, "extra", { type: "JOIN", playerName: "Extra" });
+    expect(denied.rejected?._tag).toBe("PlayerColorAlreadyTaken");
+    expect((await server.post(path, { sessionId: "full-1" })).body).toEqual({
+      ...lobby,
+      usedColorIds: lobby.usedColorIds.filter((id) => id !== "mint"),
+    });
+    expect((await server.post(path, { sessionId: "" })).status).toBe(400);
+    expect(
+      await send(matchId, "full-1", { type: "JOIN", playerName: "Guest 1", playerColorId: "mint" }),
+    ).toEqual({ accepted: { version: 0 } });
+    expect(await send(matchId, "full-1", { type: "JOIN", playerName: "Guest 1" })).toEqual({
+      accepted: { version: 0 },
+    });
+    expect((await server.room(matchId)).match.players).toEqual(before);
+  });
+
   it("performs one of two moves that arrive together, and repeats a reply instead of a move", async () => {
     const { matchId } = await startMatch();
     const hit: MatchRequest = { type: "TAKE_TURN", expectedVersion: 1, action: "hit" };

@@ -31,7 +31,7 @@ priv fn table_call(t: BrowserTable, s: Screen) -> Node {
     } else if s.active is .Some(i) { label = label.attr("name",t.players[i].display_name) }
     let viewer = if s.viewer is .Some(v) {
         msg("GameTable.viewer").attr("name",t.players[v.index].display_name)
-    } else { msg("GameTable.observer") }
+    } else if full_table(t) { empty() } else { msg("GameTable.observer") }
     div("space-y-0.5",[
         div("text-xs font-medium tracking-wide text-muted-foreground uppercase",[msg("GameTable.call")]),
         div("text-sm leading-snug text-foreground",[

@@ -92,16 +92,6 @@ msgid "Could not join the game."
 msgstr "No se pudo unir a la partida."
 
 #: game/hooks/use-game-page-state.ts
-msgctxt "Game.3pP4Fg"
-msgid "Invite link copied."
-msgstr "Enlace copiado."
-
-#: game/hooks/use-game-page-state.ts
-msgctxt "Game.A7txUi"
-msgid "Could not copy the invite link."
-msgstr "No se pudo copiar el enlace."
-
-#: game/hooks/use-game-page-state.ts
 msgctxt "Game.OAc2rT"
 msgid "The requested match is unavailable or has not been created yet."
 msgstr "La partida no está disponible o aún no se ha creado."
@@ -110,16 +100,6 @@ msgstr "La partida no está disponible o aún no se ha creado."
 msgctxt "GameSettings.GY8bVw"
 msgid "Could not update game settings."
 msgstr "No se pudo actualizar la configuración."
-
-#: game/screens/lobby-code-display.tsx
-msgctxt "LobbyCodeDisplay.NilGOF"
-msgid "Lobby code copied!"
-msgstr "¡Código copiado!"
-
-#: game/screens/lobby-code-display.tsx
-msgctxt "LobbyCodeDisplay.acjeOD"
-msgid "Could not copy the code."
-msgstr "No se pudo copiar el código."
 
 #: game/screens/start-game-button.tsx
 msgctxt "StartGameButton.-bi6ia"
@@ -157,6 +137,11 @@ msgid "Player color"
 msgstr "Color del jugador"
 
 #: game/ui/_generated/messages.ts
+msgctxt "MatchSetup.Q9xe5r"
+msgid "All player colors are taken. This game is full."
+msgstr "Todos los colores están ocupados. La partida está llena."
+
+#: game/ui/_generated/messages.ts
 msgctxt "MatchSetup.oeFpdf"
 msgid "Create New Game"
 msgstr "Crear nueva partida"
@@ -187,6 +172,11 @@ msgid "Lobby code"
 msgstr "Codigo de la sala"
 
 #: game/ui/_generated/messages.ts
+msgctxt "Lobby.fwCEJr"
+msgid "Enter 4 characters using A–Z or 0–9."
+msgstr "Escribe 4 caracteres usando A–Z o 0–9."
+
+#: game/ui/_generated/messages.ts
 msgctxt "Lobby.SexVvY"
 msgid "ABCD"
 msgstr "ABCD"
@@ -202,9 +192,34 @@ msgid "Try again"
 msgstr "Reintentar"
 
 #: game/ui/_generated/messages.ts
+msgctxt "Game.9spWQa"
+msgid "Your player session is unavailable"
+msgstr "Tu sesión de jugador no está disponible"
+
+#: game/ui/_generated/messages.ts
+msgctxt "Game.9lQ8i6"
+msgid "Allow site storage in your browser, then try again to keep your seat."
+msgstr "Permite el almacenamiento de datos del sitio en tu navegador y vuelve a intentarlo para conservar tu lugar."
+
+#: game/ui/_generated/messages.ts
 msgctxt "Game.rtACcE"
 msgid "Copy invite link"
 msgstr "Copiar enlace de invitación"
+
+#: game/ui/_generated/messages.ts
+msgctxt "Game.3pP4Fg"
+msgid "Invite link copied."
+msgstr "Enlace copiado."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Game.A7txUi"
+msgid "Could not copy the invite link."
+msgstr "No se pudo copiar el enlace."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Game.MK0L54"
+msgid "Select and copy this link"
+msgstr "Selecciona y copia este enlace"
 
 #: game/ui/_generated/messages.ts
 msgctxt "Game.rGvOhK"
@@ -535,6 +550,21 @@ msgstr "Codigo de la sala"
 msgctxt "LobbyCodeDisplay.p556q3"
 msgid "Copied"
 msgstr "Copiado"
+
+#: game/ui/_generated/messages.ts
+msgctxt "LobbyCodeDisplay.NilGOF"
+msgid "Lobby code copied!"
+msgstr "¡Código copiado!"
+
+#: game/ui/_generated/messages.ts
+msgctxt "LobbyCodeDisplay.acjeOD"
+msgid "Could not copy the code."
+msgstr "No se pudo copiar el código."
+
+#: game/ui/_generated/messages.ts
+msgctxt "LobbyCodeDisplay.EDsZqf"
+msgid "Select and copy this code"
+msgstr "Selecciona y copia este código"
 
 #: game/ui/_generated/messages.ts
 msgctxt "LobbyCodeDisplay.4l6vz1"

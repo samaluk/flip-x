@@ -1,6 +1,6 @@
 # 2. Each match is a Cloudflare Durable Object
 
-Status: accepted on this branch, not deployed. Tracks [#1344](https://github.com/samaluk/flip-x/issues/1344).
+Status: accepted and deployed. Tracks [#1344](https://github.com/samaluk/flip-x/issues/1344).
 
 ## Decision
 
@@ -108,8 +108,8 @@ SQLite-backed, and ours are. Free returns errors past a limit instead of chargin
 - **Interleavings on workerd.** The traces check 12 of them there, not the thousands Tear explores.
 - **The clock on workerd.** Tests move `Date` forward. workerd's own timers keep real time.
 - **The browser.** Pages run in jsdom. `e2e/shared-table.spec.ts` holds and loses replies in Chromium.
-- **Cloudflare itself.** Nothing has been deployed. Placement, cold starts after hibernation, the edge
-  between a phone and a room, and Free plan enforcement are unmeasured.
+- **Cloudflare itself.** Local tests do not measure placement, cold starts after hibernation,
+  the edge between a phone and a room, or Free plan enforcement.
 
 ## Consequences
 

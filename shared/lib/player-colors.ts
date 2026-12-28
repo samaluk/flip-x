@@ -59,26 +59,16 @@ const PLAYER_COLORS: readonly PlayerColor[] = [
   { id: "red", label: "Red", swatchClass: "bg-player-red text-player-red-foreground" },
 ];
 
-const PLAYER_COLOR_IDS = new Set<string>(PLAYER_COLORS.map((color) => color.id));
+export const PLAYER_COLOR_IDS: ReadonlySet<string> = new Set(
+  PLAYER_COLORS.map((color) => color.id),
+);
 
 export function isPlayerColorId(value: string): value is PlayerColorId {
   return PLAYER_COLOR_IDS.has(value);
 }
 
-export function getPlayerColor(colorId: string | null | undefined, fallbackIndex = 0) {
-  return (
-    PLAYER_COLORS.find((color) => color.id === colorId) ??
-    PLAYER_COLORS[
-      ((fallbackIndex % PLAYER_COLORS.length) + PLAYER_COLORS.length) % PLAYER_COLORS.length
-    ]
-  );
-}
-
-export function playerInitials(displayName: string) {
-  const parts = displayName.trim().split(/\s+/).filter(Boolean);
-  const initials =
-    parts.length >= 2
-      ? `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`
-      : (parts[0]?.slice(0, 2) ?? "?");
-  return initials.toUpperCase();
+export function getPlayerColor(colorId: string) {
+  const color = PLAYER_COLORS.find((entry) => entry.id === colorId);
+  if (!color) throw new Error(`Unknown player swatch ${colorId}`);
+  return color;
 }

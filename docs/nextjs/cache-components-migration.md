@@ -33,7 +33,7 @@ Route-level Cache Components migration completed in #485 (`issue-485-cache-compo
 | **Route** | `/[locale]` (all locales) |
 | **Message** | `blocking-prerender-crypto-client` — unstable `crypto.randomUUID()` in a Client Component |
 | **Source** | `SessionProvider` from `convex-helpers/react/sessions` calls `crypto.randomUUID()` during init when `ssrFriendly` is off; `generateFlipXSessionId` reads/writes `localStorage` via the `idGenerator` prop |
-| **Fix** | The session id is only read in the browser. Today `useSessionId` (`shared/lib/use-session-id.ts`) returns `undefined` on the server; layout wraps `LanguageSwitcher` and the page in `<Suspense>` so client hooks stream after prerender |
+| **Fix** | The session id is only read in the browser. Today `useSessionId` (`game/client/use-session-id.ts`) returns an undefined `sessionId` on the server; layout wraps `LanguageSwitcher` and the page in `<Suspense>` so client hooks stream after prerender |
 
 Previously blocked build and E2E until fixed in #483.
 

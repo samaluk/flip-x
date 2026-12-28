@@ -10,7 +10,7 @@ const inputVariants = cva(
     variants: {
       variant: {
         default: "h-8 text-base md:text-sm",
-        code: "h-12 text-center font-mono text-2xl tracking-widest uppercase",
+        code: "h-12 text-center font-mono text-2xl tracking-widest",
       },
     },
     defaultVariants: {

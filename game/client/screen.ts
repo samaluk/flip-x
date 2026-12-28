@@ -24,15 +24,8 @@ const decodeCommand = Schema.decodeUnknownSync(
 export type Interaction =
   | { kind: "start" | "next" | "hit" | "stay"; version: number }
   | { kind: "target" | "preset"; version: number; target: string }
-  | { kind: "points" | "maximum"; version: number; value: number }
-  | { kind: "join"; name: string; color: string };
+  | { kind: "points" | "maximum"; version: number; value: number };
 
 export function interact(input: Interaction, busy: boolean) {
   return decodeCommand(callEngine({ interact: { input, busy } })).send.request;
-}
-
-export function joinRequest(name: string, color: string) {
-  const request = interact({ kind: "join", name, color }, false);
-  if (!request) throw new Error("Missing join request");
-  return request;
 }

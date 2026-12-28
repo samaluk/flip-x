@@ -1,25 +1,33 @@
 "use client";
 
 import { MatchConnectionProvider } from "@/game/client/match-connection-provider";
+import { useSeatEntry } from "@/game/hooks/use-game-page-join";
 import { useGamePageState } from "@/game/hooks/use-game-page-state";
 import { GamePageContent, GamePageError } from "@/game/screens/game-page-content";
 import { GamePageLoading } from "@/game/screens/game-page-loading";
-import { useSessionId } from "@/shared/lib/use-session-id";
+import { View } from "@/game/ui/view";
+import { useSessionId } from "@/game/client/use-session-id";
 
 export function GamePageClient({ matchId }: { matchId: string }) {
-  const sessionId = useSessionId();
+  const { sessionId, blocked, retry } = useSessionId();
+  const entry = useSeatEntry(matchId, sessionId);
+  if (blocked) return <View request="sessionHelp" bindings={{ click: { retry } }} />;
   if (!sessionId) {
     return <GamePageLoading />;
   }
   return (
-    <MatchConnectionProvider key={matchId} matchId={matchId} sessionId={sessionId}>
-      <GamePage matchId={matchId} />
+    <MatchConnectionProvider
+      key={JSON.stringify([matchId, sessionId])}
+      matchId={matchId}
+      sessionId={sessionId}
+    >
+      <GamePage entry={entry} />
     </MatchConnectionProvider>
   );
 }
 
-export function GamePage({ matchId }: { matchId: string }) {
-  const { snapshot, isLoading, ...state } = useGamePageState(matchId);
+export function GamePage({ entry }: { entry: ReturnType<typeof useSeatEntry> }) {
+  const { snapshot, isLoading, ...state } = useGamePageState(entry);
 
   if (isLoading) {
     return <GamePageLoading />;

@@ -37,10 +37,10 @@ priv struct Lobby {
     used_color_ids: Vec<str>,
 }
 
-priv fn lobby(s: State) -> Option<Lobby> {
+priv fn lobby(s: State, session: Option<str>) -> Option<Lobby> {
     if s.status == .Completed { return .None }
-    let used: Vec<str> = []
-    for p in s.players { if p.color_id is .Some(c) { used.push(c.clone()) } }
+    let who: Option<u64> = if session is .Some(id) { viewer(s, id) } else { .None }
+    let used = taken_colors(s, who)
     .Some(Lobby { match_id: s.match_id.clone(), lobby_code: s.lobby_code.clone(), status: s.status, used_color_ids: used })
 }
 
@@ -125,6 +125,11 @@ priv fn spend(action: str, now: i64, bucket: Option<Bucket>) -> Option<Bucket> {
     }
     if tokens < 1.0 { return .None }
     .Some(Bucket { tokens: tokens - 1.0, updated_at: now })
+}
+
+// Unicode uppercasing would turn invalid input such as ſABC into a different lobby.
+priv fn normalize_code(code: str) -> str {
+    std.text.ascii_upper_str(trim_field(code))
 }
 
 priv fn valid_code(code: str) -> bool {

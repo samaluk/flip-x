@@ -14,18 +14,19 @@ export function HomeClient() {
           name: setup.name,
           code: setup.joinCode ?? "",
           ready: !!setup.sessionId,
+          blocked: setup.blocked,
         },
       }}
       bindings={{
         change: {
           name: setup.setName,
-          code: (code) => void setup.setJoinCode(code.toUpperCase()),
+          code: (code) => void setup.setJoinCode(code),
           color: (id) => {
             if (isPlayerColorId(id)) setup.setColorId(id);
           },
         },
-        click: { open: setup.openJoin, cancel: setup.cancelJoin },
-        submit: { submit: () => void setup.submit() },
+        click: { retry: setup.retry, open: setup.openJoin, cancel: setup.cancelJoin },
+        submit: { submit: setup.submit },
       }}
     />
   );
