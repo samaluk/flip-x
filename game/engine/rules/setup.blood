@@ -39,6 +39,8 @@ priv struct Home {
     busy: bool,
     lobby: Option<str>,
     viewer: Option<str>,
+    table: Option<str>,
+    owner: Option<str>,
     draft: Option<str>,
     seat: Option<Request>,
     used: Vec<str>,
@@ -94,6 +96,7 @@ priv fn finish_home(mut h: Home, event: HomeEvent) {
         if event.accepted == .Some(true) {
             h.effects.color = seat.player_color_id.clone()
             h.draft = .None
+            h.owner = .None
         } else if event.failure.is_some() { h.effects.failure = event.failure.clone() }
         else { h.effects.toast = .Some("join") }
         return
@@ -119,14 +122,29 @@ priv fn finish_home(mut h: Home, event: HomeEvent) {
 }
 
 priv fn home(move state: Option<Home>, move event: HomeEvent) -> Home {
-    let next = state.unwrap_or(Home { opened: false, busy: false, lobby: .None, viewer: .None, draft: .None, seat: .None, used: [],
+    let next = state.unwrap_or(Home { opened: false, busy: false, lobby: .None, viewer: .None,
+        table: .None, owner: .None, draft: .None, seat: .None, used: [],
         revision: 0, pending: .None, ready: .None, effects: no_effects() })
     // A second submit in the same batch must not erase the accepted preference write.
     if next.busy && event.kind == "submit" { return next }
     next.effects = no_effects()
     let current = event.revision == .Some(next.revision)
     match event.kind {
-        "edit" => { next.draft = event.name }
+        "edit" => {
+            next.draft = event.name
+            if next.table.is_some() { next.owner = next.viewer.clone() }
+        }
+        "table" => {
+            if next.table != event.match_id || (event.session.is_some() && next.owner != event.session) {
+                next.draft = .None
+                next.owner = .None
+            }
+            next.table = event.match_id
+            next.viewer = event.session
+            next.seat = .None
+            next.busy = false
+            next.revision += 1
+        }
         "init" => {
             next.opened = !form_code(event.code).is_empty()
             next.lobby = event.code

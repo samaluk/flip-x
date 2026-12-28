@@ -31,6 +31,8 @@ const Home = Schema.Struct({
   lobby: Schema.NullOr(Schema.String),
   revision: Schema.Number,
   viewer: Schema.NullOr(Schema.String),
+  table: Schema.NullOr(Schema.String),
+  owner: Schema.NullOr(Schema.String),
   draft: Schema.NullOr(Schema.String),
   seat: Schema.NullOr(RequestEnvelope.request),
   effects: Schema.Struct({
@@ -58,6 +60,7 @@ export function updateHome(
   state: typeof Home.Type | undefined,
   event:
     | { kind: "init"; code: string | null; session?: string }
+    | { kind: "table"; matchId: string; session?: string }
     | { kind: "edit"; name: string }
     | { kind: "session"; session?: string }
     | { kind: "code"; code: string | null }
