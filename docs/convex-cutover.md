@@ -1,8 +1,11 @@
-# Moving production from Convex to Workers
+# Historical migration from Convex to Workers
 
-Nothing here has been done yet. Merging to `master` starts it, because Vercel deploys `master`. Until
-`NEXT_PUBLIC_MATCH_SERVER_URL` is set in Vercel, production builds of this branch fail on purpose and
-the current app stays up.
+Production already uses the match Worker. For a routine release, follow
+[Deployment](../README.md#deployment). Keep the existing Durable Objects, bindings and secrets.
+Leave the import endpoint disabled. A normal update requires zero data imports.
+
+The procedure below records the one-time transition. Its rollback section applies only to
+that transition. Returning to Convex would omit matches and moves saved on Cloudflare.
 
 ## Before
 
@@ -49,7 +52,7 @@ one of the old lobby codes, the import says so. That old match can then only be 
 A rehearsal with a real export of three matches (in the lobby, in round 1 and in round 3) showed all
 12 player views unchanged, and each match went on with its players' own sessions.
 
-## Rollback
+## Rollback during the original cutover
 
 Roll back in Vercel to the deployment before the merge. It still talks to Convex, so leave the Convex
 deployment and its data alone for at least two weeks.

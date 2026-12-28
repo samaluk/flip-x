@@ -63,14 +63,20 @@ pnpm exec vp run ci:local          # pre-PR check
 
 ## Deployment
 
-The match Worker runs on Cloudflare's Free plan. Deploy it first, then point the app at it:
+Production uses Cloudflare's Free plan and Vercel. Vercel builds the client from `master`.
+For a Worker update, deploy the same merged revision to the existing `flip-x-matches` service.
+Keep the v1 SQLite bindings for MatchRoom, LobbyCode and SessionLimits. Existing matches,
+lobby claims and session limits stay in place. No import or new migration is needed.
+
+After release, check the active Cloudflare version against the Worker deployment record
+and compare the Vercel response at `/version.json` with the merged commit.
 
 - **Worker:** `pnpm exec wrangler deploy --config worker/wrangler.toml`, with an optional
   `POSTHOG_PROJECT_TOKEN` secret
 - **Vercel:** `NEXT_PUBLIC_MATCH_SERVER_URL` (the Worker's address)
 - **PostHog (optional):** `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, build-time source map vars
 
-Moving an installation that still runs on Convex: [`docs/convex-cutover.md`](./docs/convex-cutover.md).
+See the historical one-time migration from Convex in [`docs/convex-cutover.md`](./docs/convex-cutover.md).
 
 The footer shows the commit embedded in the build loaded in that tab. Vercel Git
 deployments use `VERCEL_GIT_COMMIT_SHA` from the `samaluk/flip-x` GitHub repository
