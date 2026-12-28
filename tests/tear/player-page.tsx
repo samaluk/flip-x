@@ -68,7 +68,7 @@ export class PlayerPage {
       withIntlEn(
         <MatchConnectionProvider matchId={matchId} sessionId={sessionId}>
           <RecordRequests>
-            <GamePage matchId={matchId} />
+            <GamePage sessionId={sessionId} />
           </RecordRequests>
           <PaintedView />
         </MatchConnectionProvider>,
@@ -204,7 +204,6 @@ function drawFromScratch(snapshot: MatchSnapshot) {
     withIntlEn(
       <MatchRequestProvider send={() => new Promise(() => {})}>
         <GamePageContent
-          matchId={snapshot.matchId}
           snapshot={snapshot}
           playerName=""
           selectedColorId="cyan"
@@ -213,7 +212,6 @@ function drawFromScratch(snapshot: MatchSnapshot) {
           joinFormAction={() => {}}
           onPlayerNameChange={() => {}}
           onColorChange={() => {}}
-          onCopyInvite={() => {}}
         />
       </MatchRequestProvider>,
     ),

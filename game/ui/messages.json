@@ -21,7 +21,12 @@
   "Game": {
     "loadFailure": "Could not load the match",
     "retry": "Try again",
+    "storageTitle": "Your player session is unavailable",
+    "storageHelp": "Allow site storage in your browser, then try again to keep your seat.",
     "invite": "Copy invite link",
+    "invited": "Invite link copied.",
+    "copyFailed": "Could not copy the invite link.",
+    "manual": "Select and copy this link",
     "joinTitle": "Join the game",
     "joinTip": "Enter your name to claim a seat at the table.",
     "name": "Your name",
@@ -96,6 +101,9 @@
   "LobbyCodeDisplay": {
     "label": "Lobby code",
     "copied": "Copied",
+    "success": "Lobby code copied!",
+    "failed": "Could not copy the code.",
+    "manual": "Select and copy this code",
     "copy": "Copy"
   },
   "ScoreSummary": {

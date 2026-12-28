@@ -31,7 +31,13 @@ function useGameMessages(): Lookup {
   return {
     "Game.loadFailure": () => t("Could not load the match"),
     "Game.retry": () => t("Try again"),
+    "Game.storageTitle": () => t("Your player session is unavailable"),
+    "Game.storageHelp": () =>
+      t("Allow site storage in your browser, then try again to keep your seat."),
     "Game.invite": () => t("Copy invite link"),
+    "Game.invited": () => t("Invite link copied."),
+    "Game.copyFailed": () => t("Could not copy the invite link."),
+    "Game.manual": () => t("Select and copy this link"),
     "Game.joinTitle": () => t("Join the game"),
     "Game.joinTip": () => t("Enter your name to claim a seat at the table."),
     "Game.name": () => t("Your name"),
@@ -125,6 +131,9 @@ function useLobbyCodeDisplayMessages(): Lookup {
   return {
     "LobbyCodeDisplay.label": () => t("Lobby code"),
     "LobbyCodeDisplay.copied": () => t("Copied"),
+    "LobbyCodeDisplay.success": () => t("Lobby code copied!"),
+    "LobbyCodeDisplay.failed": () => t("Could not copy the code."),
+    "LobbyCodeDisplay.manual": () => t("Select and copy this code"),
     "LobbyCodeDisplay.copy": () => t("Copy"),
   };
 }

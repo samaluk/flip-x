@@ -1,17 +1,16 @@
 "use client";
 
-import * as Result from "effect/Result";
+import { useEntryTransport } from "@/game/hooks/use-entry-transport";
 import { useExtracted } from "next-intl";
-import { useActionState, useState } from "react";
+import { useReducer } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
 import { useMatchRequest } from "@/game/client/match-connection-provider";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
-import { setupScreen } from "@/game/client/setup";
+import { setupScreen, updateHome } from "@/game/client/setup";
 import { usePlayerLocalPrefs } from "@/shared/lib/use-player-local-prefs";
 
-import { useSessionId } from "@/shared/lib/use-session-id";
-import { toastResultMutationFailure } from "@/shared/lib/result-mutation-toast";
+import { isPlayerColorId } from "@/shared/lib/player-colors";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 import { playerNameIssueMessage } from "@/shared/lib/player-name-issue-message";
 import { type TrimmedPlayerNameIssue } from "@/shared/lib/player-name-validation";
@@ -27,47 +26,46 @@ function useGamePlayerNameIssueToast() {
     });
 }
 
-export function useGamePageJoin(players: MatchSnapshot["players"] | undefined) {
-  const sessionId = useSessionId();
+export function useGamePageJoin(players: MatchSnapshot["players"] | undefined, session: string) {
   const request = useMatchRequest();
-  const [playerName, setPlayerName] = useState("");
+  const [state, dispatch] = useReducer(updateHome, session, (id) =>
+    updateHome(undefined, { kind: "init", code: null, session: id }),
+  );
+  const playerName = state.draft ?? "";
   const { colorId, setColorId } = usePlayerLocalPrefs();
   const t = useExtracted("Game");
   const { translateToast: translateError } = useAppErrors();
   const getPlayerNameIssueToast = useGamePlayerNameIssueToast();
-  const { selectedColorId, issue, usedColorIds, seat } = setupScreen({
+  const { selectedColorId, usedColorIds } = setupScreen({
     name: playerName,
     color: colorId,
-    session: sessionId,
+    session,
     players,
+    busy: state.busy,
   });
 
-  const [, joinFormAction, isJoining] = useActionState(async () => {
-    if (!seat || !selectedColorId) {
-      if (issue && issue !== "code") toast.error(getPlayerNameIssueToast(issue));
-      return null;
-    }
-
-    const result = await toastResultMutationFailure(request(seat), {
-      missingMessage: t("Could not join the game."),
-      translateError,
-    });
-    if (!result || Result.isFailure(result)) {
-      return null;
-    }
-
-    setColorId(selectedColorId);
-    setPlayerName("");
-    return null;
-  }, null);
+  useEntryTransport(state, dispatch, state.seat, request, ({ color, failure, toast: issue }) => {
+    if (color && isPlayerColorId(color)) setColorId(color);
+    if (failure) toast.error(translateError(failure));
+    if (issue === "join") toast.error(t("Could not join the game."));
+    if (issue === "empty" || issue === "too_long" || issue === "no_session")
+      toast.error(getPlayerNameIssueToast(issue));
+  });
 
   return {
-    joinFormAction,
-    isJoining,
+    joinFormAction: () =>
+      dispatch({
+        kind: "submit",
+        revision: state.revision,
+        name: playerName,
+        color: colorId,
+        players,
+      }),
+    isJoining: state.busy,
     playerName,
     selectedColorId,
     setColorId,
-    setPlayerName,
+    setPlayerName: (name: string) => dispatch({ kind: "edit", name }),
     usedColorIds: [...usedColorIds],
   };
 }

@@ -54,7 +54,17 @@ priv fn join_form(code: str, view: SetupView) -> Node {
     ]).attr("submit","submit")
 }
 
-priv fn home_view(view: SetupView, name: str, code: str, ready: bool) -> Node {
+priv fn session_help() -> Node {
+    div("space-y-3", [
+        el("Alert","", [
+            el("AlertTitle","",[msg("Game.storageTitle")]),
+            el("AlertDescription","",[msg("Game.storageHelp")])
+        ]),
+        button("sm","outline","",[msg("Game.retry")]).attr("type","button").attr("click","retry")
+    ])
+}
+
+priv fn home_view(view: SetupView, name: str, code: str, ready: bool, blocked: bool) -> Node {
     let joining = view.form == "join"
     let subtitle = if joining { "MatchSetup.joinSubtitle" } else { "MatchSetup.createSubtitle" }
     el("main","relative flex flex-1 items-center justify-center px-6 selection:bg-primary/20", [
@@ -67,8 +77,9 @@ priv fn home_view(view: SetupView, name: str, code: str, ready: bool) -> Node {
                 div("flex flex-col gap-2",[
                     el("label","text-sm font-medium text-foreground",[msg("MatchSetup.name")]).attr("htmlFor","playerName"),
                     el("Input","h-12",[]).attr("id","playerName").attr("value",name).attr("change","name")
-                        .bind("placeholder",msg("MatchSetup.placeholder")).attr("maxLength","20")
+                        .bind("placeholder",msg("MatchSetup.placeholder"))
                 ]),
+                if blocked { session_help() } else { empty() },
                 color_picker("MatchSetup.color",view.selected_color_id,view.used_color_ids),
                 if joining { join_form(code,view) } else { create_form(view.disabled) }
             ])

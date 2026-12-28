@@ -3,6 +3,17 @@ namespace flipx.wire
 const DEFAULT_TARGET: i64 = 200
 const DEFAULT_MAX: i64 = 12
 
+// A failed read tells us nothing about an existing seat. Only a confirmed
+// absence permits creation, and a write must be followed by a durable read.
+priv fn session_plan(observation: str, attempted: bool) -> str {
+    match observation {
+        "server" => "wait",
+        "stored" => "use",
+        "missing" => if attempted { "blocked" } else { "create" },
+        _ => "blocked",
+    }
+}
+
 @derive(std.Json)
 priv enum HomeCommand {
     @std.Json(rename_all: "camelCase") Create { body: HostBody },
@@ -28,6 +39,8 @@ priv struct Home {
     busy: bool,
     lobby: Option<str>,
     viewer: Option<str>,
+    draft: Option<str>,
+    seat: Option<Request>,
     used: Vec<str>,
     revision: u64,
     pending: Option<GuestBody>,
@@ -43,6 +56,8 @@ priv struct HomeEvent {
     name: Option<str>,
     color: Option<str>,
     revision: Option<u64>,
+    players: Option<Vec<BrowserPlayer>>,
+    accepted: Option<bool>,
     used: Option<Vec<str>>,
     missing: Option<bool>,
     match_id: Option<str>,
@@ -53,25 +68,36 @@ priv struct HomeEvent {
 priv fn submit_home(mut h: Home, event: HomeEvent) {
     let view = setup(SetupInput {
         name: event.name.clone().unwrap_or(""), color: event.color.clone().unwrap_or(""),
-        code: h.lobby.clone(), lobby: h.lobby.clone(), players: .None, opened: h.opened,
+        code: h.lobby.clone(), lobby: h.lobby.clone(), players: event.players.clone(), opened: h.opened,
         session: h.viewer.clone(), used: h.used.clone(), busy: h.busy, ready: h.ready.clone(),
     })
     if view.issue == .Some("code") || view.selected_color_id.is_some() {
         h.effects.toast = view.issue.clone()
     }
-    if view.join is .Some(guest) {
+    if view.seat.is_some() {
+        h.seat = view.seat
+    } else if view.join is .Some(guest) {
         h.pending = .Some(guest.clone())
         h.effects.name = .Some(guest.player_name.clone())
     } else if view.create is .Some(host) {
         h.ready = .Some(.Create { body: host.clone() })
         h.effects.name = .Some(host.host_name.clone())
     } else { return }
-    h.effects.color = view.selected_color_id
+    if h.seat.is_none() { h.effects.color = view.selected_color_id }
     h.revision += 1
     h.busy = true
 }
 
 priv fn finish_home(mut h: Home, event: HomeEvent) {
+    if std.mem.take(mut h.seat) is .Some(seat) {
+        h.busy = false
+        if event.accepted == .Some(true) {
+            h.effects.color = seat.player_color_id.clone()
+            h.draft = .None
+        } else if event.failure.is_some() { h.effects.failure = event.failure.clone() }
+        else { h.effects.toast = .Some("join") }
+        return
+    }
     let .Some(command) = std.mem.take(mut h.ready) else { return }
     h.busy = false
     let color: Option<str> = match command {
@@ -93,11 +119,14 @@ priv fn finish_home(mut h: Home, event: HomeEvent) {
 }
 
 priv fn home(move state: Option<Home>, move event: HomeEvent) -> Home {
-    let next = state.unwrap_or(Home { opened: false, busy: false, lobby: .None, viewer: .None, used: [],
+    let next = state.unwrap_or(Home { opened: false, busy: false, lobby: .None, viewer: .None, draft: .None, seat: .None, used: [],
         revision: 0, pending: .None, ready: .None, effects: no_effects() })
+    // A second submit in the same batch must not erase the accepted preference write.
+    if next.busy && event.kind == "submit" { return next }
     next.effects = no_effects()
     let current = event.revision == .Some(next.revision)
     match event.kind {
+        "edit" => { next.draft = event.name }
         "init" => {
             next.opened = !form_code(event.code).is_empty()
             next.lobby = event.code
@@ -113,6 +142,7 @@ priv fn home(move state: Option<Home>, move event: HomeEvent) -> Home {
             next.busy = false
             next.pending = .None
             next.ready = .None
+            next.seat = .None
         }
         "submit" => if current && !next.busy { submit_home(mut next, event) }
         "found" => if current && event.code == .Some(form_code(next.lobby)) {
@@ -221,7 +251,7 @@ priv fn setup(input: SetupInput) -> SetupView {
     let form = SetupView {
         form: if input.players.is_some() { "seat" } else if joining { "join" } else { "create" },
         disabled: color.is_none() || input.busy || name.is_empty() || input.session.is_none() || (joining && !valid),
-        lookup: if valid && input.ready.is_none() { .Some(code.clone()) } else { .None },
+        lookup: if valid && input.session.is_some() && input.ready.is_none() { .Some(code.clone()) } else { .None },
         used_color_ids: used, selected_color_id: color.clone(), issue, create: .None, join: .None, seat: .None,
     }
     if !form.disabled && form.issue.is_none() && input.session is .Some(id) && color is .Some(chosen) {
