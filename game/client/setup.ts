@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { callEngine } from "@/game/logic/wasm-module";
+import { AppErrorSchema, type AppError } from "@/shared/lib/errors/domain";
 import { RequestEnvelope } from "@/game/protocol/match-protocol";
 import { CreateMatchBody } from "@/game/protocol/match-http";
 import { isPlayerColorId, type PlayerColorId } from "@/shared/lib/player-colors";
@@ -29,6 +30,16 @@ const Home = Schema.Struct({
   used: Schema.Array(Schema.String),
   lobby: Schema.NullOr(Schema.String),
   revision: Schema.Number,
+  viewer: Schema.NullOr(Schema.String),
+  effects: Schema.Struct({
+    name: Schema.NullOr(Schema.String),
+    color: Schema.NullOr(Schema.String),
+    toast: Schema.NullOr(
+      Schema.Literals(["code", "empty", "too_long", "no_session", "create", "join", "missing"]),
+    ),
+    failure: Schema.NullOr(AppErrorSchema),
+    navigate: Schema.NullOr(Schema.String),
+  }),
   pending: Schema.NullOr(Guest),
   ready: Schema.NullOr(
     Schema.Union([
@@ -44,18 +55,21 @@ const decodeHome = Schema.decodeUnknownSync(
 export function updateHome(
   state: typeof Home.Type | undefined,
   event:
-    | { kind: "init" | "code"; code: string | null }
+    | { kind: "init"; code: string | null; session?: string }
+    | { kind: "session"; session?: string }
+    | { kind: "code"; code: string | null }
     | { kind: "open" | "cancel" }
-    | { kind: "submit"; create: CreateMatchBody | null; join: typeof Guest.Type | null }
+    | { kind: "submit"; revision: number; name: string; color: PlayerColorId }
     | {
         kind: "found";
         revision: number;
         code: string;
         used?: readonly string[];
+        missing?: boolean;
         matchId?: string;
         id?: string;
       }
-    | { kind: "finish"; revision: number; reason?: string; color?: string },
+    | { kind: "finish"; revision: number; matchId?: string; failure?: AppError },
 ) {
   return decodeHome(callEngine({ home: { state, event } })).home.state;
 }
@@ -88,6 +102,7 @@ export function setupScreen(input: {
   code?: string | null;
   opened?: boolean;
   busy?: boolean;
+  ready?: typeof Home.Type.ready;
 }) {
   const {
     setup: { view },
@@ -99,8 +114,6 @@ export function setupScreen(input: {
           busy: false,
           opened: false,
           ...input,
-          name: input.name.trim(),
-          code: input.code?.trim(),
         },
       },
     }),

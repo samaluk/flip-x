@@ -3,7 +3,7 @@ import { PrefetchKind } from "next/dist/client/components/router-reducer/router-
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as Result from "effect/Result";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { useState } from "react";
+import { Activity, useState } from "react";
 
 import { HomeClient } from "@/app/[locale]/home-client";
 import { nameAlreadyTaken, playerColorAlreadyTaken } from "@/shared/lib/errors/domain";
@@ -55,6 +55,13 @@ vi.mock("@/game/client/match-server", () => ({
   findLobby: (...args: unknown[]) => mockFindLobby(...args),
 }));
 
+const homeActivity = (mode: "visible" | "hidden") =>
+  withIntlEn(
+    <Activity mode={mode}>
+      <HomeClient />
+    </Activity>,
+  );
+
 describe("HomeClient", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -98,6 +105,110 @@ describe("HomeClient", () => {
       expect(mockPush).toHaveBeenCalledWith("/game/match-123");
     });
     expect(screen.getByRole("button", { name: "Create New Game" })).toBeEnabled();
+  });
+
+  it("discards a pending result when the browser session changes", async () => {
+    const old = Promise.withResolvers<unknown>();
+    const current = Promise.withResolvers<unknown>();
+    mockCreateMatch.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise);
+    const form = render(withIntlEn(<HomeClient />));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Kit" } });
+    const create = screen.getByRole("button", { name: "Create New Game" });
+    fireEvent.click(create);
+    mockSessionId = "another-session";
+    form.rerender(withIntlEn(<HomeClient />));
+    expect(create).toBeEnabled();
+    fireEvent.click(create);
+    await act(async () => old.resolve(Result.succeed({ matchId: "old" })));
+    expect(create).toBeDisabled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockCreateMatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sessionId: mockSessionId }),
+    );
+    await act(async () => current.resolve(Result.succeed({ matchId: "current" })));
+    expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/current");
+  });
+
+  it("retains a hidden failure until the form is visible and reports it just once", async () => {
+    const pending = Promise.withResolvers<unknown>();
+    mockCreateMatch.mockReturnValueOnce(pending.promise);
+    const { rerender } = render(homeActivity("visible"));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Kit" } });
+    const create = screen.getByRole("button", { name: "Create New Game" });
+    fireEvent.click(create);
+    rerender(homeActivity("hidden"));
+    await act(async () => pending.reject(new Error("Offline")));
+    expect(mockToast.error).not.toHaveBeenCalled();
+    await act(async () => rerender(homeActivity("visible")));
+    expect(create).toBeEnabled();
+    rerender(homeActivity("hidden"));
+    rerender(homeActivity("visible"));
+    expect(mockCreateMatch).toHaveBeenCalledOnce();
+    expect(mockToast.error).toHaveBeenCalledExactlyOnceWith("Could not create the match.");
+  });
+
+  it.each(["accepted", "rejected"] as const)(
+    "applies a hidden Join result exactly once on return when the seat was %s",
+    async (outcome) => {
+      mockInitialQueryCode = "CODE";
+      const pending = Promise.withResolvers<unknown>();
+      mockJoinMatch.mockReturnValueOnce(pending.promise);
+      const { rerender } = render(homeActivity("visible"));
+      fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Kit" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Join Game" }));
+      });
+      expect(mockJoinMatch).toHaveBeenCalledOnce();
+      rerender(homeActivity("hidden"));
+      await act(async () => {
+        pending.resolve(
+          outcome === "accepted"
+            ? Result.succeed({ matchId: "match-join-456" })
+            : Result.fail(nameAlreadyTaken({ name: "Kit" })),
+        );
+      });
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(mockToast.error).not.toHaveBeenCalled();
+      await act(async () => rerender(homeActivity("visible")));
+      rerender(homeActivity("hidden"));
+      await act(async () => rerender(homeActivity("visible")));
+      expect(mockJoinMatch).toHaveBeenCalledOnce();
+      if (outcome === "accepted") {
+        expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/match-join-456");
+        expect(mockToast.error).not.toHaveBeenCalled();
+      } else {
+        expect(mockToast.error).toHaveBeenCalledExactlyOnceWith(
+          "That name is already taken at this table.",
+        );
+        expect(mockPush).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it("keeps simultaneous requests on different forms separate at the same revision", async () => {
+    const first = Promise.withResolvers<unknown>();
+    const second = Promise.withResolvers<unknown>();
+    mockCreateMatch.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    render(
+      withIntlEn(
+        <>
+          <HomeClient />
+          <HomeClient />
+        </>,
+      ),
+    );
+    for (const input of screen.getAllByRole("textbox")) {
+      fireEvent.change(input, { target: { value: "Kit" } });
+    }
+    const forms = screen.getAllByRole("button", { name: "Create New Game" });
+    for (const create of forms) fireEvent.click(create);
+    expect(mockCreateMatch).toHaveBeenCalledTimes(2);
+    await act(async () => second.resolve(Result.succeed({ matchId: "second" })));
+    expect(forms[0]).toBeDisabled();
+    expect(forms[1]).toBeEnabled();
+    expect(mockPush).toHaveBeenCalledExactlyOnceWith("/game/second");
+    await act(async () => first.reject(new Error("Offline")));
+    expect(mockToast.error).toHaveBeenCalledExactlyOnceWith("Could not create the match.");
   });
 
   function submitTwice(button: HTMLElement) {

@@ -3,9 +3,27 @@ import { expect, it } from "vite-plus/test";
 import { setupScreen, updateHome } from "@/game/client/setup";
 import { MatchTable } from "@/tests/builders/match-table";
 import { interact } from "@/game/client/screen";
+import { playerColorAlreadyTaken } from "@/shared/lib/errors/domain";
+
+function submitJoin(home: ReturnType<typeof updateHome>, code: string, used: string[]) {
+  const pending = updateHome(home, {
+    kind: "submit",
+    revision: home.revision,
+    name: "Ada",
+    color: "cyan",
+  });
+  return updateHome(pending, {
+    kind: "found",
+    code,
+    revision: pending.revision,
+    used,
+    id: "join",
+    matchId: "match",
+  });
+}
 
 it("ignores a lobby lookup after cancellation, a code change or a color conflict", () => {
-  const start = updateHome(undefined, { kind: "init", code: "ABCD" });
+  const start = updateHome(undefined, { kind: "init", session: "browser", code: "ABCD" });
   const found = { kind: "found", code: "ABCD", revision: start.revision, used: ["cyan"] } as const;
   const player = { name: "Ada", session: "browser", color: "cyan" } as const;
   const current = updateHome(start, found);
@@ -13,18 +31,19 @@ it("ignores a lobby lookup after cancellation, a code change or a color conflict
   expect(setupScreen({ ...player, ...current, code: "DCBA" }).selectedColorId).toBe("cyan");
   const closed = updateHome(current, { kind: "cancel" });
   expect(updateHome(closed, found)).toEqual(closed);
+  const joining = submitJoin(current, "ABCD", ["cyan"]);
   const conflict = {
     kind: "finish",
-    revision: start.revision,
-    reason: "PlayerColorAlreadyTaken",
-    color: "mint",
+    revision: joining.revision,
+    failure: playerColorAlreadyTaken({ colorId: "mint" }),
   } as const;
-  const refreshed = updateHome(current, conflict);
+  const refreshed = updateHome(joining, conflict);
   expect(refreshed.used).toEqual(["cyan", "mint"]);
-  expect(updateHome(refreshed, found)).toEqual(refreshed);
+  const settled = { ...refreshed, effects: start.effects };
+  expect(updateHome(refreshed, found)).toEqual(settled);
   expect(
     updateHome(refreshed, { ...found, revision: refreshed.revision, used: undefined }),
-  ).toEqual(refreshed);
+  ).toEqual(settled);
   expect(
     updateHome(refreshed, { ...found, revision: refreshed.revision, used: ["mint"] }).used,
   ).toEqual(["mint"]);
@@ -37,13 +56,13 @@ it("ignores a lobby lookup after cancellation, a code change or a color conflict
   expect(updateHome(reopened, found)).toEqual(reopened);
 });
 
-it("keeps a rejected color out of the next join even before the first lookup", () => {
-  const home = updateHome(undefined, { kind: "init", code: "C0DE" });
-  const rejected = updateHome(home, {
+it("keeps a rejected color out of the next join before the refresh", () => {
+  const home = updateHome(undefined, { kind: "init", session: "browser", code: "C0DE" });
+  const joining = submitJoin(home, "C0DE", []);
+  const rejected = updateHome(joining, {
     kind: "finish",
-    revision: home.revision,
-    reason: "PlayerColorAlreadyTaken",
-    color: "cyan",
+    revision: joining.revision,
+    failure: playerColorAlreadyTaken({ colorId: "cyan" }),
   });
   const input = { ...rejected, name: "Ada", session: "browser", color: "cyan" } as const;
   expect(setupScreen({ ...input, code: " C0DE " })).toMatchObject({
@@ -61,17 +80,17 @@ it("emits no join or seat request after the last color is taken", () => {
   const player = { name: "Ada", session: "browser", color: "cyan" } as const;
   const code = "ABCD";
   const found = { kind: "found", code, revision: 0, used } as const;
-  const home = updateHome(updateHome(undefined, { kind: "init", code }), found);
+  const home = updateHome(updateHome(undefined, { kind: "init", session: "browser", code }), found);
   expect(setupScreen({ ...home, ...player, code }).join?.playerColorId).toBe("cyan");
-  const full = updateHome(home, {
+  const joining = submitJoin(home, code, used);
+  const full = updateHome(joining, {
     kind: "finish",
-    revision: 0,
-    reason: "PlayerColorAlreadyTaken",
-    color: "cyan",
+    revision: joining.revision,
+    failure: playerColorAlreadyTaken({ colorId: "cyan" }),
   });
   const blocked = { disabled: true, selectedColorId: null, join: null, seat: null, create: null };
   expect(setupScreen({ ...full, ...player, code })).toMatchObject(blocked);
-  expect(updateHome(full, found)).toEqual(full);
+  expect(updateHome(full, found)).toEqual({ ...full, effects: home.effects });
   expect(setupScreen({ ...player, players })).toMatchObject(blocked);
   expect(permissions?.join).toBe("PlayerColorAlreadyTaken");
   expect(table.seenBy("Player 0").permissions?.join).toBeNull();
@@ -106,4 +125,55 @@ it("sends a seat request instead of creating another lobby from an invite", () =
     seat: null,
     issue: "empty",
   });
+});
+
+it("trims browser whitespace at the edges of names and codes without changing their contents", () => {
+  const spaces =
+    "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff";
+  const fields = { session: "browser", color: "cyan" } as const;
+  for (const edge of spaces) {
+    const name = edge + "A 🎲 B" + edge;
+    expect(setupScreen({ ...fields, name }).create?.hostName).toBe("A 🎲 B");
+    expect(setupScreen({ ...fields, name, code: edge + "ab12" + edge }).join).toMatchObject({
+      playerName: "A 🎲 B",
+      lobbyCode: "AB12",
+    });
+    expect(setupScreen({ ...fields, name: edge })).toMatchObject({
+      disabled: true,
+      issue: "empty",
+      create: null,
+    });
+  }
+  const name = "\u0085A\u200b";
+  expect(setupScreen({ ...fields, name }).create?.hostName).toBe(name);
+});
+
+it("only authorizes effects for the current command, once", () => {
+  const initial = updateHome(undefined, { kind: "init", session: "one", code: null });
+  const submit = {
+    kind: "submit",
+    revision: initial.revision,
+    name: "\u00a0Kit\ufeff",
+    color: "cyan",
+  } as const;
+  const sending = updateHome(initial, submit);
+  expect(sending.effects).toMatchObject({ name: "Kit", color: "cyan" });
+  const accepted = { kind: "finish", revision: sending.revision, matchId: "first" } as const;
+  const finished = updateHome(sending, accepted);
+  expect(finished.effects.navigate).toBe("first");
+  expect(updateHome(finished, accepted).effects).toEqual(initial.effects);
+  const changed = updateHome(sending, { kind: "session", session: "two" });
+  expect(updateHome(changed, submit)).toEqual(changed);
+  const current = updateHome(changed, { ...submit, revision: changed.revision });
+  expect(current.ready).toMatchObject({ create: { body: { sessionId: "two" } } });
+  for (const stale of [
+    accepted,
+    {
+      kind: "finish",
+      revision: sending.revision,
+      failure: playerColorAlreadyTaken({ colorId: "cyan" }),
+    } as const,
+  ]) {
+    expect(updateHome(current, stale)).toEqual({ ...current, effects: initial.effects });
+  }
 });
