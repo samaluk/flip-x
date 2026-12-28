@@ -4,7 +4,7 @@ import { useExtracted } from "next-intl";
 
 import { useMatchView } from "@/game/client/match-connection-provider";
 import { withOptimisticTurn } from "@/game/client/optimistic-turn";
-import { useGamePageJoin } from "@/game/hooks/use-game-page-join";
+import { useGamePageJoin, type useSeatEntry } from "@/game/hooks/use-game-page-join";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { PlayerColorId } from "@/shared/lib/player-colors";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
@@ -23,7 +23,7 @@ export type GamePageState = {
   matchNotFoundBody: string;
 };
 
-export function useGamePageState(sessionId: string): GamePageState {
+export function useGamePageState(entry: ReturnType<typeof useSeatEntry>): GamePageState {
   const view = useMatchView();
   const snapshot = withOptimisticTurn(view) ?? undefined;
   const t = useExtracted("Game");
@@ -36,7 +36,7 @@ export function useGamePageState(sessionId: string): GamePageState {
     setColorId,
     setPlayerName,
     usedColorIds,
-  } = useGamePageJoin(snapshot?.players, sessionId);
+  } = useGamePageJoin(snapshot?.players, entry);
 
   return {
     snapshot,

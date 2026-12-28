@@ -26,11 +26,18 @@ function useGamePlayerNameIssueToast() {
     });
 }
 
-export function useGamePageJoin(players: MatchSnapshot["players"] | undefined, session: string) {
+export function useSeatEntry(matchId: string, session: string | undefined) {
+  const table = { kind: "table", matchId, session } as const;
+  const [state, dispatch] = useReducer(updateHome, table, (event) => updateHome(undefined, event));
+  if (state.table !== matchId || state.viewer !== (session ?? null)) dispatch(table);
+  return { state, dispatch };
+}
+
+export function useGamePageJoin(
+  players: MatchSnapshot["players"] | undefined,
+  { state, dispatch }: ReturnType<typeof useSeatEntry>,
+) {
   const request = useMatchRequest();
-  const [state, dispatch] = useReducer(updateHome, session, (id) =>
-    updateHome(undefined, { kind: "init", code: null, session: id }),
-  );
   const playerName = state.draft ?? "";
   const { colorId, setColorId } = usePlayerLocalPrefs();
   const t = useExtracted("Game");
@@ -39,7 +46,7 @@ export function useGamePageJoin(players: MatchSnapshot["players"] | undefined, s
   const { selectedColorId, usedColorIds } = setupScreen({
     name: playerName,
     color: colorId,
-    session,
+    session: state.viewer ?? undefined,
     players,
     busy: state.busy,
   });

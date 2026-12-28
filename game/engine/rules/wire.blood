@@ -515,7 +515,7 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Lobby { state, session } => .Lookup { lobby: lobby(state, session) }
         .Loading { game } => .Tree { root: if game { game_loading() } else { home_loading() } }
         .Session { observation, attempted } => .Session { plan: session_plan(observation, attempted) }
-        .SessionHelp => .Tree { root: div("mx-auto w-full max-w-md px-4 py-8",[session_help()]) }
+        .SessionHelp => .Tree { root: div("mx-auto w-full max-w-md px-4 pbs-16 pbe-8",[session_help()]) }
         .HomePage { view, name, code, ready, blocked } => .Tree { root: home_view(view, name, code, ready, blocked == .Some(true)) }
         .Panel { snapshot, settings, busy } => .Tree { root: settings_panel(snapshot,settings,busy) }
         .MatchPage { snapshot, fields, feedback } => .Tree { root: match_page(snapshot,fields,feedback) }

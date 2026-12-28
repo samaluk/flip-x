@@ -1,29 +1,57 @@
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { createLobbyAsHost, getLobbyCode, waitForHydratedHomeForm } from "./helpers/match";
 
+async function verifyManualCopy(page: Page, button: Locator, manual: Locator, value: string) {
+  const context = page.context();
+  const session = await context.newCDPSession(page);
+  const {
+    targetInfo: { browserContextId },
+  } = await session.send("Target.getTargetInfo");
+  if (!browserContextId) throw new Error("Expected an isolated Chromium context");
+  const origin = new URL(page.url()).origin;
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  await page.evaluate(() => navigator.clipboard.writeText("before manual copy"));
+  try {
+    await session.send("Browser.setPermission", {
+      browserContextId,
+      origin,
+      permission: { name: "clipboard-write" },
+      setting: "denied",
+    });
+    const { result } = await session.send("Runtime.evaluate", {
+      expression:
+        'navigator.permissions.query({name:"clipboard-write"}).then(permission => permission.state)',
+      awaitPromise: true,
+    });
+    expect(result.value).toBe("denied");
+    await button.press("Enter");
+    await expect(manual).toHaveValue(value);
+    await expect(manual).toHaveAttribute("readonly", "");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("before manual copy");
+    await manual.press("ControlOrMeta+a");
+    await manual.press("ControlOrMeta+c");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
+  } finally {
+    await session.send("Browser.resetPermissions", { browserContextId });
+    await session.detach();
+  }
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  await page.evaluate(() => navigator.clipboard.writeText("before automatic retry"));
+}
+
 test("mobile copy recovers from denial, expires success and clears feedback on navigation", async ({
   page,
-  context,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await createLobbyAsHost(page, "Kit");
   const code = await getLobbyCode(page);
   const invite = page.getByRole("button", { name: "Copy invite link" });
   await expect(invite).toBeVisible();
-  const session = await context.newCDPSession(page);
-  await session.send("Browser.setPermission", {
-    permission: { name: "clipboard-write" },
-    setting: "denied",
-    origin: new URL(page.url()).origin,
-  });
   const copy = page.getByRole("button", { name: "Copy", exact: true });
-  await copy.press("Enter");
   const manual = page.getByRole("textbox", { name: "Select and copy this code" });
-  await expect(manual).toHaveValue(code);
-  await expect(manual).toHaveAttribute("readonly", "");
+  await verifyManualCopy(page, copy, manual, code);
   await expect(page.getByText("Lobby code copied!")).toHaveCount(0);
-  await session.detach();
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await copy.evaluate((node) => {
     if (!(node instanceof HTMLButtonElement)) throw new Error("Missing copy button");
     node.click();
@@ -54,20 +82,9 @@ test("real clipboard denial offers the exact invite in Spanish and keyboard retr
   await context.addCookies([{ name: "NEXT_LOCALE", value: "es", url: page.url() }]);
   await page.reload();
   const invite = page.getByRole("button", { name: "Copiar enlace de invitación" });
-  const session = await context.newCDPSession(page);
-  await session.send("Browser.setPermission", {
-    permission: { name: "clipboard-write" },
-    setting: "denied",
-    origin: url.origin,
-  });
-  await invite.press("Enter");
   const manual = page.getByRole("textbox", { name: "Selecciona y copia este enlace" });
   const value = `${url.origin}?code=${code}`;
-  await expect(manual).toHaveValue(value);
-  await expect(manual).toHaveAttribute("readonly", "");
-  await manual.selectText();
-  await session.detach();
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await verifyManualCopy(page, invite, manual, value);
   await invite.press("Space");
   await expect(manual).toHaveCount(0);
   await expect(page.getByText("Enlace copiado.").first()).toBeVisible();

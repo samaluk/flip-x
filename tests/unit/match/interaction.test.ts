@@ -210,3 +210,37 @@ it("keeps an editable seat draft through rejection and only clears it on accepta
     effects: { color: "mint" },
   });
 });
+
+it("restores only the same guest's draft at the same table, without reviving a pending join", () => {
+  const original = { kind: "table", matchId: "first", session: "guest" } as const;
+  const name = "  🙂 Val  ";
+  const draft = updateHome(updateHome(undefined, original), { kind: "edit", name });
+  const pending = updateHome(draft, {
+    kind: "submit",
+    name,
+    color: "cyan",
+    players: [],
+    revision: draft.revision,
+  });
+  expect(pending.seat).toMatchObject({ type: "JOIN", playerName: "🙂 Val" });
+  const blocked = updateHome(pending, { kind: "table", matchId: "first" });
+  expect(blocked).toMatchObject({ viewer: null, seat: null, busy: false });
+  const restored = updateHome(blocked, original);
+  expect(restored).toMatchObject({ draft: name, seat: null, busy: false });
+  const retry = updateHome(restored, {
+    kind: "submit",
+    name,
+    color: "mint",
+    players: [],
+    revision: restored.revision,
+  });
+  expect(retry.seat).toMatchObject({ playerColorId: "mint" });
+  expect(updateHome(retry, { kind: "finish", revision: pending.revision, accepted: true })).toEqual(
+    retry,
+  );
+  for (const change of [{ matchId: "second" }, { session: "other" }]) {
+    const fresh = updateHome(blocked, { ...original, ...change });
+    expect(fresh.draft).toBeNull();
+    expect(updateHome(fresh, original).draft).toBeNull();
+  }
+});
