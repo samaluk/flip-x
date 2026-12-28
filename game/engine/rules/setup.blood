@@ -196,25 +196,8 @@ priv struct SetupView {
     seat: Option<Request>,
 }
 
-priv fn trim_field(value: str) -> str {
-    let start = value.len()
-    let end = value.len()
-    for entry in value.char_indices() {
-        let c = entry.1
-        let space = c == 0xfeff || (c != 0x85 && std.text.is_whitespace(c))
-        if !space {
-            if start == value.len() { start = entry.0 }
-            end = value.len()
-        } else if end == value.len() {
-            end = entry.0
-        }
-    }
-    if start == value.len() { return "" }
-    value[start..end].clone()
-}
-
 priv fn form_code(raw: Option<str>) -> str {
-    normalize_code(trim_field(raw.clone().unwrap_or("")))
+    normalize_code(raw.clone().unwrap_or(""))
 }
 
 priv fn name_issue(name: str, session: Option<str>) -> Option<str> {

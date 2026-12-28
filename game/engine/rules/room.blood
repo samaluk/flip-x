@@ -76,21 +76,13 @@ priv fn viewer(s: State, session: str) -> Option<u64> {
     s.players.find_index({ p => p.session_id == session })
 }
 
-priv fn valid_name(name: str) -> bool {
-    let units: u64 = 0
-    for cp in name.chars() {
-        units += if cp > 65535 { 2 } else { 1 }
-    }
-    units > 0 && units <= 20
-}
-
-priv fn seat(mut s: State, session: str, name: str, requested: Option<str>, keys: Vec<str>) fails { flipx.Rejection } {
+priv fn seat(mut s: State, session: str, name: str, requested: Option<str>) fails { flipx.Rejection } {
     if s.status == .Completed { fail .MatchNotFound }
     if !valid_name(name) {
         if s.players.is_empty() { fail .InvalidHostName }
         fail .InvalidPlayerName
     }
-    if !s.players.is_empty() && keys.len() != s.players.len() + 1 { fail .InvalidPlayerName }
+    let key = name_key(name)
     let who = viewer(s, session)
     let taken = taken_colors(s, who)
     let index: i64 = 0
@@ -98,7 +90,7 @@ priv fn seat(mut s: State, session: str, name: str, requested: Option<str>, keys
     for i in 0..s.players.len() {
         let p = s.players[i].clone()
         if p.session_id == session { continue }
-        if keys[i] == keys[s.players.len()] { duplicate = true }
+        if name_key(p.display_name) == key { duplicate = true }
         index = std.num.max(index, p.seat_index + 1)
     }
     let color = requested.clone().unwrap_or("")
@@ -124,14 +116,14 @@ priv fn seat(mut s: State, session: str, name: str, requested: Option<str>, keys
     s.players.push(Player { player_id, session_id: session.clone(), display_name: name.clone(), color_id: .Some(color), seat_index: index, total_score: 0 })
 }
 
-priv fn create(move input: Create) -> State fails { flipx.Rejection } {
+priv fn create(input: Create) -> State fails { flipx.Rejection } {
     let s = State {
-        match_id: input.match_id, lobby_code: input.lobby_code, status: .Setup, version: 0,
+        match_id: input.match_id.clone(), lobby_code: input.lobby_code.clone(), status: .Setup, version: 0,
         target_score: DEFAULT_TARGET, max_number_card_value: DEFAULT_MAX, current_round_number: 0, dealer_seat: 0,
         host_player_id: .None, winner_player_id: .None, players: [], round: .None, hands: [],
         latest_event: .None, completed_rounds: [],
     }
-    seat(mut s, input.session_id, input.host_name, input.host_color_id, [])?
+    seat(mut s, input.session_id, input.host_name, input.host_color_id)?
     s
 }
 
@@ -205,9 +197,9 @@ priv fn apply_outcome(mut s: State, move o: flipx.Outcome) {
     s.round = .Some(write_round(t.seats, t.round))
 }
 
-priv fn perform(mut s: State, session: str, req: Request, seed: SeedWire, keys: Vec<str>) fails { flipx.Rejection, std.json.Bad } {
+priv fn perform(mut s: State, session: str, req: Request, seed: SeedWire) fails { flipx.Rejection, std.json.Bad } {
     if req.kind == "JOIN" {
-        seat(mut s, session, req.player_name ?? "", req.player_color_id, keys)?
+        seat(mut s, session, req.player_name ?? "", req.player_color_id)?
         return
     }
     let who = viewer(s, session)

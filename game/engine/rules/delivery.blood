@@ -129,7 +129,7 @@ priv fn spend(action: str, now: i64, bucket: Option<Bucket>) -> Option<Bucket> {
 
 // Unicode uppercasing would turn invalid input such as ſABC into a different lobby.
 priv fn normalize_code(code: str) -> str {
-    std.text.ascii_upper_str(code)
+    std.text.ascii_upper_str(trim_field(code))
 }
 
 priv fn valid_code(code: str) -> bool {

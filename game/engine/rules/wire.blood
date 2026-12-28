@@ -152,7 +152,7 @@ priv enum RequestWire {
     },
     Score { hands: Vec<HandWire> },
     Create { input: Create },
-    Perform { state: State, session: str, request: Request, seed: SeedWire, keys: Vec<str>, delivery: Option<Delivery> },
+    Perform { state: State, session: str, request: Request, seed: SeedWire, delivery: Option<Delivery> },
     Presence { visitors: Vec<Visitor>, now: i64, event: str, index: Option<u64>, previous: Option<Visitor> },
     Limit { kind: str },
     Spend { action: str, now: i64, bucket: Option<Bucket> },
@@ -242,7 +242,7 @@ priv enum ResponseWire {
     Send { request: Option<Request> },
     Network { connection: Connection, effects: Effects },
     View { snapshot: Snapshot },
-    Rejected { reason: flipx.Rejection, @std.Json(rename: "minPlayers") min_players: u64 },
+    Rejected { reason: flipx.Rejection, @std.Json(rename: "minPlayers") min_players: u64, @std.Json(omit_empty: true) name: Option<str> },
     Scored { scores: Vec<ScoreWire> },
     Malformed { offset: u64, expected: str },
 }
@@ -472,7 +472,7 @@ priv fn write_outcome(move o: flipx.Outcome) -> ResponseWire {
 }
 
 priv fn reject(reason: flipx.Rejection) -> ResponseWire {
-    .Rejected { reason, min_players: flipx.MIN_PLAYERS }
+    .Rejected { reason, min_players: flipx.MIN_PLAYERS, name: .None }
 }
 
 priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
@@ -492,9 +492,12 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
                 .Err(rejection) => reject(rejection)
             }
         }
-        .Create { input } => match move (try create(move input)) {
-            .Ok(s) => .Changed { state: s, replies: [] }
-            .Err(reason) => reject(reason)
+        .Create { input } => {
+            input.host_name = trim_field(input.host_name)
+            match move (try create(input)) {
+                .Ok(s) => .Changed { state: s, replies: [] }
+                .Err(reason) => .Rejected { reason, min_players: flipx.MIN_PLAYERS, name: .Some(input.host_name) }
+            }
         }
         .Presence { visitors, now, event, index, previous } => .Presence { plan: presence(visitors, now, event, index, previous) }
         .Limit { kind } => .Limit { action: limited_action(kind) }
@@ -534,14 +537,15 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         }
         .Reserve { previous, success, random } => .Reserve { plan: reserve(previous, success, random) }
         .Claim { owner, id } => .Claim { claimed: owner.is_none() || owner == .Some(id), write: owner.is_none() }
-        .Perform { state, session, request, seed, keys, delivery } => {
+        .Perform { state, session, request, seed, delivery } => {
             if delivery is .Some(d) {
                 if !d.allow_stacked && request.deterministic_start.is_some() { return reject(.InvalidAction) }
                 if earlier(d.replies, session, d.id, d.now) is .Some(version) { return .Replayed { version } }
             }
-            try { perform(mut state, session, request, seed, keys)? } catch {
+            if request.kind == "JOIN" { request.player_name = .Some(trim_field(request.player_name ?? "")) }
+            try { perform(mut state, session, request, seed)? } catch {
                 std.json.Bad { at, expected, .. } => return .Malformed { offset: at, expected },
-                reason => return reject(reason),
+                reason => return .Rejected { reason, min_players: flipx.MIN_PLAYERS, name: request.player_name },
             }
             let replies: Vec<Reply> = if delivery is .Some(d) { remember(d, session, state.version) } else { [] }
             .Changed { state, replies }
