@@ -92,11 +92,11 @@ priv fn seat_form(fields: JoinFields) -> Node {
         paragraph("mbs-1 mbe-4 text-sm text-muted-foreground",msg("Game.joinTip")),
         el("form","flex flex-col gap-4 sm:max-w-md",[
             div("flex gap-3",[
-                el("Input","max-w-xs",[]).attr("value",fields.name).attr("change","name").bind("placeholder",msg("Game.name")).attr("maxLength","20"),
+                el("Input","max-w-xs",[]).attr("value",fields.name).attr("change","name").bind("placeholder",msg("Game.name")),
                 el("Button","",[msg("Game.join")]).attr("type","submit").disabled(fields.busy || fields.color.is_none() || trim_field(fields.name).is_empty())
             ]),
             color_picker("Game.color",fields.color,fields.used)
-        ]).attr("action","join")
+        ]).attr("submit","join")
     ])
 }
 

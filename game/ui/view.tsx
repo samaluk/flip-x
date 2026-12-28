@@ -236,7 +236,6 @@ function property(
       props.className = getPlayerColor(value).swatchClass;
       return;
     case "tabIndex":
-    case "maxLength":
       props[key] = Number(value);
       return;
     case "swatch": {

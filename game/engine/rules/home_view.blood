@@ -67,7 +67,7 @@ priv fn home_view(view: SetupView, name: str, code: str, ready: bool) -> Node {
                 div("flex flex-col gap-2",[
                     el("label","text-sm font-medium text-foreground",[msg("MatchSetup.name")]).attr("htmlFor","playerName"),
                     el("Input","h-12",[]).attr("id","playerName").attr("value",name).attr("change","name")
-                        .bind("placeholder",msg("MatchSetup.placeholder")).attr("maxLength","20")
+                        .bind("placeholder",msg("MatchSetup.placeholder"))
                 ]),
                 color_picker("MatchSetup.color",view.selected_color_id,view.used_color_ids),
                 if joining { join_form(code,view) } else { create_form(view.disabled) }

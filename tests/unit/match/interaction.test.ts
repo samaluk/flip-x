@@ -177,3 +177,36 @@ it("only authorizes effects for the current command, once", () => {
     expect(updateHome(current, stale)).toEqual({ ...current, effects: initial.effects });
   }
 });
+
+it("keeps an editable seat draft through rejection and only clears it on acceptance", () => {
+  const start = updateHome(undefined, { kind: "init", session: "browser", code: null });
+  const name = "  🙂 Sam  ";
+  const draft = updateHome(start, { kind: "edit", name });
+  const submit = {
+    kind: "submit",
+    revision: draft.revision,
+    players: [],
+    name,
+    color: "cyan",
+  } as const;
+  const joining = updateHome(draft, submit);
+  expect(joining.seat).toEqual({ type: "JOIN", playerName: "🙂 Sam", playerColorId: "cyan" });
+  expect(updateHome(joining, submit)).toEqual(joining);
+  const failure = playerColorAlreadyTaken({ colorId: "cyan" });
+  const rejected = updateHome(joining, { kind: "finish", revision: joining.revision, failure });
+  expect(rejected).toMatchObject({
+    draft: name,
+    seat: null,
+    busy: false,
+    effects: { failure, color: null },
+  });
+  const retry = updateHome(rejected, { ...submit, revision: rejected.revision, color: "mint" });
+  expect(
+    updateHome(retry, { kind: "finish", revision: retry.revision, accepted: true }),
+  ).toMatchObject({
+    draft: null,
+    seat: null,
+    busy: false,
+    effects: { color: "mint" },
+  });
+});

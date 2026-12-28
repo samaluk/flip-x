@@ -1,17 +1,10 @@
-import * as Result from "effect/Result";
+import { useEntryTransport } from "@/game/hooks/use-entry-transport";
 import { parseAsString, useQueryState } from "nuqs";
 import { useExtracted } from "next-intl";
-import {
-  startTransition,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useReducer,
-  useRef,
-} from "react";
+import { startTransition, useEffect, useReducer } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
-import { createMatch, findLobby, joinMatch, type JoinedMatch } from "@/game/client/match-server";
+import { createMatch, findLobby, joinMatch } from "@/game/client/match-server";
 import { lobbyNotFound } from "@/shared/lib/errors/domain";
 import { isPlayerColorId } from "@/shared/lib/player-colors";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
@@ -41,40 +34,40 @@ function useHomeLobbyState(session: string | undefined) {
 export function useHomeMatchSetup() {
   const router = useRouter();
   const sessionId = useSessionId();
-  const { name, setName, colorId, setColorId } = usePlayerLocalPrefs();
+  const { name: savedName, setName, colorId, setColorId } = usePlayerLocalPrefs();
   const { joinCode, setJoinCode, state, dispatch } = useHomeLobbyState(sessionId);
   const t = useExtracted("MatchSetup");
   const { translateToast: translateError } = useAppErrors();
 
+  const name = state.draft ?? savedName;
   const view = setupScreen({ ...state, name, color: colorId, session: sessionId, code: joinCode });
   const { lookup } = view;
-  const { effects } = state;
 
-  const apply = useEffectEvent(() => {
-    if (effects.name !== null) setName(effects.name);
-    if (effects.color && isPlayerColorId(effects.color)) setColorId(effects.color);
-    if (effects.toast) {
-      const messages = {
-        empty: t("Please enter your name."),
-        too_long: t("Name must be 20 characters or less."),
-        no_session: t("Session not available."),
-        code: t("Please enter a 4-character code."),
-        join: t("Could not join the game."),
-        create: t("Could not create the match."),
-        missing: translateError(lobbyNotFound()),
-      };
-      toast.error(messages[effects.toast]);
-    }
-    if (effects.failure) toast.error(translateError(effects.failure));
-    const matchId = effects.navigate;
-    if (matchId) startTransition(() => prefetchAndPushGameMatch(router, matchId));
-  });
-  const applied = useRef<typeof effects | null>(null);
-  useLayoutEffect(() => {
-    if (applied.current === effects) return;
-    applied.current = effects;
-    apply();
-  }, [effects]);
+  useEntryTransport(
+    state,
+    dispatch,
+    state.ready,
+    (ready) => ("join" in ready ? joinMatch(ready.join.body) : createMatch(ready.create.body)),
+    (effects) => {
+      if (effects.name !== null) setName(effects.name);
+      if (effects.color && isPlayerColorId(effects.color)) setColorId(effects.color);
+      if (effects.toast) {
+        const messages = {
+          empty: t("Please enter your name."),
+          too_long: t("Name must be 20 characters or less."),
+          no_session: t("Session not available."),
+          code: t("Please enter a 4-character code."),
+          join: t("Could not join the game."),
+          create: t("Could not create the match."),
+          missing: translateError(lobbyNotFound()),
+        };
+        toast.error(messages[effects.toast]);
+      }
+      if (effects.failure) toast.error(translateError(effects.failure));
+      const matchId = effects.navigate;
+      if (matchId) startTransition(() => prefetchAndPushGameMatch(router, matchId));
+    },
+  );
 
   useEffect(() => {
     if (!lookup || !sessionId) return undefined;
@@ -97,39 +90,9 @@ export function useHomeMatchSetup() {
     return () => controller.abort();
   }, [lookup, sessionId, state.revision, dispatch]);
 
-  const transport = useRef<{ revision: number; result: Promise<JoinedMatch | undefined> } | null>(
-    null,
-  );
-  const send = useEffectEvent(async (signal: AbortSignal) => {
-    const { ready, revision } = state;
-    if (!ready) return;
-    if (transport.current?.revision !== revision) {
-      const request = "join" in ready ? joinMatch(ready.join.body) : createMatch(ready.create.body);
-      transport.current = { revision, result: request.catch(() => undefined) };
-    }
-    const result = await transport.current.result;
-    if (!signal.aborted)
-      dispatch({
-        kind: "finish",
-        revision,
-        matchId: result && Result.isSuccess(result) ? result.success.matchId : undefined,
-        failure: result && Result.isFailure(result) ? result.failure : undefined,
-      });
-  });
-  const attempt = state.ready ? state.revision : null;
-  useEffect(() => {
-    if (attempt === null) {
-      transport.current = null;
-      return undefined;
-    }
-    const controller = new AbortController();
-    void send(controller.signal);
-    return () => controller.abort();
-  }, [attempt]);
-
   return {
     name,
-    setName,
+    setName: (value: string) => dispatch({ kind: "edit", name: value }),
     joinCode,
     setJoinCode: (code: string) => setJoinCode(normalizeCode(code)),
     view,

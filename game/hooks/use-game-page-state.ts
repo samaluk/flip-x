@@ -26,7 +26,7 @@ export type GamePageState = {
   matchNotFoundBody: string;
 };
 
-export function useGamePageState(matchId: string): GamePageState {
+export function useGamePageState(matchId: string, sessionId: string): GamePageState {
   const view = useMatchView();
   const snapshot = withOptimisticTurn(view) ?? undefined;
   const t = useExtracted("Game");
@@ -39,7 +39,7 @@ export function useGamePageState(matchId: string): GamePageState {
     setColorId,
     setPlayerName,
     usedColorIds,
-  } = useGamePageJoin(snapshot?.players);
+  } = useGamePageJoin(snapshot?.players, sessionId);
 
   const onCopyInvite = async (invite: string) => {
     try {

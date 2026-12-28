@@ -68,7 +68,7 @@ export class PlayerPage {
       withIntlEn(
         <MatchConnectionProvider matchId={matchId} sessionId={sessionId}>
           <RecordRequests>
-            <GamePage matchId={matchId} />
+            <GamePage matchId={matchId} sessionId={sessionId} />
           </RecordRequests>
           <PaintedView />
         </MatchConnectionProvider>,

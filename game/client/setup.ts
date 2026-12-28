@@ -31,6 +31,8 @@ const Home = Schema.Struct({
   lobby: Schema.NullOr(Schema.String),
   revision: Schema.Number,
   viewer: Schema.NullOr(Schema.String),
+  draft: Schema.NullOr(Schema.String),
+  seat: Schema.NullOr(RequestEnvelope.request),
   effects: Schema.Struct({
     name: Schema.NullOr(Schema.String),
     color: Schema.NullOr(Schema.String),
@@ -56,10 +58,17 @@ export function updateHome(
   state: typeof Home.Type | undefined,
   event:
     | { kind: "init"; code: string | null; session?: string }
+    | { kind: "edit"; name: string }
     | { kind: "session"; session?: string }
     | { kind: "code"; code: string | null }
     | { kind: "open" | "cancel" }
-    | { kind: "submit"; revision: number; name: string; color: PlayerColorId }
+    | {
+        kind: "submit";
+        revision: number;
+        name: string;
+        color: PlayerColorId;
+        players?: MatchSnapshot["players"];
+      }
     | {
         kind: "found";
         revision: number;
@@ -69,7 +78,13 @@ export function updateHome(
         matchId?: string;
         id?: string;
       }
-    | { kind: "finish"; revision: number; matchId?: string; failure?: AppError },
+    | {
+        kind: "finish";
+        revision: number;
+        matchId?: string;
+        accepted?: boolean;
+        failure?: AppError;
+      },
 ) {
   return decodeHome(callEngine({ home: { state, event } })).home.state;
 }
