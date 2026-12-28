@@ -6,58 +6,87 @@ import { createLobbyAsHost, getLobbyCode, waitForHydratedHomeForm } from "./help
 
 const decodeCreated = Schema.decodeUnknownSync(CreatedMatch);
 
-test("restoring a pending Create opens the one match the Worker accepted", async ({ page }) => {
-  const accepted: string[] = [];
-  const held = Promise.withResolvers<string>();
-  const release = Promise.withResolvers<void>();
-  let posts = 0;
-  await page.route("**/matches", async (route) => {
-    if (route.request().method() !== "POST") return route.continue();
-    posts++;
-    const response = await route.fetch();
-    const { matchId, outcome } = decodeCreated(await response.json());
-    if ("accepted" in outcome) accepted.push(matchId);
-    if (posts > 1) {
-      held.resolve(matchId);
-      await release.promise;
-    }
-    await route.fulfill({ response });
-  });
+for (const rotate of [false, true]) {
+  const title = rotate
+    ? "a new browser session cannot inherit a hidden Create result"
+    : "restoring a pending Create opens the one match the Worker accepted";
+  test(title, async ({ page, context }) => {
+    const accepted: string[] = [];
+    const sessions: string[] = [];
+    const held = Promise.withResolvers<string>();
+    const release = Promise.withResolvers<void>();
+    let posts = 0;
+    await page.route("**/matches", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      posts++;
+      sessions.push(
+        Schema.decodeUnknownSync(CreateMatchBody)(route.request().postDataJSON()).sessionId,
+      );
+      const response = await route.fetch();
+      const { matchId, outcome } = decodeCreated(await response.json());
+      if ("accepted" in outcome) accepted.push(matchId);
+      if (posts > 1) {
+        held.resolve(matchId);
+        await release.promise;
+      }
+      await route.fulfill({ response });
+    });
 
-  const first = await createLobbyAsHost(page, "Kit");
-  const firstCode = await getLobbyCode(page);
-  await page.goBack();
-  const form = await waitForHydratedHomeForm(page);
-  const create = form.getByRole("button", { name: "Create New Game" });
-  await form.locator("#playerName").fill("Val");
-  await create.click();
-  const second = await held.promise;
-  expect(second).not.toBe(first);
-
-  const originalTable = async () => {
-    await page.goForward();
-    await expect(page).toHaveURL(new RegExp(`/game/${first}$`));
-    expect(await getLobbyCode(page)).toBe(firstCode);
-  };
-  const delivered = page.waitForResponse(
-    (response) => response.url().endsWith("/matches") && response.request().method() === "POST",
-  );
-  try {
-    await originalTable();
+    const first = await createLobbyAsHost(page, "Kit");
+    const firstCode = await getLobbyCode(page);
     await page.goBack();
-    await expect(create).toBeDisabled();
-    await expect(form.locator("#playerName")).toHaveValue("Val");
-    await originalTable();
-  } finally {
-    release.resolve();
-  }
-  await (await delivered).finished();
-  await expect(page.getByText("You are playing as Kit")).toBeVisible();
-  await page.goBack();
-  await expect(page.getByText("You are playing as Val")).toBeVisible();
-  expect({ posts, accepted }).toEqual({ posts: 2, accepted: [first, second] });
-  await expect(page).toHaveURL(new RegExp(`/game/${second}$`));
-});
+    const form = await waitForHydratedHomeForm(page);
+    const create = form.getByRole("button", { name: "Create New Game" });
+    await form.locator("#playerName").fill("Val");
+    await create.click();
+    const second = await held.promise;
+    expect(second).not.toBe(first);
+
+    const originalTable = async () => {
+      await page.goForward();
+      await expect(page).toHaveURL(new RegExp(`/game/${first}$`));
+      expect(await getLobbyCode(page)).toBe(firstCode);
+    };
+    const delivered = page.waitForResponse(
+      (response) => response.url().endsWith("/matches") && response.request().method() === "POST",
+    );
+    try {
+      await originalTable();
+      await page.goBack();
+      await expect(create).toBeDisabled();
+      await expect(form.locator("#playerName")).toHaveValue("Val");
+      await originalTable();
+      if (rotate) {
+        const other = await context.newPage();
+        await other.goto("/");
+        await waitForHydratedHomeForm(other);
+        await other.evaluate(() =>
+          localStorage.setItem("flip-x.anonymous-session-id", crypto.randomUUID()),
+        );
+        await other.close();
+      }
+    } finally {
+      release.resolve();
+    }
+    await (await delivered).finished();
+    await expect(page).toHaveURL(new RegExp(`/game/${first}$`));
+    await page.goBack();
+    if (rotate) {
+      await expect(create).toBeEnabled();
+      await expect(form.locator("#playerName")).toHaveValue("Val");
+      await create.click();
+      await expect(page.getByText("You are playing as Val")).toBeVisible();
+      expect(posts).toBe(3);
+      expect(new Set(accepted).size).toBe(3);
+      expect(sessions[2] === sessions[1]).toBe(false);
+      await expect(page).toHaveURL(new RegExp(`/game/${accepted[2]}$`));
+      return;
+    }
+    await expect(page.getByText("You are playing as Val")).toBeVisible();
+    expect({ posts, accepted }).toEqual({ posts: 2, accepted: [first, second] });
+    await expect(page).toHaveURL(new RegExp(`/game/${second}$`));
+  });
+}
 
 async function rejectCreate(route: Route) {
   const body = Schema.decodeUnknownSync(CreateMatchBody)(route.request().postDataJSON());

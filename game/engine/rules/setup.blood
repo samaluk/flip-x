@@ -10,73 +10,123 @@ priv enum HomeCommand {
 }
 
 @derive(std.Json)
+priv struct HomeEffects {
+    name: Option<str>,
+    color: Option<str>,
+    toast: Option<str>,
+    failure: Option<std.json.Value>,
+    navigate: Option<str>,
+}
+
+priv fn no_effects() -> HomeEffects {
+    HomeEffects { name: .None, color: .None, toast: .None, failure: .None, navigate: .None }
+}
+
+@derive(std.Json)
 priv struct Home {
     opened: bool,
     busy: bool,
     lobby: Option<str>,
+    viewer: Option<str>,
     used: Vec<str>,
     revision: u64,
     pending: Option<GuestBody>,
     ready: Option<HomeCommand>,
+    effects: HomeEffects,
 }
 
 @derive(std.Json)
 priv struct HomeEvent {
-    kind: str,
+    @std.Json(rename_all: "camelCase") kind: str,
     code: Option<str>,
-    used: Option<Vec<str>>,
-    reason: Option<str>,
+    session: Option<str>,
+    name: Option<str>,
     color: Option<str>,
     revision: Option<u64>,
-    create: Option<HostBody>,
-    join: Option<GuestBody>,
-    @std.Json(rename: "matchId") match_id: Option<str>,
+    used: Option<Vec<str>>,
+    missing: Option<bool>,
+    match_id: Option<str>,
     id: Option<str>,
+    failure: Option<std.json.Value>,
+}
+
+priv fn submit_home(mut h: Home, event: HomeEvent) {
+    let view = setup(SetupInput {
+        name: event.name.clone().unwrap_or(""), color: event.color.clone().unwrap_or(""),
+        code: h.lobby.clone(), lobby: h.lobby.clone(), players: .None, opened: h.opened,
+        session: h.viewer.clone(), used: h.used.clone(), busy: h.busy, ready: h.ready.clone(),
+    })
+    if view.issue == .Some("code") || view.selected_color_id.is_some() {
+        h.effects.toast = view.issue.clone()
+    }
+    if view.join is .Some(guest) {
+        h.pending = .Some(guest.clone())
+        h.effects.name = .Some(guest.player_name.clone())
+    } else if view.create is .Some(host) {
+        h.ready = .Some(.Create { body: host.clone() })
+        h.effects.name = .Some(host.host_name.clone())
+    } else { return }
+    h.effects.color = view.selected_color_id
+    h.revision += 1
+    h.busy = true
+}
+
+priv fn finish_home(mut h: Home, event: HomeEvent) {
+    let .Some(command) = std.mem.take(mut h.ready) else { return }
+    h.busy = false
+    let color: Option<str> = match command {
+        .Create { .. } => .None,
+        .Join { body } => body.request.player_color_id.clone(),
+    }
+    if event.failure is .Some(error) {
+        h.effects.failure = .Some(error.clone())
+        if color is .Some(c) && (try error.get("_tag")).ok() is .Some(tag) && tag.as_str() == .Some("PlayerColorAlreadyTaken") {
+            if !h.used.contains(c) { h.used.push(c.clone()) }
+            h.revision += 1
+        }
+    } else if event.match_id.is_some() {
+        h.effects.navigate = event.match_id.clone()
+        h.effects.color = color
+    } else {
+        h.effects.toast = .Some(if color.is_some() { "join" } else { "create" })
+    }
 }
 
 priv fn home(move state: Option<Home>, move event: HomeEvent) -> Home {
-    let next = state.unwrap_or(Home { opened: false, busy: false, lobby: .None, used: [], revision: 0, pending: .None, ready: .None })
+    let next = state.unwrap_or(Home { opened: false, busy: false, lobby: .None, viewer: .None, used: [],
+        revision: 0, pending: .None, ready: .None, effects: no_effects() })
+    next.effects = no_effects()
+    let current = event.revision == .Some(next.revision)
     match event.kind {
         "init" => {
-            next.opened = event.code.is_some() && event.code != .Some("")
+            next.opened = !form_code(event.code).is_empty()
             next.lobby = event.code
+            next.viewer = event.session
         }
-        "open" | "code" | "cancel" => {
+        "open" | "code" | "cancel" | "session" => {
             if event.kind == "open" { next.opened = true }
             if event.kind == "cancel" { next.opened = false }
+            if event.kind == "session" { next.viewer = event.session }
+            else { next.lobby = event.code }
             next.revision += 1
-            next.lobby = event.code
             next.used = []
             next.busy = false
             next.pending = .None
             next.ready = .None
         }
-        "submit" => if !next.busy {
-            if event.join is .Some(guest) {
-                if next.lobby != .Some(guest.lobby_code.clone()) { return next }
-                next.pending = .Some(guest.clone())
-            } else if event.create is .Some(host) {
-                next.ready = .Some(.Create { body: host.clone() })
-            } else { return next }
-            next.revision += 1
-            next.busy = true
-        }
-        "found" => if event.revision == .Some(next.revision) && event.code == next.lobby {
+        "submit" => if current && !next.busy { submit_home(mut next, event) }
+        "found" => if current && event.code == .Some(form_code(next.lobby)) {
             if event.used is .Some(used) { next.used = used.clone() }
             if next.pending is .Some(guest) {
+                if event.used.is_none() {
+                    next.effects.toast = .Some(if event.missing == .Some(true) { "missing" } else { "join" })
+                }
                 next.ready = resolve_join(guest, event)
                 next.pending = .None
                 next.busy = next.ready.is_some()
             }
         }
-        "finish" => if event.revision == .Some(next.revision) {
-            next.busy = false
-            next.ready = .None
-            if event.reason == .Some("PlayerColorAlreadyTaken") && event.color is .Some(color) {
-                if !next.used.contains(color) { next.used.push(color.clone()) }
-                next.revision += 1
-            }
-        }
+        "finish" => if current { finish_home(mut next, event) }
         _ => {}
     }
     next
@@ -93,6 +143,7 @@ priv struct SetupInput {
     session: Option<str>,
     used: Vec<str>,
     busy: bool,
+    ready: Option<HomeCommand>,
 }
 
 @derive(std.Json)
@@ -145,6 +196,27 @@ priv struct SetupView {
     seat: Option<Request>,
 }
 
+priv fn trim_field(value: str) -> str {
+    let start = value.len()
+    let end = value.len()
+    for entry in value.char_indices() {
+        let c = entry.1
+        let space = c == 0xfeff || (c != 0x85 && std.text.is_whitespace(c))
+        if !space {
+            if start == value.len() { start = entry.0 }
+            end = value.len()
+        } else if end == value.len() {
+            end = entry.0
+        }
+    }
+    if start == value.len() { return "" }
+    value[start..end].clone()
+}
+
+priv fn form_code(raw: Option<str>) -> str {
+    normalize_code(trim_field(raw.clone().unwrap_or("")))
+}
+
 priv fn name_issue(name: str, session: Option<str>) -> Option<str> {
     if name.is_empty() { return .Some("empty") }
     if !valid_name(name) { return .Some("too_long") }
@@ -153,28 +225,29 @@ priv fn name_issue(name: str, session: Option<str>) -> Option<str> {
 }
 
 priv fn setup(input: SetupInput) -> SetupView {
-    let code = normalize_code(input.code.clone().unwrap_or(""))
+    let code = form_code(input.code)
+    let name = trim_field(input.name)
     let joining = input.opened || !code.is_empty()
     let valid = valid_code(code)
-    let used: Vec<str> = if input.lobby == input.code { input.used.clone() } else { [] }
+    let used: Vec<str> = if form_code(input.lobby) == code { input.used.clone() } else { [] }
     if input.players is .Some(players) {
         for p in players { if p.color_id is .Some(c) { used.push(c.clone()) } }
     }
     let color = select_color(input.color, used)
-    let issue: Option<str> = if joining && !valid { .Some("code") } else { name_issue(input.name, input.session) }
+    let issue: Option<str> = if joining && !valid { .Some("code") } else { name_issue(name, input.session) }
     let form = SetupView {
         form: if input.players.is_some() { "seat" } else if joining { "join" } else { "create" },
-        disabled: color.is_none() || input.busy || input.name.is_empty() || input.session.is_none() || (joining && !valid),
-        lookup: if valid { .Some(code.clone()) } else { .None },
+        disabled: color.is_none() || input.busy || name.is_empty() || input.session.is_none() || (joining && !valid),
+        lookup: if valid && input.ready.is_none() { .Some(code.clone()) } else { .None },
         used_color_ids: used, selected_color_id: color.clone(), issue, create: .None, join: .None, seat: .None,
     }
     if !form.disabled && form.issue.is_none() && input.session is .Some(id) && color is .Some(chosen) {
         if input.players.is_some() {
-            form.seat = .Some(join_request(input.name,chosen.clone()))
+            form.seat = .Some(join_request(name,chosen.clone()))
         } else if joining {
-            form.join = .Some(GuestBody { session_id: id.clone(), lobby_code: code, player_name: input.name.clone(), player_color_id: chosen.clone() })
+            form.join = .Some(GuestBody { session_id: id.clone(), lobby_code: code, player_name: name.clone(), player_color_id: chosen.clone() })
         } else {
-            form.create = .Some(HostBody { session_id: id.clone(), host_name: input.name.clone(), host_color_id: chosen.clone() })
+            form.create = .Some(HostBody { session_id: id.clone(), host_name: name.clone(), host_color_id: chosen.clone() })
         }
     }
     form
