@@ -212,6 +212,16 @@ msgid "Try again"
 msgstr "Reintentar"
 
 #: game/ui/_generated/messages.ts
+msgctxt "Game.9spWQa"
+msgid "Your player session is unavailable"
+msgstr "Tu sesión de jugador no está disponible"
+
+#: game/ui/_generated/messages.ts
+msgctxt "Game.9lQ8i6"
+msgid "Allow site storage in your browser, then try again to keep your seat."
+msgstr "Permite el almacenamiento de datos del sitio en tu navegador y vuelve a intentarlo para conservar tu lugar."
+
+#: game/ui/_generated/messages.ts
 msgctxt "Game.rtACcE"
 msgid "Copy invite link"
 msgstr "Copiar enlace de invitación"

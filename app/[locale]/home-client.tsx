@@ -14,6 +14,7 @@ export function HomeClient() {
           name: setup.name,
           code: setup.joinCode ?? "",
           ready: !!setup.sessionId,
+          blocked: setup.blocked,
         },
       }}
       bindings={{
@@ -24,7 +25,7 @@ export function HomeClient() {
             if (isPlayerColorId(id)) setup.setColorId(id);
           },
         },
-        click: { open: setup.openJoin, cancel: setup.cancelJoin },
+        click: { retry: setup.retry, open: setup.openJoin, cancel: setup.cancelJoin },
         submit: { submit: setup.submit },
       }}
     />

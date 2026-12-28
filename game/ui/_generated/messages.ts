@@ -31,6 +31,9 @@ function useGameMessages(): Lookup {
   return {
     "Game.loadFailure": () => t("Could not load the match"),
     "Game.retry": () => t("Try again"),
+    "Game.storageTitle": () => t("Your player session is unavailable"),
+    "Game.storageHelp": () =>
+      t("Allow site storage in your browser, then try again to keep your seat."),
     "Game.invite": () => t("Copy invite link"),
     "Game.joinTitle": () => t("Join the game"),
     "Game.joinTip": () => t("Enter your name to claim a seat at the table."),

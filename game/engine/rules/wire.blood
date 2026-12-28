@@ -162,7 +162,9 @@ priv enum RequestWire {
     Reserve { previous: Option<Reservation>, success: bool, random: u32 },
     Claim { owner: Option<str>, id: str },
     Loading { game: bool },
-    HomePage { view: SetupView, name: str, code: str, ready: bool },
+    Session { observation: str, attempted: bool },
+    SessionHelp,
+    HomePage { view: SetupView, name: str, code: str, ready: bool, blocked: Option<bool> },
     Panel { snapshot: BrowserTable, settings: Settings, busy: bool },
     MatchPage { snapshot: BrowserTable, fields: JoinFields },
     Code { code: str, copied: bool },
@@ -233,6 +235,7 @@ priv enum ResponseWire {
     Reserve { plan: Reservation },
     Claim { claimed: bool, write: bool },
     Tree { root: Node },
+    Session { plan: str },
     Home { state: Home },
     Setup { view: SetupView },
     Editor { view: Editor },
@@ -509,7 +512,9 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Earlier { replies, session, id, now } => .Known { found: earlier(replies, session, id, now).is_some() }
         .Lobby { state, session } => .Lookup { lobby: lobby(state, session) }
         .Loading { game } => .Tree { root: if game { game_loading() } else { home_loading() } }
-        .HomePage { view, name, code, ready } => .Tree { root: home_view(view, name, code, ready) }
+        .Session { observation, attempted } => .Session { plan: session_plan(observation, attempted) }
+        .SessionHelp => .Tree { root: div("mx-auto w-full max-w-md px-4 py-8",[session_help()]) }
+        .HomePage { view, name, code, ready, blocked } => .Tree { root: home_view(view, name, code, ready, blocked == .Some(true)) }
         .Panel { snapshot, settings, busy } => .Tree { root: settings_panel(snapshot,settings,busy) }
         .MatchPage { snapshot, fields } => .Tree { root: match_page(snapshot,fields) }
         .Code { code, copied } => .Tree { root: lobby_code(code,copied) }

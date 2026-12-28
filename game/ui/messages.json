@@ -21,6 +21,8 @@
   "Game": {
     "loadFailure": "Could not load the match",
     "retry": "Try again",
+    "storageTitle": "Your player session is unavailable",
+    "storageHelp": "Allow site storage in your browser, then try again to keep your seat.",
     "invite": "Copy invite link",
     "joinTitle": "Join the game",
     "joinTip": "Enter your name to claim a seat at the table.",

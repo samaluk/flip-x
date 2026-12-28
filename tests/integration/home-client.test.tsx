@@ -35,8 +35,8 @@ vi.mock("@/shared/i18n/navigation", () => ({
   useRouter: () => ({ prefetch: mockPrefetch, push: mockPush }),
 }));
 
-vi.mock("@/shared/lib/use-session-id", () => ({
-  useSessionId: () => mockSessionId ?? undefined,
+vi.mock("@/game/client/use-session-id", () => ({
+  useSessionId: () => ({ sessionId: mockSessionId ?? undefined, blocked: false, retry: () => {} }),
 }));
 
 vi.mock("nuqs", () => ({

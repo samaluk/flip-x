@@ -13,7 +13,7 @@ import { setupScreen, updateHome } from "@/game/client/setup";
 import { usePlayerLocalPrefs } from "@/shared/lib/use-player-local-prefs";
 import { prefetchAndPushGameMatch } from "@/shared/i18n/match-navigation";
 import { useRouter } from "@/shared/i18n/navigation";
-import { useSessionId } from "@/shared/lib/use-session-id";
+import { useSessionId } from "@/game/client/use-session-id";
 
 const normalizeCode = (value: string) => readLobbyCode(value).normalized;
 
@@ -33,7 +33,7 @@ function useHomeLobbyState(session: string | undefined) {
 
 export function useHomeMatchSetup() {
   const router = useRouter();
-  const sessionId = useSessionId();
+  const { sessionId, blocked, retry } = useSessionId();
   const { name: savedName, setName, colorId, setColorId } = usePlayerLocalPrefs();
   const { joinCode, setJoinCode, state, dispatch } = useHomeLobbyState(sessionId);
   const t = useExtracted("MatchSetup");
@@ -98,6 +98,8 @@ export function useHomeMatchSetup() {
     view,
     setColorId,
     sessionId,
+    blocked,
+    retry,
     openJoin: () => dispatch({ kind: "open" }),
     cancelJoin: () => {
       dispatch({ kind: "cancel" });
