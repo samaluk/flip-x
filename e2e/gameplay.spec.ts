@@ -1,7 +1,8 @@
-import { getPlayerColor } from "../shared/lib/player-colors";
+import { PLAYER_COLOR_IDS } from "../shared/lib/player-colors";
 import { expect, test } from "./fixtures";
 
 import {
+  clickStartGameWhenReady,
   createLobbyAsHost,
   findPageWithEnabledHitButton,
   getLobbyCode,
@@ -42,6 +43,34 @@ test.describe("gameplay", () => {
         }).toPass({ intervals: [200, 500, 1000] });
       },
     );
+  });
+
+  test("a padded invitation rejects a duplicate and keeps both players’ initials on reload", async ({
+    isolated,
+  }) => {
+    const host = await (await isolated.create()).newPage();
+    const guest = await (await isolated.create()).newPage();
+    const id = await createLobbyAsHost(host, " İΣ Lee ");
+    const code = await getLobbyCode(host);
+    const padded = encodeURIComponent("\ufeff " + code.toLowerCase() + "\u00a0");
+    await guest.goto(`/?code=${padded}`);
+    const form = await waitForHydratedJoinByCodeForm(guest, code);
+    const name = form.locator("#playerName");
+    const join = form.getByRole("button", { name: "Join Game" });
+    await name.fill(" i\u0307ς lee ");
+    await join.click();
+    await expect(guest.getByText("That name is already taken at this table.")).toBeVisible();
+    await name.fill(" 🙂 Sam ");
+    await join.click();
+    await expect(guest).toHaveURL(new RegExp(`/game/${id}$`));
+    await clickStartGameWhenReady(host);
+    await expect(guest.getByText("🙂S", { exact: true })).toBeVisible();
+    await guest.reload();
+    await expect(guest.getByText("You are playing as 🙂 Sam")).toBeVisible();
+    for (const page of [host, guest]) {
+      await expect(page.getByText("🙂S", { exact: true })).toHaveClass(/bg-player-mint/);
+      await expect(page.getByText("İL", { exact: true })).toHaveClass(/bg-player-cyan/);
+    }
   });
 
   test("join-by-code flow claims the seat without prompting twice", async ({ isolated }) => {
@@ -133,9 +162,7 @@ test("a fresh lookup can close the lobby before a join is sent", async ({ page }
         lobbyCode: "FULL",
         matchId: "full-table",
         status: "setup",
-        usedColorIds: preview
-          ? []
-          : Array.from({ length: 20 }, (_, i) => getPlayerColor(null, i).id),
+        usedColorIds: preview ? [] : [...PLAYER_COLOR_IDS],
       },
     });
   });

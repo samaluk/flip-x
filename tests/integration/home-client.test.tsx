@@ -7,7 +7,7 @@ import { Activity, useState } from "react";
 
 import { HomeClient } from "@/app/[locale]/home-client";
 import { nameAlreadyTaken, playerColorAlreadyTaken } from "@/shared/lib/errors/domain";
-import { getPlayerColor } from "@/shared/lib/player-colors";
+import { PLAYER_COLOR_IDS } from "@/shared/lib/player-colors";
 import { withIntlEn } from "@/tests/test-intl";
 
 const mockPrefetch = vi.fn();
@@ -499,7 +499,7 @@ describe("HomeClient", () => {
       .mockResolvedValueOnce({ matchId: "match-123", usedColorIds: [] })
       .mockResolvedValueOnce({
         matchId: "match-123",
-        usedColorIds: Array.from({ length: 19 }, (_, i) => getPlayerColor(null, i + 1)!.id),
+        usedColorIds: [...PLAYER_COLOR_IDS].filter((id) => id !== "cyan"),
       })
       .mockRejectedValueOnce(new Error("Disconnected"));
     mockJoinMatch.mockResolvedValueOnce(Result.fail(playerColorAlreadyTaken({ colorId: "cyan" })));
@@ -527,9 +527,7 @@ describe("HomeClient", () => {
     mockInitialQueryCode = "GAME";
     mockFindLobby.mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce({
       matchId: "returning",
-      usedColorIds: Array.from({ length: 20 }, (_, i) => getPlayerColor(null, i)!.id).filter(
-        (id) => id !== "amber",
-      ),
+      usedColorIds: [...PLAYER_COLOR_IDS].filter((id) => id !== "amber"),
     });
     mockJoinMatch.mockResolvedValueOnce(Result.succeed({ matchId: "returning" }));
     render(withIntlEn(<HomeClient />));

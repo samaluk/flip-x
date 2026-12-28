@@ -39,9 +39,11 @@ Unicode 17's Cased property excludes those additions. Lowercase İ expands to i 
 For final Σ the engine skips Case_Ignorable characters on either side before testing for a
 preceding cased letter and no following cased letter (Unicode §3.13).
 
-Run `node scripts/name-casing.mjs` with the pinned Node version to regenerate the two properties
-Blood lacks. Each array in `casing_data.blood` contains sorted start and end boundaries of
-half-open ranges. Recheck these comparisons when changing either runtime.
+Run `node scripts/name-casing.mts` with the pinned Node version to regenerate `casing_data.blood`.
+The two properties use sorted start and end boundaries of half-open ranges. Avatars select
+whole grapheme clusters before uppercasing. The other two arrays pair scalars with uppercase
+expansions such as ß → SS. Blood handles single-scalar mappings whose uppercase result is
+cased in Unicode 17. Recheck these comparisons when changing either runtime.
 
 ## The committed artifact
 

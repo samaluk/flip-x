@@ -42,7 +42,7 @@ import { callEngine } from "@/game/logic/wasm-module";
 import { Avatar, AvatarBadge, AvatarFallback } from "@/shared/ui/avatar";
 import { Card, CardContent } from "@/shared/ui/card";
 import { Badge } from "@/shared/ui/badge";
-import { getPlayerColor, playerInitials } from "@/shared/lib/player-colors";
+import { getPlayerColor } from "@/shared/lib/player-colors";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
@@ -233,7 +233,7 @@ function property(
       props.disabled = value === "true";
       return;
     case "colorToken":
-      props.className = getPlayerColor(value, Number(data)).swatchClass;
+      props.className = getPlayerColor(value).swatchClass;
       return;
     case "tabIndex":
     case "maxLength":
@@ -296,7 +296,6 @@ function eventProperty(
 
 function draw(node: ViewNode, translate: Translate, bindings: Bindings): ReactNode {
   const { tag, body } = node;
-  if (tag === "initials") return playerInitials(body);
   if (tag === "slot") return bindings.slots?.[body](node.props?.data ?? "");
   if (tag === "-") return null;
   if (tag === "@" || tag === "#") return content(node, translate);

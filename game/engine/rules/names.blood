@@ -1,12 +1,14 @@
 namespace flipx.wire
 
+priv fn field_space(c: std.text.Char) -> bool {
+    c == 0xfeff || (c != 0x85 && std.text.is_whitespace(c))
+}
+
 priv fn trim_field(value: str) -> str {
     let start = value.len()
     let end = value.len()
     for entry in value.char_indices() {
-        let c = entry.1
-        let space = c == 0xfeff || (c != 0x85 && std.text.is_whitespace(c))
-        if !space {
+        if !field_space(entry.1) {
             if start == value.len() { start = entry.0 }
             end = value.len()
         } else if end == value.len() {
@@ -25,14 +27,18 @@ priv fn valid_name(name: str) -> bool {
     units > 0 && units <= 20
 }
 
-priv fn in_ranges(c: u32, boundaries: [u32]) -> bool {
+priv fn upper_bound(c: u32, boundaries: [u32]) -> u64 {
     let start: u64 = 0
     let end = boundaries.len()
     while start < end {
         let mid = (start + end) / 2
         if boundaries[mid] <= c { start = mid + 1 } else { end = mid }
     }
-    start % 2 == 1
+    start
+}
+
+priv fn in_ranges(c: u32, boundaries: [u32]) -> bool {
+    upper_bound(c, boundaries) % 2 == 1
 }
 
 priv fn final_sigma(name: str, at: u64) -> bool {
@@ -57,4 +63,39 @@ priv fn name_key(name: str) -> str {
         else { key.push_char(c) }
     }
     key
+}
+
+priv fn uppercase(value: str) -> str {
+    if std.text.is_ascii(value) { return std.text.ascii_upper_str(value) }
+    let result: str = ""
+    for c in value.chars() {
+        let end = upper_bound(c, UPPER_CODES)
+        if end > 0 && UPPER_CODES[end-1] == c {
+            result.push(UPPER_EXPANSIONS[end-1])
+        } else {
+            let upper = std.text.upper_char(c)
+            result.push_char(if in_ranges(upper, CASED) { upper } else { c })
+        }
+    }
+    result
+}
+
+priv fn initials(display: str) -> str {
+    let name = trim_field(display)
+    if name.is_empty() { return "?" }
+    let first = std.text.next_grapheme(name, 0)
+    let second = first
+    let between = false
+    for entry in name.char_indices() {
+        if field_space(entry.1) { between = true }
+        else if between {
+            second = entry.0
+            break
+        }
+    }
+    let letters = name[0..first].clone()
+    if second < name.len() {
+        letters.push(name[second..std.text.next_grapheme(name, second)])
+    }
+    uppercase(letters)
 }
