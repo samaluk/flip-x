@@ -131,7 +131,7 @@ jobs:
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 
       - name: Fallow changed-code audit
-        uses: fallow-rs/fallow@e36b983adf074a1382fb1041fa1a40068986a69d # v4.0.1
+        uses: fallow-rs/fallow@79cb25b6b597cb95599d61d7afc10c332c29ffbb # v4.1.0
         with:
           version: ${{ steps.fallow-version.outputs.version }}
           command: audit
