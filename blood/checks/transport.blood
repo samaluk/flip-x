@@ -84,6 +84,14 @@ priv fn play(mara: Session, luz: Session, path: str, directory: str)
     check(read_watch(mut handle)? == seen, "a socket join must release the outstanding HTTP watch")?
     check(joined.viewer == .Some(1) && seen.viewer == .Some(0), "seat ownership")?
     check(joined.cursor == seen.cursor && seen.cursor.online == 3, "roster and presence")?
+    let retry = join_request()
+    let until = deadline()
+    for _ in 0..120 { guest.send_text(retry, until)? }
+    for i in 0..120 {
+        let reply = state(mut guest, .Some(("join", 0)))?
+        check(reply == joined, "join retry $i changed the lobby")?
+    }
+    std.sys.Stdio.eprintln("ok  120 WebSocket retries acknowledged on one connection without changing the lobby")
     let start = flipx.Submission { id: "start", version: 0, order: .Start }
     guest.send_text(std.json.encode(start), deadline())?
     let refusal = std.json.decode<flipx.Notice>(message(mut guest)?)?
