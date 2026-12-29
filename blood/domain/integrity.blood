@@ -72,13 +72,13 @@ priv fn sound_round(r: Round, hands: Vec<Hand>, maximum: i64) -> bool {
     match r.phase {
         .PlayerTurns => {
             let .Some(active) = r.active else { return false }
-            if r.flip3.is_none() && (r.dealing || !r.assigned.is_empty()) { return false }
+            if r.flip3.is_none() && (r.dealing || !r.assigned.is_empty() || r.turn_seat != active.to_i64()) { return false }
             hands[active].status == .Active && r.pending.is_none()
         }
         .ResolvingAction => {
             let .Some(p) = r.pending else { return false }
             if p.source >= count || p.kind == .SecondChance || p.eligible.len() < 2 { return false }
-            if hands[p.source].status != .Active || hands[p.source].held_position(p.kind).is_none() { return false }
+            if hands[p.source].status != .Active || first_set_aside(hands) != .Some((p.source, p.kind)) { return false }
             p.eligible == [i for i in 0..count if hands[i].status is .Active | .Waiting]
         }
         .Completed => r.pending.is_none() && r.assigned.is_empty() && !r.dealing && r.ended_by != .Unknown
@@ -95,7 +95,7 @@ pub fn Room.valid(r: Room) -> bool {
     if game.dealer_seat < 0 || game.dealer_seat >= count.to_i64() { return false }
     if game.host_player_id != .Some("p0") || at.viewer.is_some() { return false }
     for receipt in r.receipts {
-        if !valid_id(receipt.id) || r.player(receipt.session).is_none() { return false }
+        if receipt.version > r.version || !valid_id(receipt.id) || r.player(receipt.session).is_none() { return false }
     }
     let settings = game.settings()
     if (try settings.validate()).is_err() { return false }

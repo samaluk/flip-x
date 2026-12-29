@@ -161,8 +161,12 @@ priv fn flip_three_draw(mut t: Table, player: u64, move card: Card) {
 
 /// The first Freeze or Flip Three still in a hand, in seat order and then draw order.
 pub fn Table.set_aside_action(t: Table) -> Option<(u64, ActionKind)> {
-    for player in 0..t.hands.len() {
-        for card in t.hands[player].held {
+    first_set_aside(t.hands)
+}
+
+priv fn first_set_aside(hands: Vec<Hand>) -> Option<(u64, ActionKind)> {
+    for player in 0..hands.len() {
+        for card in hands[player].held {
             if card.face is .Action(kind) {
                 if kind != .SecondChance { return .Some((player, kind)) }
             }

@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 cd "$(dirname "$0")"
 root=$PWD
 export BLOOD_JOBS=${BLOOD_JOBS:-2}
 
 case ${1:-} in
-  check|test|verify) ;;
-  *) echo 'Usage: ./blood/flipx check|test|verify' >&2; exit 2 ;;
+  serve) exec dist/flip-x ;;
+  check|test|build|dev|loopback|verify) ;;
+  *) echo 'Usage: ./blood/flipx check|test|build|dev|serve|loopback|verify' >&2; exit 2 ;;
 esac
 
 tools() (
@@ -24,7 +26,7 @@ tools install --quiet
 blood="$(tools where github:anomalyco/blood)/blood"
 "$blood" pkg fetch --frozen
 
-if [[ $1 != test ]]; then
+if [[ $1 == check || $1 == verify ]]; then
   "$blood" check --frozen
   "$blood" lint --frozen
 fi
@@ -41,4 +43,21 @@ if [[ -z ${BLOOD_CC:-} ]] && ! clang --version >/dev/null 2>&1; then
     exit 1
   fi
 fi
-"$blood" test --engine native --frozen
+
+compile() (
+  mkdir -p dist
+  cd "$1"
+  "$blood" build "$1.main" --frozen --lto off -o "$root/dist/$2" "${@:3}"
+)
+
+if [[ $1 == test || $1 == verify ]]; then
+  "$blood" test --engine native --frozen
+fi
+case $1 in
+  dev) compile server flip-x --dev; exec dist/flip-x ;;
+  build|loopback|verify) compile server flip-x --release --opt 2 ;;
+esac
+if [[ $1 == loopback || $1 == verify ]]; then
+  compile checks checks --dev
+  scripts/loopback.sh
+fi

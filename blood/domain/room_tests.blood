@@ -26,6 +26,24 @@ priv fn sample_lobby() -> Room fails { Rejection } {
     r.decide("b", enter, 0, 0)?
 }
 
+test "a retried join acknowledges the accepted version even with a stale input and a newer table" {
+    let host = Room.create("ABCD", "a", Profile { name: "A", color: "" })?
+    let change = Submission { id: "config", version: 0, order: .Configure(PRESETS[1]) }
+    let lobby = host.decide("a", change, 0, 0)?
+    let join = Submission { id: "join", version: 0, order: .Join(Profile { name: "B", color: "" }) }
+    let joined = lobby.decide("b", join, 1, 0)?
+    let game = joined.decide("a", Submission { id: "start", version: 1, order: .Start }, 2, 5)?
+    let restored = std.json.decode<Room>(std.json.encode(game))?
+    let latest = restored.decide("b", join, 3, 6)?
+    assert latest == game && latest.version == 2
+    assert latest.accepted_version("b", "join", 3) == .Some(1)
+    assert latest.accepted_version("a", "start", 3) == .Some(2)
+    assert latest.accepted_version("a", "join", 3).is_none()
+    assert latest.accepted_version("b", "join", 300001).is_none()
+    latest.receipts[0].version = 3
+    assert !latest.valid()
+}
+
 test "receipts are scoped to one seat and expire exactly five minutes after acceptance" {
     let r = sample_lobby()?
     let start = Submission { id: "enter", version: 0, order: .Start }
@@ -38,17 +56,52 @@ test "receipts are scoped to one seat and expire exactly five minutes after acce
     assert (try seat(mut r, "", Profile { name: "Mystery", color: "" })) is .Err(.PlayerNotJoined)
 }
 
-test "restoring a queued Freeze retains the chooser and the original order of both targets" {
+test "a restored ordinary turn must advance from the active seat" {
+    let room = open_table(["A", "B"], ordered_deck(12))?
+    let round = room.position.round.clone().get()?
+    assert room.valid() && round.active == .Some(0)
+    round.turn_seat = 1
+    room.position.round = .Some(move round)
+    assert !std.json.decode<Room>(std.json.encode(room))?.valid()
+}
+
+priv fn before_first_choice() -> Room fails { ReplayError, Rejection } {
     let deck = ordered_deck(12)
     deck.swap(0, 79)
     deck.swap(1, 82)
     deck.swap(2, 80)
     let r = open_table(["A", "B"], move deck)?
     r = r.decide("s0", Submission { id: "first", version: 0, order: .Target(1) }, 0, 0)?
+    if !r.valid() || r.snapshot("s1", 3).active != .Some(1) { fail ReplayError.InvalidSetup }
     for i in 1..=3u64 {
         r = r.decide("s1", Submission { id: "draw-$i", version: i, order: .Take(.Hit) }, 0, 0)?
     }
-    r = r.decide("s1", Submission { id: "freeze", version: 4, order: .Target(1) }, 0, 0)?
+    r
+}
+
+test "a restored prompt must belong to the first deferred action in draw order" {
+    let r = before_first_choice()?
+    assert r.valid()
+    let round = r.position.round.clone().get()?
+    let pending = round.pending.clone().get()?
+    assert pending.kind == .Freeze && pending.source == 1
+    pending.kind = .FlipThree
+    round.pending = .Some(move pending)
+    r.position.round = .Some(move round)
+    assert !std.json.decode<Room>(std.json.encode(r))?.valid()
+}
+
+test "a restored prompt cannot skip another seat holding the same action" {
+    let r = before_first_choice()?
+    let round = r.position.round.clone().get()?
+    let i = round.draw.find_index({ c => c.face == .Action(.Freeze) }).get()?
+    r.position.hands[0].held.push(round.draw.remove(i)?)
+    r.position.round = .Some(move round)
+    assert !r.valid()
+}
+
+test "restoring a queued Freeze retains the chooser and the original order of both targets" {
+    let r = before_first_choice()?.decide("s1", Submission { id: "freeze", version: 4, order: .Target(1) }, 0, 0)?
     let loaded = std.json.decode<Room>(std.json.encode(r))?
     assert loaded.valid() && loaded.snapshot("s1", 2).access.targets == [0, 1]
     assert loaded.snapshot("s0", 2).access.targets.is_empty()

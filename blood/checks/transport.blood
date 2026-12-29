@@ -1,0 +1,149 @@
+namespace checks
+
+priv struct Session { origin: str, token: str }
+
+priv fn Session.request(s: Session, path: str, body: str) -> http.ClientRequest fails { http.InvalidHeader } {
+    let req = http.ClientRequest.post("http://${s.origin}/api/rooms$path").with_header("X-Flip-Session", s.token)?
+    req.with_json_body(body).with_timeout(http.ClientTimeout { total_ms: 16000 })
+}
+
+priv fn Session.post(s: Session, path: str, body: str) -> http.ClientResponse
+    needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    http.Client.execute(s.request(path, body)?)?
+}
+
+priv fn Session.subscribe(s: Session, code: str) -> http.WsConn
+    needs { http.HostLookup, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots } fails { http.WsConnError } {
+    let config = http.WsDialConfig { allow_insecure: true, allow_private_ips: true }
+    let peer = http.WsConn.connect("ws://${s.origin}/api/live", [], .None, config)?
+    errdefer peer.close(http.WsClose.normal(), 500)
+    peer.send_text(std.json.encode(flipx.Subscribe { code: code.clone(), session: s.token.clone() }), deadline())?
+    move peer
+}
+
+priv fn state(mut peer: http.WsConn, confirmation: Option<(str, u64)>) -> flipx.Snapshot
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { http.WsConnError, Failed, std.json.Bad } {
+    let packet = std.json.decode<flipx.Notice>(message(mut peer)?)?
+    match move packet {
+        .State(snapshot) => {
+            check(confirmation.is_none(), "missing command confirmation")?
+            move snapshot
+        }
+        .Accepted(reply) => {
+            check(confirmation == .Some((reply.id, reply.version)), "incorrect command confirmation")?
+            reply.snapshot
+        }
+        .Refused { reason, .. } => fail Failed { detail: std.text.show(reason) }
+    }
+}
+
+priv fn join_request() -> str {
+    std.json.encode(flipx.Submission { id: "join", version: 0, order: .Join(flipx.Profile { name: "Luz", color: "pink" }) })
+}
+
+priv fn read_watch(mut handle: http.BodyHandle) -> flipx.Snapshot needs { http.Client }
+    fails { http.ClientError, std.json.Bad } {
+    let bytes: Vec<u8> = []
+    loop {
+        let chunk = http.Client.read_body(mut handle, 8192)?
+        let done = chunk.done
+        bytes.append_move(chunk.data)
+        if done { break }
+    }
+    std.json.decode_bytes<flipx.Snapshot>(bytes)?
+}
+
+priv fn play(mara: Session, luz: Session, path: str, directory: str)
+    needs { http.Client, http.HostLookup, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Fs, std.sys.Stdio }
+    fails { http.ClientError, http.InvalidHeader, http.WsConnError, Failed, std.json.Bad, std.sys.IoError, std.Malformed } {
+    let creation = flipx.Creation { id: "create", host: flipx.Profile { name: "Mara", color: "cyan" } }
+    let body = std.json.encode(creation)
+    let invalid = Session { origin: mara.origin.clone(), token: "invalid" }
+    check(invalid.post("", body)?.status == 400, "invalid session accepted")?
+    check(mara.post("", "{")?.status == 400, "malformed creation accepted")?
+    let lobby = mara.post("", body)?.filter_status_ok()?.json<flipx.Snapshot>()?
+    check(mara.post("", body)?.json<flipx.Snapshot>()? == lobby, "duplicate create")?
+    let code = lobby.code
+    let base = "/$code"
+    check(luz.post("$base/colors", "null")?.json<Vec<str>>()? == ["cyan"], "color lookup")?
+    let host = mara.subscribe(code)?
+    defer host.close(http.WsClose.normal(), 500)
+    check(state(mut host, .None)? == lobby, "host subscription")?
+    let guest = luz.subscribe(code)?
+    defer guest.close(http.WsClose.normal(), 500)
+    let visitor = state(mut guest, .None)?
+    check(visitor.viewer.is_none() && visitor.access.start.is_some(), "visitor identity")?
+    // Reading the response head places this watch before the socket mutation without a timer.
+    let opened = http.Client.open(mara.request("$base/watch", std.json.encode(lobby.cursor))?)?
+    let (status, headers, handle) = http.OpenedResponse.into_parts(move opened)
+    defer http.Client.close_body_quiet(move handle)
+    check(status == 200 && headers.get("Cache-Control") == .Some("no-store"), "watch headers")?
+    guest.send_text(join_request(), deadline())?
+    let joined = state(mut guest, .Some(("join", 0)))?
+    let seen = state(mut host, .None)?
+    check(read_watch(mut handle)? == seen, "a socket join must release the outstanding HTTP watch")?
+    check(joined.viewer == .Some(1) && seen.viewer == .Some(0), "seat ownership")?
+    check(joined.cursor == seen.cursor && seen.cursor.online == 3, "roster and presence")?
+    let start = flipx.Submission { id: "start", version: 0, order: .Start }
+    guest.send_text(std.json.encode(start), deadline())?
+    let refusal = std.json.decode<flipx.Notice>(message(mut guest)?)?
+    check(refusal == .Refused { id: .Some("start"), reason: .NotHost }, "permission check")?
+    let accepted = mara.post("$base/move", std.json.encode(start))?.filter_status_ok()?.json<flipx.Accepted>()?
+    check(accepted.id == "start" && accepted.version == 1, "HTTP start confirmation")?
+    let began = accepted.snapshot
+    check(state(mut host, .None)? == began, "HTTP move woke socket")?
+    let other = state(mut guest, .None)?
+    check(other.cursor == began.cursor && other.viewer == .Some(1), "private state")?
+    let actor = if began.pending is .Some(p) { p.source } else { began.active ?? 0 }
+    let order: flipx.Order = if began.pending is .Some(p) { .Target(p.eligible[0]) } else { .Take(.Hit) }
+    let move_body = std.json.encode(flipx.Submission { id: "play", version: began.cursor.version, order })
+    if actor == 0 { host.send_text(move_body, deadline())? }
+    else { guest.send_text(move_body, deadline())? }
+    let played = state(mut host, if actor == 0 { .Some(("play", 2)) } else { .None })?
+    let watched = state(mut guest, if actor == 1 { .Some(("play", 2)) } else { .None })?
+    check(played.cursor.version == began.cursor.version + 1 && watched.cursor == played.cursor, "one action, one revision")?
+    let stale = flipx.Submission { id: "stale", version: 1, order: .Take(.Stay) }
+    let rejected = mara.post("$base/move", std.json.encode(stale))?
+    check(rejected.status == 409 && rejected.json<flipx.Rejection>()? == .StaleGameState, "stale HTTP command")?
+    let sender = if actor == 0 { mara.clone() } else { luz.clone() }
+    let replay = sender.post("$base/move", move_body)?.json<flipx.Accepted>()?
+    check(replay.version == 2 && replay.snapshot.cursor == played.cursor, "lost acknowledgement replayed twice")?
+    guest.send_text(join_request(), deadline())?
+    check(state(mut guest, .Some(("join", 0)))? == watched, "retry did not include current table")?
+    let encoded = luz.post("$base/watch", std.json.encode(joined.cursor))?.filter_status_ok()?.text()?
+    check(flipx.valid_code(code), "invalid room code")?
+    let file = std.sys.Fs.read_text(std.path.join(directory, "$code.json"))?
+    check(!file.contains(mara.token) && !file.contains(luz.token), "raw session token on disk")?
+    let saved = std.json.decode<flipx.Room>(file)?
+    check(saved.valid() && saved.version == played.cursor.version, "acknowledged room missing from storage")?
+    for digest in saved.sessions { check(!encoded.contains(digest), "stored session digest disclosed")? }
+    for private_field in [mara.token.clone(), luz.token.clone(), "\"sessions\"", "\"receipts\"", "\"discard\"", "\"draw\"", "\"random\""] {
+        check(!encoded.contains(private_field), "private state disclosed")?
+    }
+    check(watched == std.json.decode<flipx.Snapshot>(encoded)?, "HTTP and WebSocket disagree")?
+    std.sys.Fs.write_atomic(path, encoded)?
+    std.sys.Stdio.eprintln("ok  exclusive storage · create · subscribe ×2 · join wakes watch · refuse guest start · HTTP start · WebSocket turn · retry · privacy")
+}
+
+priv fn restart(mara: Session, luz: Session, path: str)
+    needs { http.Client, http.HostLookup, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Fs, std.sys.Stdio }
+    fails { http.ClientError, http.InvalidHeader, http.WsConnError, Failed, std.json.Bad, std.sys.IoError } {
+    let expected = std.json.decode_bytes<flipx.Snapshot>(std.sys.Fs.read(path)?)?
+    let base = "/${expected.code}"
+    let response = luz.post("$base/watch", "null")?.filter_status_ok()?
+    let rejoined = response.json<flipx.Snapshot>()?
+    expected.cursor.online = 2
+    check(rejoined == expected, "restart failed to preserve the room or reset presence")?
+    let retry = luz.post("$base/move", join_request())?.filter_status_ok()?.json<flipx.Accepted>()?
+    check(retry.id == "join" && retry.version == 0 && retry.snapshot == expected, "restart lost the accepted version")?
+    let guest = luz.subscribe(expected.code)?
+    defer guest.close(http.WsClose.normal(), 500)
+    check(state(mut guest, .None)? == expected, "socket did not resume the guest seat")?
+    let host = mara.post("$base/watch", "null")?.json<flipx.Snapshot>()?
+    expected.cursor.online = 3
+    check(host.viewer == .Some(0) && host.cursor == expected.cursor, "host did not recover its own seat")?
+    check(state(mut guest, .None)? == expected, "host return did not update guest presence")?
+    let idle = mara.post("$base/watch", std.json.encode(host.cursor))?.filter_status_ok()?
+    check(idle.text()? == "null", "unchanged watch did not return a heartbeat")?
+    std.sys.Stdio.eprintln("ok  restart · durable hands, turn, score and seat · original join version · reconnect · presence · idle heartbeat")
+}
