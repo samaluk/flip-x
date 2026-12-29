@@ -170,6 +170,7 @@ priv enum RequestWire {
     Code { code: str, feedback: Option<Clipboard> },
     Copy { state: Option<Clipboard>, event: CopyEvent },
     Alert { title: str, body: str },
+    Observe { players: Vec<PublicPlayer>, hands: Vec<ObservedHand>, now: i64 },
     Table { snapshot: BrowserTable, busy: bool, id: str, display: TableDisplay },
     Event { event: Option<Latest> },
     Card { card: flipx.Card, display: CardDisplay },
@@ -219,6 +220,7 @@ priv enum ResponseWire {
         events: Vec<EventWire>,
         scores: Option<Vec<ScoreWire>>,
     },
+    Observed { hands: Vec<ObservedHand>, delay: Option<i64> },
     Changed { state: State, replies: Vec<Reply> },
     Replayed { version: i64 },
     Presence { plan: Presence },
@@ -516,6 +518,7 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Code { code, feedback } => .Tree { root: lobby_code(code,copied(feedback,"code")) }
         .Copy { state, event } => .Copy { plan: clipboard(move state, move event) }
         .Alert { title, body } => .Tree { root: alert_view(title,body) }
+        .Observe { players, hands, now } => observe(players,hands,now)
         .Table { snapshot, busy, id, display } => .Tree { root: table_view(snapshot,render(snapshot,busy),id,display) }
         .Event { event } => .Tree { root: event_text(event) }
         .Card { card, display } => .Tree { root: card_view(card,display) }

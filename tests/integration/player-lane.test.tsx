@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { Table } from "./table";
@@ -255,4 +255,42 @@ it("keeps repeated held and received actions distinct", () => {
   );
   expect(container.querySelectorAll(".flip-x-card-active")).toHaveLength(2);
   expect(container.querySelectorAll(".flip-x-card-received")).toHaveLength(1);
+});
+
+it("deals a replacement Second Chance during Flip Three and expires it independently", () => {
+  vi.useFakeTimers();
+  try {
+    const lane = (held: boolean, cardsRemaining: number) =>
+      withIntlEn(
+        <Table
+          pendingFlip3={{
+            sourcePlayerId: "p2",
+            targetPlayerId: "p1",
+            cardsRemaining,
+            deferredActionCards: [],
+          }}
+          players={[
+            player({
+              numberCards: [LANE_NUMBER],
+              heldActionCards: held
+                ? [{ label: "second_chance", actionKind: "second_chance" }]
+                : [],
+            }),
+          ]}
+        />,
+      );
+    const { container, rerender } = render(lane(true, 3));
+    rerender(lane(false, 2));
+    act(() => vi.advanceTimersByTime(200));
+    rerender(lane(true, 1));
+    const replacement = container.querySelectorAll(".flip-x-card-shell")[1];
+    expect(replacement).toHaveClass("flip-x-card-deal");
+    act(() => vi.advanceTimersByTime(600));
+    rerender(lane(true, 1));
+    expect(replacement).toHaveClass("flip-x-card-deal");
+    act(() => vi.advanceTimersByTime(150));
+    expect(replacement).not.toHaveClass("flip-x-card-deal");
+  } finally {
+    vi.useRealTimers();
+  }
 });

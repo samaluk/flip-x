@@ -81,7 +81,7 @@ priv struct TableDisplay {
     scope: str,
     frozen: bool,
     flat: Option<bool>,
-    previous: Vec<PublicPlayer>,
+    hands: Vec<ObservedHand>,
 }
 
 priv fn opponents_view(t: BrowserTable, s: Screen, display: TableDisplay) -> Node {

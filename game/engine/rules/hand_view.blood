@@ -45,11 +45,44 @@ priv fn hand_view(p: PublicPlayer, input: Lane) -> HandView {
     if input.is_self_targeting { badges.push("self") }
     if input.incoming_action_kind.is_some() { badges.push("incoming") }
     if (input.remaining ?? 0) > 0 { badges.push("draw") }
+    HandView { cards: tiles(p,input.is_action_source), badges, pose }
+}
+
+priv fn tiles(p: PublicPlayer, active: bool) -> Vec<Tile> {
     let cards: Vec<Tile> = []
     for card in p.modifier_cards { cards.push(Tile { card: card.clone(), active: false, variant: .None }) }
     for card in p.number_cards { cards.push(Tile { card: card.clone(), active: false, variant: .None }) }
     if p.bust_card is .Some(c) { cards.push(Tile { card: c.clone(), active: false, variant: .None }) }
-    append_actions(mut cards, p.held_action_cards, "${p.player_id}-held", false, input.is_action_source)
+    append_actions(mut cards, p.held_action_cards, "${p.player_id}-held", false, active)
     append_actions(mut cards, p.received_action_cards, "${p.player_id}-received", true, false)
-    HandView { cards, badges, pose }
+    cards
+}
+
+@derive(std.Json)
+priv struct ObservedCard { id: str, until: Option<i64> }
+
+@derive(std.Json)
+priv struct ObservedHand { player: str, cards: Vec<ObservedCard> }
+
+priv fn observe(players: Vec<PublicPlayer>, previous: Vec<ObservedHand>, now: i64) -> ResponseWire {
+    let hands: Vec<ObservedHand> = []
+    let delay: Option<i64> = .None
+    for p in players {
+        let old = previous.find_index({ h => h.player == p.player_id })
+        let cards: Vec<ObservedCard> = []
+        for tile in tiles(p,false) {
+            if tile.variant.is_some() { continue }
+            let until: Option<i64> = .None
+            if old is .Some(i) {
+                let before = previous[i].cards
+                if before.find_index({ c => c.id == tile.card.id }) is .Some(j) {
+                    if before[j].until is .Some(end) && end > now { until = .Some(end) }
+                } else { until = .Some(now + 750) }
+            }
+            if until is .Some(end) { delay = .Some(std.num.min(delay ?? 750, end - now)) }
+            cards.push(ObservedCard { id: tile.card.id.clone(), until })
+        }
+        hands.push(ObservedHand { player: p.player_id.clone(), cards })
+    }
+    .Observed { hands, delay }
 }
