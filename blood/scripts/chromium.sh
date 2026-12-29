@@ -34,10 +34,17 @@ printf 'Launching %s (%s)\n' "$CHROMIUM" "$1" >&2
 profile=$(mktemp -d)
 pid=
 cleanup() {
+  local attempt
   if [[ -n $pid ]]; then
     kill -TERM "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
   fi
+  # Chrome's network service can finish writing after its parent exits.
+  # Suppress transient errors, then let the last removal report any failure.
+  for ((attempt=0; attempt<5; attempt++)); do
+    if rm -rf -- "$profile" 2>/dev/null; then return; fi
+    sleep 0.1
+  done
   rm -rf -- "$profile"
 }
 trap cleanup EXIT
@@ -64,7 +71,8 @@ wait_for_chromium() {
 extra=()
 if [[ $1 == blocked ]]; then extra+=(--disable-local-storage); fi
 
-"$CHROMIUM" --headless --hide-scrollbars --user-data-dir="$profile" --remote-debugging-address=127.0.0.1 \
+# Keep Chrome's temporary singleton socket inside the directory we own.
+TMPDIR="$profile" "$CHROMIUM" --headless --hide-scrollbars --user-data-dir="$profile" --remote-debugging-address=127.0.0.1 \
   --lang=en-US --font-render-hinting=none --disable-lcd-text --force-color-profile=srgb --no-proxy-server \
   --remote-debugging-port=0 --disable-background-networking --disable-component-update \
   --host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost" \

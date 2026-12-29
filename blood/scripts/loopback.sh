@@ -51,6 +51,7 @@ if [[ $mode != visual ]]; then
   CHECK_PHASE=restart dist/checks
 fi
 if [[ $mode == e2e || $mode == verify ]]; then
+  scripts/test-chromium.sh
   scripts/chromium.sh browser
   scripts/chromium.sh blocked
 fi
