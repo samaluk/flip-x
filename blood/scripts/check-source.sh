@@ -14,9 +14,14 @@ if [[ ${digest%% *} != "$expected" ]]; then
   exit 1
 fi
 
-unexpected=$(find . \( -name .git -o -name node_modules -o -name .blood -o -name dist -o -name .rooms \) -prune -o \
-  \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.jsx' -o -name '*.ts' -o -name '*.tsx' \
-     -o -name '*.mts' -o -name '*.cts' -o -name '*.wasm' \) ! -path "./$runtime" -print)
+if [[ -e ../.git ]]; then
+  unexpected=$(git -C .. ls-files --cached --others --exclude-standard -- \
+    '*.js' '*.mjs' '*.cjs' '*.jsx' '*.ts' '*.tsx' '*.mts' '*.cts' '*.wasm' ":(exclude)blood/$runtime")
+else
+  unexpected=$(find .. \( -name node_modules -o -name .blood -o -name dist -o -name .rooms \) -prune -o \
+    \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.jsx' -o -name '*.ts' -o -name '*.tsx' \
+       -o -name '*.mts' -o -name '*.cts' -o -name '*.wasm' \) ! -path "../blood/$runtime" -print)
+fi
 if [[ -n $unexpected ]]; then
   printf 'Unexpected script or binary in source tree\n%s\n' "$unexpected" >&2
   exit 1

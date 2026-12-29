@@ -1,3 +1,4 @@
 _generated/blood-dom.min.js linguist-vendored=true -diff
 web/icons.svg linguist-generated=true
 browser/catalog.blood linguist-generated=true
+domain/casing_data.blood linguist-generated=true

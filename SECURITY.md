@@ -1,20 +1,18 @@
-# Security Policy
+# Security policy
 
-## Reporting a vulnerability
+Report vulnerabilities privately through
+[GitHub Security Advisories](https://github.com/samaluk/flip-x/security/advisories/new).
+Security fixes land on `master`.
 
-Please report security issues through [GitHub Security Advisories](https://github.com/samaluk/flip-x/security/advisories/new) for this repository. Do not open public issues for exploitable vulnerabilities.
+## Anonymous seats
 
-## Authentication model
+Flip-X is for casual private tables. Anyone with a room code can view the table.
+Anyone with the browser's session token can act as that player. The browser stores
+the token in local storage and sends it in `X-Flip-Session` or the initial WebSocket
+subscription. Keep request headers and socket messages out of logs.
 
-flip-x does not use accounts or passwords. Players are identified by a browser session ID stored client-side in local storage. Anyone who knows a session ID can act as that player in a match. Treat this as appropriate for casual private lobbies, not for high-stakes or authenticated play.
-
-## Deployment safety
-
-- Tests start their own Workers with empty storage and never contact a deployed one.
-- A deployed Worker must not have `ALLOW_STACKED_DECKS`. It lets any client choose the cards.
-- The import endpoint only exists while the `IMPORT_TOKEN` secret is set. Delete the secret after use.
-- Session IDs travel in request bodies and socket messages, never in URLs, so they stay out of logs.
-
-## Supported versions
-
-Security fixes are applied on the `master` branch and deployed from there.
+Room files contain session digests, player names and private deck state. Keep the
+directory and backups private. The server binds to loopback. Serve only its explicit
+routes behind HTTPS for a public installation. Never expose the checkout or room
+directory as static files. See the [host decision](docs/adr/0003-native-blood.md)
+for rollout constraints.

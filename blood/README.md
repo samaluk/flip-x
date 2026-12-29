@@ -1,54 +1,12 @@
-# Flip-X in Blood
+# Flip-X protocol and runtime
 
-Run `./blood/flipx dev` from the repository root and open `http://127.0.0.1:4317`.
-Use a second browser profile to join as a different player. Tabs in the same
-profile share the anonymous seat, player name, color and language in local storage.
-Use `PORT=0` to pick a free loopback port.
-
-## Build and verify
-
-Run `./blood/flipx verify` from the repository root with Git, mise, Clang 16+, LLD
-and a local Chromium, Chrome or chrome-headless-shell. The runner uses `CHROMIUM`
-when set, then searches PATH, then looks for the newest Linux headless shell in
-`${XDG_CACHE_HOME:-$HOME/.cache}/ms-playwright`. It starts the executable directly.
-Verification runs the following checks sequentially and shares one release build.
-
-| Command | Coverage |
-| --- | --- |
-| `./blood/flipx check` | Type checking, lint, source checks and catalog parity |
-| `./blood/flipx test` | Native tests and every card in the five recorded shuffles |
-| `./blood/flipx loopback` | Two clients, HTTP watches, WebSocket bursts, persistence and restart |
-| `./blood/flipx e2e` | Loopback checks and a bilingual Chromium match with two profiles, offline retry, blocked storage and reload |
-| `./blood/flipx visual` | Fixed tables, late entry, all card families, a full room, motion preferences and pixel comparisons |
-
-The native Blood driver uses Chromium's DevTools protocol for keyboard and pointer
-input, accessibility checks and screenshots. Each run uses ephemeral loopback ports,
-private room data and temporary browser profiles. The visual suite creates valid
-rooms before the server starts. There is no fixture route on the server.
-
-Screenshots land in `blood/dist/screens/`. Compare them with the two Linux Chrome
-161 [reference images](checks/fixtures/) before updating either baseline. Both
-dimensions must match. At most 0.5% of pixels may differ by more than 48 in
-any RGBA channel.
-
-The runner installs the locked Blood compiler and WASI SDK. It runs `blood pkg fetch`
-to populate an empty package cache before running checks and builds with `--frozen`.
-Set `BLOOD_CC` to the host Clang executable if it is outside your PATH.
+See [local setup](../README.md#run-locally) and [verification](../docs/testing.md).
 
 Use `./blood/flipx build` and `./blood/flipx serve` to run the release build.
 The server reads `web/`, `_generated/blood-dom.min.js` and `dist/browser.wasm`
 relative to `blood/`. Set `FLIPX_ORIGIN` to an HTTP or HTTPS origin without a
 trailing slash to override the invitation origin. Set `FLIPX_REVISION` to a
 40-character lowercase commit hash to show a build link.
-
-## Continuous integration
-
-The [Blood workflow](../.github/workflows/blood.yml) runs two independent checks
-on pull requests and pushes to `master`. **Blood check, lint & native tests** runs
-ShellCheck, `check` and `test`, then verifies both lockfiles stayed unchanged.
-**Blood Chromium E2E & visual checks** runs `e2e` and `visual` with the Ubuntu
-runner's Google Chrome. On failure, download `blood-screenshots` from the workflow
-run within three days to inspect any screenshots captured before the failure.
 
 ## Browser
 
@@ -72,9 +30,6 @@ events for controlled room-code input
 ## Multiplayer server
 
 The `flipx` package in `domain/` has no runtime dependencies or IO capabilities.
-It carries forward the pure rules and invariant tests from `game/engine/rules/`.
-This workspace builds independently so the existing match Worker and its generated
-engine remain reproducible while the new app is developed.
 
 Keep each `Room` private. It contains the deck, seat identities and unexpired receipts.
 Call `Room.decide` with a session, submission, time in milliseconds and shuffle seed.

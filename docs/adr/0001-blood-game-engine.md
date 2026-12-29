@@ -1,6 +1,7 @@
 # 1. The game rules are a Blood WebAssembly module
 
-Status: accepted, 2026-12-23. Tracks [#1332](https://github.com/samaluk/flip-x/issues/1332).
+[ADR 3](0003-native-blood.md) supersedes this decision from 2026-12-23 for
+[#1332](https://github.com/samaluk/flip-x/issues/1332).
 
 ## Decision
 
@@ -24,7 +25,8 @@ The browser runs the same module as the Worker. It can build the home page befor
 then render a viewer's match from a snapshot. Blood builds keyed element trees and names the actions.
 The React adapter applies those trees through a fixed set of elements, design-system components and
 event bindings. This keeps focus, keyboard input, localization and animation on their existing platform
-implementations. [Repository layout](../repo-layout.md) describes the boundary.
+implementations. The [original layout](https://github.com/samaluk/flip-x/blob/35b9aee79fe731517fb1b6ce449f956d45ea92f2/docs/repo-layout.md)
+describes the boundary.
 
 ## Player names
 
