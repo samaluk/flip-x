@@ -2,6 +2,7 @@ namespace server
 
 priv const MAX_PEERS: u64 = 256
 priv const MAX_FRAME: u64 = 2048
+priv const MAX_BUFFER: u64 = MAX_FRAME * 4
 
 priv fn upgrade(req: http.Request, id: u64) -> http.Outcome {
     let host = req.header("Host") ?? return malformed()
@@ -127,13 +128,16 @@ priv fn process_frame(mut p: Peer, frame: http.WsFrame, mut tables: Tables, time
 }
 
 priv fn pump(mut p: Peer, mut tables: Tables, time: i64) -> bool needs { std.sys.Net, Storage, std.sys.Random } {
-    if time >= p.expires || p.rx.len() > MAX_FRAME * 4 { return false }
+    if time >= p.expires { return false }
     if !p.closing {
-        let read = std.sys.Net.recv_upto(p.fd, mut p.rx, MAX_FRAME * 2) catch {
-            std.sys.IoError { kind: .WouldBlock, .. } => 1u64
-            std.sys.IoError { .. } => return false
+        if p.rx.len() < MAX_BUFFER {
+            let limit = std.num.min(MAX_FRAME * 2, MAX_BUFFER - p.rx.len())
+            let read = std.sys.Net.recv_upto(p.fd, mut p.rx, limit) catch {
+                std.sys.IoError { kind: .WouldBlock, .. } => 1u64
+                std.sys.IoError { .. } => return false
+            }
+            if read == 0 { return false }
         }
-        if read == 0 { return false }
         for _ in 0..4 {
             match http.ws_decode_frame(p.rx.view_of(), MAX_FRAME) {
                 .Incomplete => break

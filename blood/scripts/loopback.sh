@@ -6,6 +6,7 @@ sandbox=$(mktemp -d)
 pid=
 export CHECK_STATE="$sandbox/restart.json"
 export FLIPX_DATA="$sandbox/rooms"
+unset FLIPX_REVISION FLIPX_ORIGIN
 stop_server() {
   if [[ -n $pid ]]; then
     local stopping=$pid

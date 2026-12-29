@@ -7,8 +7,8 @@ export BLOOD_JOBS=${BLOOD_JOBS:-2}
 
 case ${1:-} in
   serve) exec dist/flip-x ;;
-  check|test|build|dev|loopback|verify) ;;
-  *) echo 'Usage: ./blood/flipx check|test|build|dev|serve|loopback|verify' >&2; exit 2 ;;
+  check|messages|test|build|dev|loopback|verify) ;;
+  *) echo 'Usage: ./blood/flipx check|messages|test|build|dev|serve|loopback|verify' >&2; exit 2 ;;
 esac
 
 tools() (
@@ -24,13 +24,7 @@ tools() (
 
 tools install --quiet
 blood="$(tools where github:anomalyco/blood)/blood"
-"$blood" pkg fetch --frozen
-
-if [[ $1 == check || $1 == verify ]]; then
-  "$blood" check --frozen
-  "$blood" lint --frozen
-fi
-if [[ $1 == check ]]; then exit 0; fi
+"$blood" pkg fetch
 
 if [[ -z ${BLOOD_CC:-} ]] && ! clang --version >/dev/null 2>&1; then
   if [[ $(uname -s) == Linux ]] && clang_dir=$(mise where conda:clang@23.1.7 2>/dev/null) &&
@@ -44,20 +38,40 @@ if [[ -z ${BLOOD_CC:-} ]] && ! clang --version >/dev/null 2>&1; then
   fi
 fi
 
-compile() (
+build_native() (
   mkdir -p dist
   cd "$1"
   "$blood" build "$1.main" --frozen --lto off -o "$root/dist/$2" "${@:3}"
 )
 
+build_browser() (
+  wasi="$(tools where github:WebAssembly/wasi-sdk)/bin"
+  cd browser
+  BLOOD_CC="$wasi/clang" BLOOD_WASM_LD="$wasi/wasm-ld" \
+    "$blood" build browser.root --frozen --release --emit cdylib --opt z \
+    --lto thin --target wasm32-unknown-unknown -o "$root/dist/browser.full.wasm"
+  "$wasi/llvm-strip" --strip-all "$root/dist/browser.full.wasm" -o "$root/dist/browser.wasm"
+)
+
+if [[ $1 == messages || $1 == check || $1 == verify || $1 == build || $1 == dev ]]; then
+  build_native catalog catalog --dev
+  if [[ $1 == messages ]]; then UPDATE_MESSAGES=1 exec dist/catalog; fi
+  UPDATE_MESSAGES=0 dist/catalog
+  scripts/check-source.sh
+fi
+if [[ $1 == check || $1 == verify ]]; then
+  "$blood" check --frozen
+  "$blood" lint --frozen
+fi
 if [[ $1 == test || $1 == verify ]]; then
   "$blood" test --engine native --frozen
 fi
 case $1 in
-  dev) compile server flip-x --dev; exec dist/flip-x ;;
-  build|loopback|verify) compile server flip-x --release --opt 2 ;;
+  dev) build_native server flip-x --dev; build_browser; exec dist/flip-x ;;
+  build|verify) build_native server flip-x --release --opt 2; build_browser ;;
+  loopback) build_native server flip-x --release --opt 2 ;;
 esac
 if [[ $1 == loopback || $1 == verify ]]; then
-  compile checks checks --dev
+  build_native checks checks --dev
   scripts/loopback.sh
 fi

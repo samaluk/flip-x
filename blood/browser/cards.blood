@@ -1,0 +1,141 @@
+namespace browser
+
+priv fn number_word(l: Locale, value: i64) -> str {
+    match value {
+        0 => l.card_0()
+        1 => l.card_1()
+        2 => l.card_2()
+        3 => l.card_3()
+        4 => l.card_4()
+        5 => l.card_5()
+        6 => l.card_6()
+        7 => l.card_7()
+        8 => l.card_8()
+        9 => l.card_9()
+        10 => l.card_10()
+        11 => l.card_11()
+        12 => l.card_12()
+        13 => l.card_13()
+        14 => l.card_14()
+        15 => l.card_15()
+        16 => l.card_16()
+        17 => l.card_17()
+        18 => l.card_18()
+        19 => l.card_19()
+        20 => l.card_20()
+        _ => "$value"
+    }
+}
+
+priv fn number_card(l: Locale, n: i64, id: str, mut v: web.View<Msg>) {
+    v.span { digit =>
+        digit.class("digit")
+        digit.data("ink", "${n % 12}")
+        if n == 0 { zero_glyph(mut digit, "zero", id) }
+        else { digit.text("$n") }
+    }
+    v.span { label => label.class("number-word"); label.text(number_word(l, n)) }
+}
+
+priv fn modifier_card(l: Locale, modifier: flipx.Modifier, mut v: web.View<Msg>) {
+    shell(mut v, "fan", false)
+    v.div { middle =>
+        middle.class("modifier-copy")
+        middle.strong { value => value.text(modifier_name(l, modifier)) }
+        middle.span { tip =>
+            tip.text(match modifier {
+                .Double => l.card_double_tip()
+                .Plus(n) => l.card_plus_tip("$n")
+            })
+        }
+    }
+    shell(mut v, "fan", true)
+}
+
+priv fn corner(l: Locale, kind: flipx.ActionKind, bottom: bool, mut v: web.View<Msg>) {
+    let ink = "var(--ink)"
+    v.div { row =>
+        row.class(if bottom { "corner lower" } else { "corner" })
+        if kind == .SecondChance { heart(mut row, "heart", ink) }
+        else {
+            if kind == .Freeze { padlock(mut row, "padlock", ink) }
+            else { fanned_cards(mut row, "fanned-cards") }
+            row.div { aside =>
+                aside.class("instant")
+                bolt(mut aside, "bolt", kind == .Freeze, ink)
+                aside.span { label =>
+                    label.text(l.card_instant())
+                    label.br()
+                    label.text(l.card_action())
+                }
+            }
+        }
+    }
+}
+
+priv fn action_card(l: Locale, kind: flipx.ActionKind, mut v: web.View<Msg>) {
+    let tip = if kind == .SecondChance { l.card_save() } else { l.card_play() }
+    corner(l, kind, false, mut v)
+    v.span { top => top.class("action-tip"); top.text(tip) }
+    v.div { banners =>
+        banners.class("banners")
+        match kind {
+            .Freeze => banners.strong { word => word.text(l.card_freeze()) }
+            .FlipThree => {
+                banners.strong { word => word.text(l.card_flip()) }
+                banners.strong { word => word.text(l.card_3()) }
+            }
+            .SecondChance => {
+                banners.strong { word => word.text(l.card_second()) }
+                banners.strong { word => word.text(l.card_chance()) }
+            }
+        }
+    }
+    v.span { last => last.class("action-tip"); last.text(tip) }
+    corner(l, kind, true, mut v)
+}
+
+priv fn card(l: Locale, item: flipx.Card, owner: u64, role: str, mut v: web.View<Msg>) {
+    let (face, group) = match item.face {
+        .Number(_) => ("number", l.card_number_kind())
+        .Modifier(_) => ("modifier", l.card_bonus_kind())
+        .Action(kind) => (flipx.action_name(kind), l.card_action_kind())
+    }
+    let name = face_name(l, item.face)
+    let id = "p$owner-$role-${item.id}"
+    v.div { shell =>
+        shell.key(id)
+        shell.class("playing-card $role")
+        shell.data("card", item.id)
+        shell.data("face", face)
+        shell.role("img")
+        shell.aria_label("$group · $name")
+        shell.div { front =>
+            front.class("card-face $face")
+            front.aria_hidden()
+            match item.face {
+                .Number(n) => number_card(l, n, id, mut front)
+                .Modifier(m) => modifier_card(l, m, mut front)
+                .Action(kind) => action_card(l, kind, mut front)
+            }
+        }
+    }
+}
+
+priv fn hand(l: Locale, t: flipx.Snapshot, index: u64, mut v: web.View<Msg>) {
+    let h = t.players[index].hand
+    v.div { cards =>
+        cards.key("round-${t.game.current_round_number}")
+        cards.class("cards")
+        if h.bust_card.is_some() { cards.data("pose", "busted") }
+        else if h.status is .Stayed | .Frozen { cards.data("pose", "stayed") }
+        for c in h.modifiers { card(l, c, index, "bonus", mut cards) }
+        for c in h.numbers { card(l, c, index, "value", mut cards) }
+        if h.bust_card is .Some(c) { card(l, c, index, "bust", mut cards) }
+        for c in h.held {
+            let active = if t.pending is .Some(p) { p.source == index && c.face == .Action(p.kind) } else { false }
+            card(l, c, index, if active { "pending" } else { "held" }, mut cards)
+        }
+        for c in h.received { card(l, c, index, "received", mut cards) }
+    }
+}
