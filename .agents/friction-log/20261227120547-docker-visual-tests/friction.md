@@ -1,6 +1,7 @@
 ---
 title: 'Docker visual tests leave root-owned Vite cache files that block staged Fallow'
 severity: 'minor'
+issue: 'samaluk/flip-x#1370'
 ---
 
 ### Expected Behavior
