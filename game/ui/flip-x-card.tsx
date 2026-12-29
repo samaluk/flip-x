@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useId } from "react";
 import type { ModifierCard } from "@/game/logic/card-types";
 import { View } from "./view";
 
@@ -26,6 +26,13 @@ export type FlipXCardProps = {
 
 export const FlipXCard = memo(function FlipXCard(props: FlipXCardProps) {
   return (
-    <View request={{ card: { card: { ...props, id: "", type: props.kind }, display: props } }} />
+    <View
+      request={{
+        card: {
+          card: { ...props, id: "", type: props.kind },
+          display: { ...props, gradient: useId() },
+        },
+      }}
+    />
   );
 });

@@ -10,8 +10,8 @@ This app follows a domain-first layout inspired by [The Vertical Codebase](https
 - `game/application/` — Typed bindings for match requests and delivery, plus analytics.
 - `game/protocol/` — The messages between a player and a match, as Effect schemas.
 - `game/client/` — Socket, timer, HTTP and schema adapters. `connection.blood` decides when to connect, how to retry and which frames to send.
-- `game/cards/` — SVG artwork for the card faces. `card_view.blood` builds the faces, backs, frames and labels.
-- `game/ui/` — The React adapter, animation hooks, translation dictionary and visual fixtures.
+- `game/engine/rules/graphics.blood` — Card artwork made with blood-web SVG helpers. `card_view.blood` builds the faces, backs, frames and labels.
+- `game/ui/` — The React adapter, translation dictionary and visual fixtures.
 - `game/screens/` and `game/hooks/` — Bind Blood views to the current route, session, clipboard, local preferences and match connection.
 
 ### How a screen reaches the browser
@@ -22,7 +22,8 @@ The `*_view.blood` files build trees of elements defined in `elements.blood`. Ea
 
 - `txt` makes a literal text node. Use it for names and other untrusted text. `msg` names a translated message. See [the i18n workflow](i18n-check.md) for the dictionary and generated next-intl calls.
 - `game/ui/view.tsx` decodes the tree, checks tag and property names and creates React elements. React escapes text and reconciles keyed elements so edits preserve focus. There is no HTML parser in this path.
-- A slot mounts a subtree with its own bindings or lifetime. For example, each player lane tracks which cards just arrived for the deal animation. Blood supplies stable card keys, including separate keys for identical action cards.
+- `match_page` composes the lobby, table, hands and results in one tree. The browser supplies the previous players during the deal animation. Blood compares cards by owner and key, including separate keys for identical action cards.
+- `web_view.blood` converts blood-web views to that tree. The [pinned DOM runtime](https://github.com/anomalyco/blood-web/blob/49f7dca595840836a4edbdd2894113de9f5e3cd0/js/blood-dom.js) calls Wasm exports such as `bw_open`, `bw_mount` and `bw_event`. Direct mounting needs a browser entry point that owns view state and handles those events. The shared engine exports `flipx_engine` for synchronous JSON requests.
 - The host owns browser APIs and React lifecycle state. Blood decides the visible effect of a pending command, stale lobby lookup or change of round. The app shell under `app/` supplies Next.js routing, metadata, locale providers and error boundaries.
 
 ## `shared/` — Cross-cutting app shell

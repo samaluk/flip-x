@@ -76,6 +76,7 @@
     "label": "No. {label}"
   },
   "GameSettings": {
+    "failure": "Could not update game settings.",
     "classic": "Classic",
     "extended": "Extended",
     "big-table": "Big Table",
@@ -95,6 +96,7 @@
     "mode": "Mode"
   },
   "StartGameButton": {
+    "failure": "Could not start the game.",
     "pending": "Starting...",
     "start": "Start Game"
   },

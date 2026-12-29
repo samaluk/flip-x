@@ -4,6 +4,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @source "../game/engine/rules/*.blood";
+@source inline("{bg-player-{cyan,mint,emerald,lime,yellow,amber,orange,coral,rose,pink,fuchsia,purple,violet,indigo,blue,sky,teal,slate,stone,red},text-player-{cyan,mint,emerald,lime,yellow,amber,orange,coral,rose,pink,fuchsia,purple,violet,indigo,blue,sky,teal,slate,stone,red}-foreground}");
 
 @custom-variant dark (&:is(.dark *));
 

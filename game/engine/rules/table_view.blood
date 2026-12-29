@@ -3,23 +3,23 @@ namespace flipx.wire
 priv fn table_badges(t: BrowserTable, screen: Screen) -> Node {
     let state = match t.status { .Setup => "setup", .InProgress => "in_progress", .Completed => "completed" }
     let badges: Vec<Node> = [
-        el("Badge","",[msg("GameTable.$state")]).attr("variant","outline").attr("data-slot","match-status").attr("data-status",state),
-        el("Badge","hidden sm:inline-flex",[msg("GameTable.dealer").attr("n","${t.dealer_seat + 1}")]).attr("variant","outline")
+        badge("outline","",[msg("GameTable.$state")]).attr("data-slot","match-status").attr("data-status",state),
+        badge("outline","hidden sm:inline-flex",[msg("GameTable.dealer").attr("n","${t.dealer_seat + 1}")])
     ]
     if screen.winner is .Some(i) {
-        badges.push(el("Badge","max-w-48",[
+        badges.push(badge("default","inline-flex max-w-48",[
             icon("TrophyIcon","size-3"),span("truncate",[msg("GameTable.winnerName").attr("name",t.players[i].display_name)])
-        ]).attr("variant","default").attr("data-slot","match-winner"))
+        ]).attr("data-slot","match-winner"))
     }
     if screen.active is .Some(i) {
-        badges.push(el("Badge","max-w-48",[
+        badges.push(badge("default","inline-flex max-w-48",[
             icon("UserRoundIcon","size-3"),span("truncate",[msg("GameTable.turn").attr("name",t.players[i].display_name)])
-        ]).attr("variant","default"))
+        ]))
     }
     if screen.pending {
-        badges.push(el("Badge","",[
+        badges.push(badge("secondary","",[
             icon("RefreshCwIcon","size-3 animate-spin"),span("hidden sm:inline",[msg("GameTable.updating")])
-        ]).attr("variant","secondary").attr("aria-live","polite"))
+        ]).attr("aria-live","polite"))
     }
     div("ms-auto flex flex-wrap items-center gap-1.5",move badges)
 }
@@ -76,18 +76,22 @@ priv fn hud(t: BrowserTable, screen: Screen, id: str) -> Node {
     ]).bind("aria-label",move title)
 }
 
-priv fn lane_slot(row: Lane) -> Node {
-    el("slot","lane",[]).attr("data",std.json.encode<Lane>(row))
+@derive(std.Json)
+priv struct TableDisplay {
+    scope: str,
+    frozen: bool,
+    flat: Option<bool>,
+    previous: Vec<PublicPlayer>,
 }
 
-priv fn opponents_view(t: BrowserTable, s: Screen, frozen: bool) -> Node {
+priv fn opponents_view(t: BrowserTable, s: Screen, display: TableDisplay) -> Node {
     let grids: Vec<str> = ["","grid-cols-1","grid-cols-1 sm:grid-cols-2","grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
         "grid-cols-2 lg:grid-cols-4","grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"]
     let rows: Vec<Node> = []
     for row in s.opponents {
         let id = t.players[row.index].player_id.clone()
-        let lane = lane_slot(row)
-        rows.push(if frozen { div("",[lane]).key(id) } else { el("motion","",[lane]).key(id).attr("motion","item") })
+        let lane = player_lane(t,row,display)
+        rows.push(if display.frozen { div("",[lane]).key(id) } else { el("motion","",[lane]).key(id).attr("motion","item") })
     }
     let grid = "grid gap-3 ${grids[s.columns]}"
     el("section","space-y-2",[
@@ -97,46 +101,48 @@ priv fn opponents_view(t: BrowserTable, s: Screen, frozen: bool) -> Node {
                 span("tabular-nums",[txt("${s.opponents.len()}")])
             ])
         ]),
-        if frozen { div(grid,move rows) } else { el("motion",grid,move rows).attr("motion","list") }
+        if display.frozen { div(grid,move rows) } else { el("motion",grid,move rows).attr("motion","list") }
     ]).bind("aria-label",msg("GameTable.opponents"))
 }
 
-priv fn history_section() -> Node {
-    el("Card","w-full",[el("CardContent","",[
+priv fn history_section(t: BrowserTable) -> Node {
+    div("flex w-full flex-col gap-4 overflow-hidden rounded-xl bg-card py-4 text-sm text-card-foreground ring-1 ring-foreground/10",[div("px-4",[
         el("Accordion","",[
             el("AccordionItem","",[
                 el("AccordionTrigger","",[msg("RoundHistory.title")]).attr("size","lg"),
-                el("AccordionContent","",[el("slot","history",[])])
+                el("AccordionContent","",[history_table(t.players,t.round_history,t.winner_player_id)])
             ]).attr("value","history"),
             el("AccordionItem","",[
                 el("AccordionTrigger","",[msg("RoundHistory.breakdown")]).attr("size","lg"),
                 el("AccordionContent","",[
                     div("px-5 pbs-2",[paragraph("text-sm text-muted-foreground",msg("RoundHistory.help"))]),
-                    el("slot","summary",[])
+                    score_summary(t.players)
                 ])
             ]).attr("value","breakdown")
         ]).attr("selection","sections")
-    ])])
+    ]).attr("data-slot","card-content")]).attr("data-slot","card").attr("data-size","default")
 }
 
-priv fn table_view(t: BrowserTable, busy: bool, id: str, frozen: bool) -> Node {
-    let s = render(t,busy)
-    let panels: Vec<Node> = [hud(t,s,id).key("hud")]
-    if !s.opponents.is_empty() { panels.push(opponents_view(t,s,frozen).key("opponents")) }
+priv fn table_view(t: BrowserTable, s: Screen, id: str, display: TableDisplay) -> Node {
+    let panels = WebView.new()
+    panels.open("div","flex flex-col gap-4 pbe-4")
+    panels.component(hud(t,s,id).key("hud"))
+    if !s.opponents.is_empty() { panels.component(opponents_view(t,s,display).key("opponents")) }
     if s.viewer is .Some(own) {
-        panels.push(el("section","space-y-2",[
+        panels.component(el("section","space-y-2",[
             div("px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase",[msg("GameTable.hand")]),
-            lane_slot(own)
+            player_lane(t,own,display)
         ]).key("hand").bind("aria-label",msg("GameTable.hand")))
     }
-    panels.push(history_section().key("history"))
+    panels.component(history_section(t).key("history"))
     if !s.controls.buttons.is_empty() || s.controls.prompt.is_some() {
         let controls = turn_controls(s.controls)
-        panels.push(el("section","surface-elevated hidden rounded-2xl px-4 py-3 lg:block",[controls.clone()])
+        panels.component(el("section","surface-elevated hidden rounded-2xl px-4 py-3 lg:block",[controls.clone()])
             .key("desktop").bind("aria-label",msg("GameTable.actions")))
-        panels.push(el("section","sticky inset-be-0 z-30 max-h-svh overflow-y-auto border-bs border-border bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden",[
+        panels.component(el("section","sticky inset-be-0 z-30 max-h-svh overflow-y-auto border-bs border-border bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden",[
             div("mx-auto max-w-5xl",[controls])
         ]).key("mobile").bind("aria-label",msg("GameTable.actions")))
     }
-    div("flex flex-col gap-4 pbe-4",move panels)
+    panels.view.close()
+    panels.tree()
 }

@@ -1,23 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
-import { GameTableView } from "@/game/screens/game-table-view";
+import { Table } from "@/tests/integration/table";
 import { vrtSnapshotMatchComplete, vrtSnapshotMidRound } from "@/tests/fixtures/vrt-game-snapshots";
 import { withIntlEn } from "@/tests/test-intl";
 
 function table(snapshot: MatchSnapshot) {
-  return withIntlEn(
-    <GameTableView
-      snapshot={snapshot}
-      onHit={vi.fn()}
-      onStay={vi.fn()}
-      onResolveAction={vi.fn()}
-      onStartNextRound={vi.fn()}
-      disableCardFlip3d
-      freezeLaneLayout
-    />,
-  );
+  return withIntlEn(<Table {...snapshot} />);
 }
 
 function renderTable(snapshot: MatchSnapshot) {

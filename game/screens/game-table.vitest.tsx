@@ -13,13 +13,10 @@ import {
 } from "@/tests/fixtures/vrt-game-snapshots";
 import { withIntlEn } from "@/tests/test-intl";
 
-import { GameTableView } from "./game-table-view";
+import { Table } from "@/tests/integration/table";
 import "./game-table.vrt.css";
 
-const noop = () => {};
-const noopTarget = (_id: string) => {};
-
-async function renderGameTable(snapshot: MatchSnapshot) {
+async function checkGameTable(snapshot: MatchSnapshot, name: string) {
   await act(async () => {
     render(
       withIntlEn(
@@ -28,54 +25,37 @@ async function renderGameTable(snapshot: MatchSnapshot) {
           data-testid="vrt-game-table"
           className="inline-block min-w-7xl bg-background p-6 align-top text-foreground"
         >
-          <GameTableView
-            snapshot={snapshot}
-            isPending={false}
-            onHit={noop}
-            onStay={noop}
-            onResolveAction={noopTarget}
-            onStartNextRound={noop}
-            disableCardFlip3d
-            freezeLaneLayout
-          />
+          <Table {...snapshot} />
         </div>,
       ),
     );
 
     await Promise.resolve();
   });
+  await page.viewport(1440, 2400);
+  await expect(page.getByTestId("vrt-game-table")).toMatchScreenshot(name);
 }
 
 describe("GameTable VRT", () => {
   test("mid-round with opponents and bust lane", async () => {
-    await renderGameTable(vrtSnapshotMidRound);
-    await page.viewport(1440, 2400);
-    await expect(page.getByTestId("vrt-game-table")).toMatchScreenshot("game-mid-round");
+    await checkGameTable(vrtSnapshotMidRound, "game-mid-round");
   });
 
   test("pending freeze target selection", async () => {
-    await renderGameTable(vrtSnapshotPendingFreeze);
-    await page.viewport(1440, 2400);
-    await expect(page.getByTestId("vrt-game-table")).toMatchScreenshot("game-pending-freeze");
+    await checkGameTable(vrtSnapshotPendingFreeze, "game-pending-freeze");
   });
 
   test("round complete with next round control including busted opponent", async () => {
-    await renderGameTable(vrtSnapshotRoundComplete);
-    await page.viewport(1440, 2400);
+    await checkGameTable(vrtSnapshotRoundComplete, "game-round-complete");
     expect(screen.getByRole("button", { name: /start next round/i })).toBeInTheDocument();
     expect(screen.getByText("Busted")).toBeInTheDocument();
-    await expect(page.getByTestId("vrt-game-table")).toMatchScreenshot("game-round-complete");
   });
 
   test("finished match announces the winner", async () => {
-    await renderGameTable(vrtSnapshotMatchComplete);
-    await page.viewport(1440, 2400);
-    await expect(page.getByTestId("vrt-game-table")).toMatchScreenshot("game-match-complete");
+    await checkGameTable(vrtSnapshotMatchComplete, "game-match-complete");
   });
 
   test("viewer flip 7 hand", async () => {
-    await renderGameTable(vrtSnapshotFlip7Hand);
-    await page.viewport(1440, 2400);
-    await expect(page.getByTestId("vrt-game-table")).toMatchScreenshot("game-flip7-hand");
+    await checkGameTable(vrtSnapshotFlip7Hand, "game-flip7-hand");
   });
 });

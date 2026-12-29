@@ -166,24 +166,17 @@ priv enum RequestWire {
     Session { observation: str, attempted: bool },
     SessionHelp,
     HomePage { view: SetupView, name: str, code: str, ready: bool, blocked: Option<bool> },
-    Panel { snapshot: BrowserTable, settings: Settings, busy: bool },
-    MatchPage { snapshot: BrowserTable, fields: JoinFields, feedback: Option<Clipboard> },
+    MatchPage { snapshot: BrowserTable, fields: JoinFields, feedback: Option<Clipboard>, busy: bool, starting: bool, id: str, display: TableDisplay },
     Code { code: str, feedback: Option<Clipboard> },
     Copy { state: Option<Clipboard>, event: CopyEvent },
-    StartButton { disabled: bool, pending: bool },
     Alert { title: str, body: str },
-    Summary { players: Vec<PublicPlayer> },
-    Controls { snapshot: BrowserTable },
-    PlayerLane { player: PublicPlayer, opts: LaneStyle, hand: HandView, dealing: Vec<str>, interactive: bool },
-    Table { snapshot: BrowserTable, busy: bool, id: str, frozen: bool },
+    Table { snapshot: BrowserTable, busy: bool, id: str, display: TableDisplay },
     Event { event: Option<Latest> },
     Card { card: flipx.Card, display: CardDisplay },
     ErrorPage { message: str },
     Home { state: Option<Home>, event: HomeEvent },
     Setup { input: SetupInput },
     Editor { count: u64, target: i64, max: i64 },
-    Hand { input: HandInput },
-    Scoreboard { players: Vec<BrowserPlayer>, rounds: Vec<History>, winner: Option<str> },
     Sections { previous: Option<flipx.Phase>, current: Option<flipx.Phase>, opened: Option<Vec<str>> },
     Optimistic { snapshot: BrowserTable, pending: Vec<Request> },
     Interact { input: Interaction, busy: bool },
@@ -243,7 +236,6 @@ priv enum ResponseWire {
     Home { state: Home },
     Setup { view: SetupView },
     Editor { view: Editor },
-    Hand { view: HandView },
     Sections { opened: Vec<str> },
     Preview { turn: Option<Optimistic> },
     Send { request: Option<Request> },
@@ -520,24 +512,17 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Session { observation, attempted } => .Session { plan: session_plan(observation, attempted) }
         .SessionHelp => .Tree { root: div("mx-auto w-full max-w-md px-4 pbs-16 pbe-8",[session_help()]) }
         .HomePage { view, name, code, ready, blocked } => .Tree { root: home_view(view, name, code, ready, blocked == .Some(true)) }
-        .Panel { snapshot, settings, busy } => .Tree { root: settings_panel(snapshot,settings,busy) }
-        .MatchPage { snapshot, fields, feedback } => .Tree { root: match_page(snapshot,fields,feedback) }
+        .MatchPage { snapshot, fields, feedback, busy, starting, id, display } => .Tree { root: match_page(snapshot,fields,feedback,busy,starting,id,display) }
         .Code { code, feedback } => .Tree { root: lobby_code(code,copied(feedback,"code")) }
         .Copy { state, event } => .Copy { plan: clipboard(move state, move event) }
-        .StartButton { disabled, pending } => .Tree { root: start_button(disabled,pending) }
         .Alert { title, body } => .Tree { root: alert_view(title,body) }
-        .Summary { players } => .Tree { root: score_summary(players) }
-        .Controls { snapshot } => .Tree { root: turn_controls(render(snapshot,false).controls) }
-        .PlayerLane { player, opts, hand, dealing, interactive } => .Tree { root: player_lane(player,opts,hand,dealing,interactive) }
-        .Table { snapshot, busy, id, frozen } => .Tree { root: table_view(snapshot,busy,id,frozen) }
+        .Table { snapshot, busy, id, display } => .Tree { root: table_view(snapshot,render(snapshot,busy),id,display) }
         .Event { event } => .Tree { root: event_text(event) }
         .Card { card, display } => .Tree { root: card_view(card,display) }
         .ErrorPage { message } => .Tree { root: error_view(message) }
         .Home { state, event } => .Home { state: home(move state, move event) }
         .Setup { input } => .Setup { view: setup(input) }
         .Editor { count, target, max } => .Editor { view: editor(count, target, max) }
-        .Hand { input } => .Hand { view: hand_view(move input) }
-        .Scoreboard { players, rounds, winner } => .Tree { root: history_table(players, rounds, winner) }
         .Sections { previous, current, opened } => .Sections { opened: sections(previous, current, opened) }
         .Optimistic { snapshot, pending } => .Preview { turn: optimistic(snapshot, pending) }
         .Interact { input, busy } => .Send { request: if busy { .None } else { command_for(move input) } }

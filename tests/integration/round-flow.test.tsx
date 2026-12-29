@@ -1,10 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import { GameTableView } from "@/game/screens/game-table-view";
 import { stackedDeck } from "@/tests/builders/cards";
 import { MatchTable } from "@/tests/builders/match-table";
-import { TurnControls } from "@/game/ui/turn-controls";
+import { Table } from "./table";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -59,31 +58,28 @@ function snapshot(): MatchSnapshot {
 }
 
 function renderTurnControls(match: MatchSnapshot) {
-  return render(
-    withIntlEn(
-      <TurnControls snapshot={match} onHit={vi.fn()} onStay={vi.fn()} onStartNextRound={vi.fn()} />,
-    ),
-  );
+  render(withIntlEn(<Table {...match} />));
+  return within(screen.getAllByRole("region", { name: "Turn actions" })[0]);
 }
 
 describe("round flow UI", () => {
   it("shows hit and stay controls for the active player", () => {
-    renderTurnControls(snapshot());
+    const controls = renderTurnControls(snapshot());
 
-    expect(screen.getByRole("button", { name: /hit for alex/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /stay for alex/i })).toBeInTheDocument();
+    expect(controls.getByRole("button", { name: /hit for alex/i })).toBeInTheDocument();
+    expect(controls.getByRole("button", { name: /stay for alex/i })).toBeInTheDocument();
   });
 
   it("disables turn controls when this device does not own the active seat", () => {
-    renderTurnControls({ ...snapshot(), viewerPlayerId: "p2" });
+    const controls = renderTurnControls({ ...snapshot(), viewerPlayerId: "p2" });
 
-    expect(screen.getByRole("button", { name: /hit for alex/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /stay for alex/i })).toBeDisabled();
-    expect(screen.getByText(/waiting for alex/i)).toBeInTheDocument();
+    expect(controls.getByRole("button", { name: /hit for alex/i })).toBeDisabled();
+    expect(controls.getByRole("button", { name: /stay for alex/i })).toBeDisabled();
+    expect(controls.getByText(/waiting for alex/i)).toBeInTheDocument();
   });
 
   it("keeps stay disabled while the active player is resolving Flip Three", () => {
-    renderTurnControls({
+    const controls = renderTurnControls({
       ...snapshot(),
       pendingFlip3: {
         sourcePlayerId: "p2",
@@ -93,23 +89,23 @@ describe("round flow UI", () => {
       },
     });
 
-    expect(screen.getByRole("button", { name: /draw \(2\)/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /stay for alex/i })).toBeDisabled();
+    expect(controls.getByRole("button", { name: /draw \(2\)/i })).toBeInTheDocument();
+    expect(controls.getByRole("button", { name: /stay for alex/i })).toBeDisabled();
   });
 
   it("shows immediate feedback while a hit is optimistic", () => {
-    renderTurnControls({
+    const controls = renderTurnControls({
       ...snapshot(),
       optimisticTurn: { action: "hit", playerId: "p1" },
     });
 
-    expect(screen.getByRole("button", { name: /drawing/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /stay for alex/i })).toBeDisabled();
+    expect(controls.getByRole("button", { name: /drawing/i })).toBeDisabled();
+    expect(controls.getByRole("button", { name: /stay for alex/i })).toBeDisabled();
   });
 });
 
 it("disables a draw when the room reports an exhausted deck and still allows staying", () => {
-  renderTurnControls({
+  const controls = renderTurnControls({
     ...snapshot(),
     permissions: {
       join: null,
@@ -122,22 +118,13 @@ it("disables a draw when the room reports an exhausted deck and still allows sta
       targets: [],
     },
   });
-  expect(screen.getByRole("button", { name: /hit for alex/i })).toBeDisabled();
-  expect(screen.getByRole("button", { name: /stay for alex/i })).toBeEnabled();
+  expect(controls.getByRole("button", { name: /hit for alex/i })).toBeDisabled();
+  expect(controls.getByRole("button", { name: /stay for alex/i })).toBeEnabled();
 });
 
 it("replaces both spectator invitations when the last color is taken during a turn", () => {
   const table = MatchTable.started(["Ada", "Sam"], stackedDeck([1, 2, 3, 4]));
-  const view = () =>
-    withIntlEn(
-      <GameTableView
-        snapshot={table.seenBy("Visitor")}
-        onHit={() => {}}
-        onStay={() => {}}
-        onResolveAction={() => {}}
-        onStartNextRound={() => {}}
-      />,
-    );
+  const view = () => withIntlEn(<Table {...table.seenBy("Visitor")} />);
   const { rerender } = render(view());
   expect(screen.getByText(/Join this game on this device/)).toBeInTheDocument();
   expect(screen.getAllByText(/Join the game from this device/).length).toBeGreaterThan(0);

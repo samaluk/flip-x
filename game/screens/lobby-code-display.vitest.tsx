@@ -4,15 +4,14 @@ import { page } from "vite-plus/test/browser";
 
 import { withIntlEn } from "@/tests/test-intl";
 
-import { useLobbyClipboard } from "@/game/hooks/use-lobby-clipboard";
-import { LobbyCodeDisplay } from "./lobby-code-display";
+import { View } from "@/game/ui/view";
 
 describe("LobbyCodeDisplay VRT", () => {
   test("lobby code display", async () => {
     render(
       withIntlEn(
         <div data-testid="vrt-lobby-preview" className="bg-background p-8 text-foreground">
-          <Display code="PLAY" />
+          <View request={{ code: { code: "PLAY" } }} />
         </div>,
       ),
     );
@@ -21,8 +20,3 @@ describe("LobbyCodeDisplay VRT", () => {
     await expect(page.getByTestId("vrt-lobby-preview")).toMatchScreenshot("lobby-code-display");
   });
 });
-
-function Display({ code }: { code: string }) {
-  const clipboard = useLobbyClipboard();
-  return <LobbyCodeDisplay key={code} code={code} clipboard={clipboard} />;
-}

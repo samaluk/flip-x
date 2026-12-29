@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { useLobbyClipboard } from "@/game/hooks/use-lobby-clipboard";
-import { LobbyCodeDisplay } from "./lobby-code-display";
+import { View } from "@/game/ui/view";
 import { toast } from "@/shared/ui/toast-queue";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -67,5 +67,10 @@ describe("LobbyCodeDisplay", () => {
 
 function Display({ code }: { code: string }) {
   const clipboard = useLobbyClipboard();
-  return <LobbyCodeDisplay key={code} code={code} clipboard={clipboard} />;
+  return (
+    <View
+      request={{ code: { code, feedback: clipboard.feedback } }}
+      bindings={{ click: { copy: clipboard.copy } }}
+    />
+  );
 }

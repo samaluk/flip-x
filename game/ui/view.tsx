@@ -3,20 +3,11 @@
 import * as Schema from "effect/Schema";
 import { m } from "motion/react";
 import {
-  FannedCardsIcon,
-  HeartIcon,
-  LightningBolt,
-  ModifierShellFan,
-  PadlockIcon,
-  ZeroGlyph,
-} from "@/game/cards/card-graphics";
-import {
   Accordion,
   AccordionItem,
   AccordionContent,
   AccordionTrigger,
 } from "@/shared/ui/accordion";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import {
   AlertCircleIcon,
   AlertTriangleIcon,
@@ -39,14 +30,8 @@ import {
 import { createElement, type ElementType, type ReactNode, type SyntheticEvent } from "react";
 
 import { callEngine } from "@/game/logic/wasm-module";
-import { Avatar, AvatarBadge, AvatarFallback } from "@/shared/ui/avatar";
-import { Card, CardContent } from "@/shared/ui/card";
-import { Badge } from "@/shared/ui/badge";
-import { getPlayerColor } from "@/shared/lib/player-colors";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
-import { Skeleton } from "@/shared/ui/skeleton";
 import { useViewMessages, type Lookup as Translate } from "./_generated/messages";
 
 interface ViewNode {
@@ -64,21 +49,16 @@ const Node: Schema.Codec<ViewNode> = Schema.Struct({
 });
 const decode = Schema.decodeUnknownSync(Schema.Struct({ tree: Schema.Struct({ root: Node }) }));
 const elements: Record<string, ElementType> = {
-  Card,
-  CardContent,
   table: "table",
   thead: "thead",
   tbody: "tbody",
   tr: "tr",
   th: "th",
   td: "td",
-  Avatar,
-  AvatarFallback,
-  AvatarBadge,
-  Badge,
   aside: "aside",
   h3: "h3",
   section: "section",
+  input: "input",
   select: "select",
   option: "option",
   dl: "dl",
@@ -90,9 +70,6 @@ const elements: Record<string, ElementType> = {
   AccordionItem,
   AccordionContent,
   AccordionTrigger,
-  Alert,
-  AlertTitle,
-  AlertDescription,
   Settings2Icon,
   CopyIcon,
   CheckIcon,
@@ -107,7 +84,6 @@ const elements: Record<string, ElementType> = {
   label: "label",
   form: "form",
   Button,
-  Input,
   RadioGroup,
   RadioGroupItem,
   AlertCircleIcon,
@@ -122,20 +98,19 @@ const elements: Record<string, ElementType> = {
   HandIcon,
   BanIcon,
   SparklesIcon,
-  Skeleton,
   motion: m.div,
-  FannedCardsIcon,
-  HeartIcon,
-  LightningBolt,
-  ModifierShellFan,
-  PadlockIcon,
-  ZeroGlyph,
+  svg: "svg",
+  path: "path",
+  rect: "rect",
+  circle: "circle",
+  defs: "defs",
+  linearGradient: "linearGradient",
+  stop: "stop",
+  text: "text",
 };
 
 export type Bindings = {
-  dispatch?: (event: string, value: string) => void;
   selection?: Record<string, { value: string[]; onValueChange: (value: string[]) => void }>;
-  slots?: Record<string, (data: string) => ReactNode>;
   click?: Record<string, (value: string) => void>;
   change?: Record<string, (value: string) => void>;
   submit?: Record<string, () => void>;
@@ -159,7 +134,8 @@ const attributes = new Set([
   "value",
   "id",
   "htmlFor",
-  "radius",
+  "data-size",
+  "data-variant",
   "aria-hidden",
   "data-session-ready",
   "aria-live",
@@ -171,8 +147,28 @@ const attributes = new Set([
   "role",
   "fill",
   "stroke",
-  "bodyFill",
-  "shackleFill",
+  "viewBox",
+  "d",
+  "fillOpacity",
+  "strokeWidth",
+  "strokeLinejoin",
+  "strokeLinecap",
+  "x",
+  "y",
+  "width",
+  "height",
+  "rx",
+  "cx",
+  "cy",
+  "r",
+  "x2",
+  "y2",
+  "offset",
+  "stopColor",
+  "textAnchor",
+  "fontSize",
+  "fontWeight",
+  "fontFamily",
 ]);
 const styles = new Set([
   "borderStyle",
@@ -227,25 +223,14 @@ function property(
     case "motion":
       Object.assign(props, motions[value]);
       return;
-    case "flip":
-      props.flip = value === "true";
-      return;
+
     case "disabled":
     case "readOnly":
       props[key] = value === "true";
       return;
-    case "colorToken":
-      props.className = getPlayerColor(value).swatchClass;
-      return;
     case "tabIndex":
       props[key] = Number(value);
       return;
-    case "swatch": {
-      const color = getPlayerColor(value);
-      props.className = color.swatchClass;
-      props["aria-label"] = color.label;
-      return;
-    }
     default:
       eventProperty(key, value, props, bindings, data);
   }
@@ -275,8 +260,7 @@ function eventProperty(
       props.onClick = () => bindings.click?.[value](data);
       return;
     case "click":
-      props.onClick = () =>
-        bindings.dispatch ? bindings.dispatch(value, data) : bindings.click?.[value](data);
+      props.onClick = () => bindings.click?.[value](data);
       return;
     case "submit":
       props.onSubmit = (event: SyntheticEvent) => {
@@ -289,9 +273,7 @@ function eventProperty(
       return;
     case "change":
       props.onChange = (event: SyntheticEvent<HTMLInputElement>) =>
-        bindings.dispatch
-          ? bindings.dispatch(value, event.currentTarget.value)
-          : bindings.change?.[value](event.currentTarget.value);
+        bindings.change?.[value](event.currentTarget.value);
       return;
     default:
       throw new Error(`Unexpected view property ${key}`);
@@ -299,8 +281,7 @@ function eventProperty(
 }
 
 function draw(node: ViewNode, translate: Translate, bindings: Bindings): ReactNode {
-  const { tag, body } = node;
-  if (tag === "slot") return bindings.slots?.[body](node.props?.data ?? "");
+  const { tag } = node;
   if (tag === "-") return null;
   if (tag === "@" || tag === "#") return content(node, translate);
   return drawElement(node, translate, bindings);
@@ -313,7 +294,8 @@ function drawElement(
   if (!Object.hasOwn(elements, tag)) throw new Error(`Unexpected view element ${tag}`);
   const props: Record<string, unknown> = body ? { className: body } : {};
   for (const [key, value] of Object.entries(attrs))
-    property(key, value, props, bindings, attrs.data ?? "");
+    if (tag === "rect" && key === "transform") props.transform = value;
+    else property(key, value, props, bindings, attrs.data ?? "");
   return createElement(elements[tag], props, ...drawChildren(children, props, translate, bindings));
 }
 

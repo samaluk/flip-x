@@ -96,16 +96,6 @@ msgctxt "Game.OAc2rT"
 msgid "The requested match is unavailable or has not been created yet."
 msgstr "The requested match is unavailable or has not been created yet."
 
-#: game/screens/game-settings-panel.tsx
-msgctxt "GameSettings.GY8bVw"
-msgid "Could not update game settings."
-msgstr "Could not update game settings."
-
-#: game/screens/start-game-button.tsx
-msgctxt "StartGameButton.-bi6ia"
-msgid "Could not start the game."
-msgstr "Could not start the game."
-
 #: game/ui/_generated/messages.ts
 msgctxt "MatchSetup.a05Y4b"
 msgid "flip-x"
@@ -447,6 +437,11 @@ msgid "No. {label}"
 msgstr "No. {label}"
 
 #: game/ui/_generated/messages.ts
+msgctxt "GameSettings.GY8bVw"
+msgid "Could not update game settings."
+msgstr "Could not update game settings."
+
+#: game/ui/_generated/messages.ts
 msgctxt "GameSettings.HJEJo0"
 msgid "Classic"
 msgstr "Classic"
@@ -530,6 +525,11 @@ msgstr "Modifiers"
 msgctxt "GameSettings.mrOnjM"
 msgid "Mode"
 msgstr "Mode"
+
+#: game/ui/_generated/messages.ts
+msgctxt "StartGameButton.-bi6ia"
+msgid "Could not start the game."
+msgstr "Could not start the game."
 
 #: game/ui/_generated/messages.ts
 msgctxt "StartGameButton.3qXa2f"
