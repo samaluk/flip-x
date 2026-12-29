@@ -1,6 +1,7 @@
 ---
 title: 'Staged Fallow estimates complexity after moving a covered function'
 severity: 'minor'
+issue: 'samaluk/flip-x#1371'
 ---
 
 ## Expected Behavior
