@@ -31,6 +31,7 @@ pub struct Submission {
 pub struct Receipt {
     pub session: str
     pub id: str
+    pub version: u64
     pub expires: i64
 }
 
@@ -141,21 +142,26 @@ priv fn record_outcome(mut r: Room, move outcome: Outcome) {
     r.position.seats = outcome.table.seats
 }
 
-pub fn Room.remembers(r: Room, session: str, id: str, now: i64) -> bool {
-    r.receipts.any { receipt => receipt.expires > now && receipt.session == session && receipt.id == id }
+pub fn Room.accepted_version(r: Room, session: str, id: str, now: i64) -> Option<u64> {
+    for receipt in r.receipts {
+        if receipt.expires > now && receipt.session == session && receipt.id == id { return .Some(receipt.version) }
+    }
+    .None
 }
 
 /// A retry can arrive after other players have moved. Check its receipt before checking the version.
 /// Profile edits advance the public revision while leaving the current turn valid.
 pub fn Room.decide(r: Room, session: str, input: Submission, now: i64, random: u64) -> Room fails { Rejection } {
     if !valid_id(input.id) { fail .InvalidConfirmation }
-    if r.remembers(session, input.id, now) { return r.clone() }
+    if r.accepted_version(session, input.id, now).is_some() { return r.clone() }
     if !(input.order is .Join(_)) && input.version != r.version { fail .StaleGameState }
     let next = r.clone()
     next.apply(session, input.order, random)?
     if !(input.order is .Join(_)) && (next.position != r.position) { next.version += 1 }
     if next.version != r.version || next.profiles != r.profiles { next.revision += 1 }
     next.receipts = [p.clone() for p in r.receipts if p.expires > now]
-    next.receipts.push(Receipt { session: session.clone(), id: input.id.clone(), expires: now + RECEIPT_TTL_MS })
+    next.receipts.push(Receipt {
+        session: session.clone(), id: input.id.clone(), version: next.version, expires: now + RECEIPT_TTL_MS,
+    })
     next
 }
