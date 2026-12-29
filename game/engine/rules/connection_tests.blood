@@ -1,0 +1,29 @@
+namespace flipx.wire
+
+priv fn socket_event(kind: str, generation: u64) -> NetworkEvent {
+    NetworkEvent { kind: kind.clone(), generation: .Some(generation), session: "guest",
+        now: 100, jitter: 0.0, id: .Some("join"), request: .None }
+}
+
+test "only the current socket can replace the table or settle a replay" {
+    let c = Connection { connected: true, opening: false, waiting: false, delay: 500,
+        heard: 0, generation: 1, queue: [] }
+    let _ = update(mut c, socket_event("request",1))
+    for generation in [1u64,2u64] {
+        let retry = update(mut c,socket_event("reconnect",generation))
+        assert retry.close && retry.open
+        for kind in ["open","close","snapshot","reply","beat"] {
+            let stale = update(mut c,socket_event(kind,generation))
+            assert !stale.notify && !stale.replace && !stale.close && stale.settle.is_none()
+            assert stale.frames.is_empty() && stale.retry.is_none()
+        }
+        let opened = update(mut c,socket_event("open",generation + 1))
+        assert opened.frames.len() == 2
+        assert opened.frames[0].kind == "hello"
+        assert opened.frames[1].id == .Some("join")
+    }
+    assert update(mut c,socket_event("snapshot",3)).replace
+    assert update(mut c,socket_event("reply",3)).settle == .Some("join")
+    assert update(mut c,socket_event("reply",3)).settle.is_none()
+    assert c.queue.is_empty()
+}

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { controlReplies, stackRounds } from "./helpers/delivery";
+import { controlReplies, replayJoinTwice, stackRounds } from "./helpers/delivery";
 import {
   clickStartGameWhenReady,
   createLobbyAsHost,
@@ -140,4 +140,27 @@ test("both browsers play to the same winner and recover the final table on reloa
   await expect(guest.getByText("You win the match with 222 points!")).toBeVisible();
   await expect(guest.getByText("You are playing as Val")).toBeVisible();
   await expect(guest.getByRole("button", { name: "Start next round" })).toHaveCount(0);
+});
+
+test("two lost join replies preserve both seats, colors and the opening turn", async ({
+  isolated,
+}) => {
+  const host = await (await isolated.create()).newPage();
+  const guest = await (await isolated.create()).newPage();
+  await stackRounds(host, [12, 7, 5], [11, 9]);
+  const replay = await replayJoinTwice(guest);
+  const matchId = await createLobbyAsHost(host, "Kit");
+  await joinGameAsGuest(guest, matchId, "Val");
+  await expect.poll(replay.delivered).toBe(true);
+  expect(replay.attempts).toHaveLength(3);
+  expect(new Set(replay.attempts).size).toBe(1);
+  expect(replay.seats.length).toBeGreaterThanOrEqual(3);
+  expect(replay.seats[0]).toMatchObject([
+    { displayName: "Kit", seatIndex: 0, colorId: "cyan" },
+    { displayName: "Val", seatIndex: 1, colorId: "mint" },
+  ]);
+  for (const players of replay.seats) expect(players).toEqual(replay.seats[0]);
+  await clickStartGameWhenReady(host);
+  await expect(visibleButton(host, /^Hit for Kit$/)).toBeEnabled();
+  await expect(visibleButton(guest, /^Hit for Kit$/)).toBeDisabled();
 });

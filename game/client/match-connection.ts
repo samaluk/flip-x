@@ -20,6 +20,7 @@ const Connection = Schema.Struct({
   waiting: Schema.Boolean,
   heard: Schema.Number,
   delay: Schema.Number,
+  generation: Schema.Number,
   queue: Schema.Array(Schema.Struct({ type: Schema.Literal("request"), ...RequestEnvelope })),
 });
 const decodeNetwork = Schema.decodeUnknownSync(
@@ -30,6 +31,8 @@ const decodeNetwork = Schema.decodeUnknownSync(
         open: Schema.Boolean,
         close: Schema.Boolean,
         notify: Schema.Boolean,
+        replace: Schema.Boolean,
+        settle: Schema.NullOr(Schema.String),
         retry: Schema.NullOr(Schema.Number),
         heartbeat: Schema.NullOr(Schema.Number),
         frames: Schema.Array(ClientFrame),
@@ -50,11 +53,12 @@ type Input =
   | { type: "request"; id: string; request: MatchRequest }
   | typeof ServerFrame.Type;
 
-function networkEvent(input: Input, session: string) {
+function networkEvent(input: Input, session: string, generation?: number) {
   const { type: kind } = input;
   return {
     kind,
-    session: session,
+    session,
+    generation,
     now: Date.now(),
     jitter: kind === "close" || kind === "beat" ? Math.random() : 0,
     id: "id" in input ? input.id : undefined,
@@ -101,41 +105,33 @@ export class MatchConnection {
     });
   };
 
-  #open() {
+  #open(generation: number) {
     clearTimeout(this.#retry);
     const socket = new WebSocket(this.#url);
     this.#socket = socket;
-    socket.addEventListener("open", () => {
-      if (socket === this.#socket) this.#dispatch({ type: "open" });
-    });
-    socket.addEventListener("close", () => {
-      if (socket === this.#socket) this.#dispatch({ type: "close" });
-    });
-    socket.addEventListener("message", ({ data }) => {
-      if (socket !== this.#socket) return;
-      this.#dispatch(decodeFrame(data));
-    });
+    socket.addEventListener("open", () => this.#dispatch({ type: "open" }, generation));
+    socket.addEventListener("close", () => this.#dispatch({ type: "close" }, generation));
+    socket.addEventListener("message", ({ data }) => this.#dispatch(decodeFrame(data), generation));
   }
 
-  #dispatch(input: Input) {
-    const { type: kind } = input;
-    const event = networkEvent(input, this.#sessionId);
+  #dispatch(input: Input, generation?: number) {
+    const event = networkEvent(input, this.#sessionId, generation);
     const {
       network: { connection, effects },
     } = decodeNetwork(callEngine({ network: { connection: this.#connection, event } }));
     this.#connection = connection;
-    this.#apply(effects);
+    this.#apply(effects, connection.generation);
     if (effects.notify) {
       this.#view = {
-        snapshot: kind === "snapshot" ? input.snapshot : this.#view.snapshot,
+        snapshot: effects.replace && "snapshot" in input ? input.snapshot : this.#view.snapshot,
         isConnected: connection.connected,
         pending: connection.queue.map((f) => f.request),
       };
       this.#listeners.forEach((listener) => listener());
     }
-    if (kind === "reply") {
-      const resolve = this.#callbacks.get(input.id);
-      this.#callbacks.delete(input.id);
+    if (effects.settle !== null && "outcome" in input) {
+      const resolve = this.#callbacks.get(effects.settle);
+      this.#callbacks.delete(effects.settle);
       const { outcome } = input;
       resolve?.(
         "accepted" in outcome ? Result.succeed(outcome.accepted) : Result.fail(outcome.rejected),
@@ -143,7 +139,7 @@ export class MatchConnection {
     }
   }
 
-  #apply(effects: ReturnType<typeof decodeNetwork>["network"]["effects"]) {
+  #apply(effects: ReturnType<typeof decodeNetwork>["network"]["effects"], generation: number) {
     if (effects.close) {
       const socket = this.#socket;
       this.#socket = null;
@@ -151,10 +147,13 @@ export class MatchConnection {
       clearTimeout(this.#retry);
       socket?.close();
     }
-    if (effects.open) this.#open();
+    if (effects.open) this.#open(generation);
     if (effects.heartbeat !== null) {
       clearInterval(this.#heartbeat);
-      this.#heartbeat = setInterval(() => this.#dispatch({ type: "beat" }), effects.heartbeat);
+      this.#heartbeat = setInterval(
+        () => this.#dispatch({ type: "beat" }, generation),
+        effects.heartbeat,
+      );
     }
     if (effects.retry !== null) this.#retry = setTimeout(this.connect, effects.retry);
     for (const frame of effects.frames) this.#socket?.send(encodeFrame(frame));

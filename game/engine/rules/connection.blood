@@ -15,6 +15,7 @@ priv struct Connection {
     waiting: bool,
     heard: i64,
     delay: i64,
+    generation: u64,
     queue: Vec<Frame>,
 }
 
@@ -24,6 +25,7 @@ priv struct NetworkEvent {
     session: str,
     now: i64,
     jitter: f64,
+    generation: Option<u64>,
     id: Option<str>,
     request: Option<std.json.Value>,
 }
@@ -33,6 +35,8 @@ priv struct Effects {
     @std.Json(rename_all: "camelCase") open: bool,
     close: bool,
     notify: bool,
+    replace: bool,
+    settle: Option<str>,
     retry: Option<f64>,
     heartbeat: Option<i64>,
     frames: Vec<Frame>,
@@ -41,6 +45,7 @@ priv struct Effects {
 const HEARTBEAT: i64 = 10000
 
 priv fn begin(mut c: Connection, mut effects: Effects, now: i64) {
+    c.generation += 1
     c.opening = true
     c.connected = false
     c.waiting = true
@@ -50,8 +55,9 @@ priv fn begin(mut c: Connection, mut effects: Effects, now: i64) {
 }
 
 priv fn update(mut c: Connection, event: NetworkEvent) -> Effects {
-    let e = Effects { open: false, close: false, notify: false, retry: .None, heartbeat: .None, frames: [] }
+    let e = Effects { open: false, close: false, notify: false, replace: false, settle: .None, retry: .None, heartbeat: .None, frames: [] }
     let live = c.connected || c.opening
+    if event.generation is .Some(g) && (!live || g != c.generation) { return e }
     match event.kind {
         "connect" => {
             if !live { begin(mut c, mut e, event.now) }
@@ -81,9 +87,17 @@ priv fn update(mut c: Connection, event: NetworkEvent) -> Effects {
         }
         "snapshot" | "reply" | "pong" => {
             c.heard = event.now
-            if event.kind == "reply" { c.queue = [f.clone() for f in c.queue if f.id != event.id] }
-            if event.kind == "pong" { c.waiting = false }
-            e.notify = event.kind != "pong"
+            if event.kind == "snapshot" {
+                e.replace = true
+                e.notify = true
+            } else if event.kind == "reply" {
+                let before = c.queue.len()
+                c.queue = [f.clone() for f in c.queue if f.id != event.id]
+                if c.queue.len() < before {
+                    e.settle = event.id.clone()
+                    e.notify = true
+                }
+            } else { c.waiting = false }
         }
         "beat" | "close" | "disconnect" => {
             if event.kind == "beat" && live && !c.waiting {
