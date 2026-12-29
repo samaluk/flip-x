@@ -1,0 +1,45 @@
+namespace flipx
+
+@derive(Copy, Eq, Show)
+pub enum Progress { Remaining(i64), Reached, Winner }
+
+@derive(Copy, Eq, Show)
+pub struct Score {
+    pub total: i64
+    pub gain: i64
+    pub progress: Progress
+}
+
+pub fn Snapshot.live(s: Snapshot) -> bool {
+    s.game.status == .InProgress && s.phase != .Some(.Completed)
+}
+
+pub fn Snapshot.winner(s: Snapshot) -> Option<u64> {
+    if s.game.winner_player_id is .Some(id) {
+        for i in 0..s.players.len() { if id == "p$i" { return .Some(i) } }
+    }
+    .None
+}
+
+pub fn Snapshot.history(s: Snapshot, player: u64) -> Vec<Option<Score>> {
+    let row: Vec<Option<Score>> = []
+    let total = 0i64
+    let live = s.live()
+    let winner = s.winner() == .Some(player)
+    for j in 0..s.scores.len() + (if live { 1u64 } else { 0u64 }) {
+        let gain: i64 = 0
+        if j == s.scores.len() {
+            if s.players[player].hand.status == .Absent { row.push(.None); continue }
+            gain = s.players[player].hand.points_at_risk
+        } else {
+            if player >= s.scores[j].len() { row.push(.None); continue }
+            gain = s.scores[j][player]
+        }
+        total += gain
+        let progress: Progress = if winner && j + 1 == s.scores.len() { .Winner }
+            else if total >= s.game.target_score { .Reached }
+            else { .Remaining(s.game.target_score - total) }
+        row.push(.Some(Score { total, gain, progress }))
+    }
+    row
+}

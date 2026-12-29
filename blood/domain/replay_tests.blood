@@ -1,0 +1,158 @@
+namespace flipx
+
+@derive(std.Json, Copy, Eq, Show)
+priv enum Scope { Round, Match }
+
+@derive(std.Json, Eq, Show)
+priv struct Decision {
+    actor: u64
+    order: Order
+    entropy: u64
+}
+
+@derive(std.Json, Eq, Show)
+priv struct Step {
+    decision: Decision
+    expected: Snapshot
+}
+
+@derive(std.Json, Eq, Show)
+priv struct Script {
+    scope: Scope
+    initial: Room
+    steps: Vec<Step>
+}
+
+@derive(Copy, Eq, Show)
+priv enum ReplayError {
+    InvalidSetup
+    Illegal(u64, Rejection)
+    Diverged(u64)
+    Incomplete(u64)
+    AfterEnd(u64)
+}
+
+priv fn open_table(names: Vec<str>, move deck: Vec<Card>) -> Room fails { ReplayError } {
+    if names.len() < MIN_PLAYERS || names.len() > COLORS.len() { fail .InvalidSetup }
+    let r = Room.create("TEST", "s0", Profile { name: names[0].clone(), color: "" }) ?? fail .InvalidSetup
+    for i in 1..names.len() {
+        seat(mut r, "s$i", Profile { name: names[i].clone(), color: "" }) ?? fail .InvalidSetup
+    }
+    let at = r.position.clone()
+    at.viewer = .Some(0)
+    record_outcome(mut r, execute(move at, .StartMatch(.Some(move deck))) ?? fail .InvalidSetup)
+    if !r.valid() { fail .InvalidSetup }
+    r
+}
+
+priv fn finished(r: Room, scope: Scope) -> bool {
+    if scope == .Match { return r.position.game.status == .Completed }
+    r.position.round is .Some(round) && round.phase == .Completed
+}
+
+priv fn decide_step(r: Room, d: Decision, step: u64) -> Room fails { ReplayError } {
+    if d.actor >= r.sessions.len() { fail .Illegal(step, .PlayerNotJoined) }
+    let request = Submission { id: "play-$step", version: r.version, order: d.order.clone() }
+    r.decide(r.sessions[d.actor], request, step.to_i64() * 10000, d.entropy) catch {
+        reason => fail .Illegal(step, reason)
+    }
+}
+
+priv fn replay(script: Script) -> Room fails { ReplayError } {
+    let r = script.initial.clone()
+    if !r.valid() || r.position.round.is_none() { fail .InvalidSetup }
+    for i in 0..script.steps.len() {
+        if finished(r, script.scope) { fail .AfterEnd(i + 1) }
+        let step = script.steps[i]
+        r = decide_step(r, step.decision, i + 1)?
+        if r.snapshot("s0", 0) != step.expected { fail .Diverged(i + 1) }
+    }
+    if !finished(r, script.scope) { fail .Incomplete(script.steps.len()) }
+    r
+}
+
+priv fn record_run(move initial: Room, scope: Scope) -> Script fails { ReplayError } {
+    let r = initial.clone()
+    let steps: Vec<Step> = []
+    let entropy = 3742u64
+    for i in 1..=2000u64 {
+        if finished(r, scope) { break }
+        let .Some(round) = r.position.round else { fail .InvalidSetup }
+        let actor = round.active ?? 0
+        let order: Order = if round.phase == .Completed { .Next }
+        else if round.pending is .Some(p) {
+            actor = p.source
+            .Target(p.eligible[0])
+        } else if round.flip3.is_some() || (r.position.hands[actor].points_at_risk < 20 &&
+                (!round.draw.is_empty() || !round.discard.is_empty())) { .Take(.Hit) }
+        else { .Take(.Stay) }
+        let decision = Decision { actor, order, entropy: next_random(mut entropy) }
+        r = decide_step(r, decision, i)?
+        if !r.valid() { fail .Diverged(i) }
+        steps.push(Step { decision, expected: r.snapshot("s0", 0) })
+    }
+    Script { scope, initial, steps }
+}
+
+test "a full recorded match including deck recycling reproduces every visible decision after serialization" {
+    let deck = ordered_deck(12)
+    let seed = 84123u64
+    shuffle(mut deck, mut seed)
+    let script = record_run(open_table(["Riley", "Luz", "Max"], move deck)?, .Match)?
+    let text = std.json.encode(script)
+    let decoded = std.json.decode<Script>(text)?
+    let final = replay(decoded)?
+    assert final.position.game.status == .Completed && final.scores.len() > 1
+    assert replay(script)? == final
+    assert final.snapshot("s0", 0).winner().is_some()
+    for p in 0..3 {
+        let scores = final.snapshot("s0", 0).history(p)
+        assert scores.len() == final.scores.len()
+        assert scores[scores.len() - 1].get()?.total == final.position.seats[p].total_score
+    }
+}
+
+test "a round can be replayed from a live action prompt at every supported player count" {
+    for count in MIN_PLAYERS..=COLORS.len() {
+        let names = ["Player $n" for n in 0..count]
+        let draw = ordered_deck(12)
+        draw.swap(0, 79)
+        let script = record_run(open_table(names, move draw)?, .Round)?
+        assert script.steps[0].decision.order is .Target(_)
+        assert replay(script)?.scores.len() == 1
+    }
+}
+
+test "a replay reports the first divergence, illegal move, missing input or extra decision" {
+    let deck = ordered_deck(12)
+    let script = record_run(open_table(["A", "B"], move deck)?, .Round)?
+    let broken = script.clone()
+    broken.steps[1].expected.cursor.version += 1
+    broken.steps[2].expected.cursor.version += 1
+    assert (try replay(broken)) is .Err(.Diverged(2))
+    broken = script.clone()
+    broken.steps[0].decision.actor = 1
+    assert (try replay(broken)) is .Err(.Illegal(1, .InvalidTurn))
+    broken = script.clone()
+    broken.steps.push(script.steps[0].clone())
+    assert (try replay(broken)) == .Err(.AfterEnd(script.steps.len() + 1))
+    let _ = script.steps.pop()?
+    assert (try replay(script)) == .Err(.Incomplete(script.steps.len()))
+    script.initial.position.hands[0].numbers[0].id = "phantom"
+    assert (try replay(script)) is .Err(.InvalidSetup)
+}
+
+test "scenario setup rejects missing, repeated and counterfeit cards or invalid players" {
+    let deck = ordered_deck(12)
+    assert (try open_table(["A"], deck.clone())) is .Err(.InvalidSetup)
+    assert (try open_table(["A", "a"], deck.clone())) is .Err(.InvalidSetup)
+    let names: Vec<str> = ["A", "B"]
+    let tampered = deck.clone()
+    tampered[0].face = .Number(13)
+    assert (try open_table(names, move tampered)) is .Err(.InvalidSetup)
+    let repeated = deck.clone()
+    repeated[1] = deck[0].clone()
+    assert (try open_table(names, move repeated)) is .Err(.InvalidSetup)
+    let _ = deck.pop()?
+    assert (try open_table(names, move deck)) is .Err(.InvalidSetup)
+}

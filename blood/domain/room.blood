@@ -1,0 +1,161 @@
+namespace flipx
+
+const RECEIPT_TTL_MS: i64 = 300000
+
+priv fn valid_id(id: str) -> bool { !id.is_empty() && id.len() <= 96 }
+
+@derive(std.Json, Eq, Show)
+pub struct Creation {
+    pub id: str
+    pub host: Profile
+}
+
+@derive(std.Json, Eq, Show)
+pub enum Order {
+    Join(Profile)
+    Configure(Settings)
+    Start
+    Take(TurnAction)
+    Target(u64)
+    Next
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Submission {
+    pub id: str
+    pub version: u64
+    pub order: Order
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Receipt {
+    pub session: str
+    pub id: str
+    pub expires: i64
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Room {
+    pub code: str
+    pub created_by: str = ""
+    pub revision: u64 = 0
+    pub position: Position
+    pub profiles: Vec<Profile>
+    pub sessions: Vec<str>
+    pub version: u64
+    pub latest: Option<Event>
+    pub scores: Vec<Vec<i64>>
+    pub receipts: Vec<Receipt>
+}
+
+pub fn Room.player(r: Room, session: str) -> Option<u64> {
+    r.sessions.find_index { s => s == session }
+}
+
+pub fn Room.taken(r: Room, session: str) -> Vec<str> {
+    [r.profiles[i].color.clone() for i in 0..r.profiles.len() if r.sessions[i] != session]
+}
+
+priv fn seat(mut r: Room, session: str, profile: Profile) fails { Rejection } {
+    if session.is_empty() { fail .PlayerNotJoined }
+    if r.position.game.status == .Completed { fail .MatchNotFound }
+    let name = trim_field(profile.name)
+    if !valid_name(name) {
+        if r.profiles.is_empty() { fail .InvalidHostName }
+        fail .InvalidPlayerName
+    }
+    let key = name_key(name)
+    for i in 0..r.profiles.len() {
+        if r.sessions[i] != session && name_key(r.profiles[i].name) == key { fail .NameAlreadyTaken }
+    }
+    let taken = r.taken(session)
+    let chosen = profile.color.clone()
+    if chosen.is_empty() {
+        let preferred = if r.player(session) is .Some(i) { r.profiles[i].color.clone() } else { "" }
+        chosen = choose_color(preferred, taken) ?? fail .PlayerColorAlreadyTaken
+    }
+    if !std.slice.any(COLORS, { c => c == chosen }) { fail .InvalidPlayerColor }
+    if taken.contains(chosen) { fail .PlayerColorAlreadyTaken }
+    let updated = Profile { name, color: chosen }
+    if r.player(session) is .Some(i) {
+        r.profiles[i] = move updated
+        return
+    }
+    let index = r.profiles.len().to_i64()
+    r.profiles.push(move updated)
+    r.sessions.push(session.clone())
+    r.position.seats.push(Seat { player_id: "p$index", seat_index: index, total_score: 0 })
+    if r.position.round.is_some() { r.position.hands.push(Hand.empty(.Absent)) }
+}
+
+pub fn Room.create(code: str, session: str, host: Profile) -> Room fails { Rejection } {
+    if !valid_code(code) { fail .LobbyCodeUnavailable }
+    let game = Match {
+        status: .Setup, host_player_id: .Some("p0"), winner_player_id: .None,
+        dealer_seat: 0, current_round_number: 0, target_score: DEFAULT_TARGET, max_number_card_value: DEFAULT_MAX,
+    }
+    let position = Position { game, seats: [], viewer: .None, hands: [], round: .None, random: 0 }
+    let r = Room { code: code.clone(), position, profiles: [], sessions: [], version: 0, latest: .None, scores: [], receipts: [] }
+    seat(mut r, session, host)?
+    r
+}
+
+priv fn check_settings(game: Match, actor: Option<u64>) fails { Rejection } {
+    if game.status != .Setup { fail .InvalidMatchState }
+    if actor != .Some(0) { fail .NotHost }
+}
+
+priv fn Room.apply(mut r: Room, session: str, order: Order, random: u64) fails { Rejection } {
+    let actor = r.player(session)
+    let command: Command = match order {
+        .Join(profile) => {
+            seat(mut r, session, profile)?
+            return
+        }
+        .Configure(settings) => {
+            check_settings(r.position.game, actor)?
+            settings.validate()?
+            r.position.game.target_score = settings.target
+            r.position.game.max_number_card_value = settings.maximum
+            return
+        }
+        .Start => .StartMatch(.None)
+        .Next => .StartNextRound(.None)
+        .Take(turn) => .TakeTurn(turn)
+        .Target(player) => .ResolveAction(.Some(player))
+    }
+    let at = r.position.clone()
+    at.viewer = actor
+    at.random = random
+    record_outcome(mut r, execute(move at, move command)?)
+}
+
+priv fn record_outcome(mut r: Room, move outcome: Outcome) {
+    if outcome.breakdowns.is_some() {
+        r.scores.push([h.round_score for h in outcome.table.hands if h.status != .Absent])
+    }
+    r.latest = (try outcome.table.events.pop()).ok()
+    r.position.game = outcome.game
+    r.position.hands = outcome.table.hands
+    r.position.round = .Some(outcome.table.round)
+    r.position.seats = outcome.table.seats
+}
+
+pub fn Room.remembers(r: Room, session: str, id: str, now: i64) -> bool {
+    r.receipts.any { receipt => receipt.expires > now && receipt.session == session && receipt.id == id }
+}
+
+/// A retry can arrive after other players have moved. Check its receipt before checking the version.
+/// Profile edits advance the public revision while leaving the current turn valid.
+pub fn Room.decide(r: Room, session: str, input: Submission, now: i64, random: u64) -> Room fails { Rejection } {
+    if !valid_id(input.id) { fail .InvalidConfirmation }
+    if r.remembers(session, input.id, now) { return r.clone() }
+    if !(input.order is .Join(_)) && input.version != r.version { fail .StaleGameState }
+    let next = r.clone()
+    next.apply(session, input.order, random)?
+    if !(input.order is .Join(_)) && (next.position != r.position) { next.version += 1 }
+    if next.version != r.version || next.profiles != r.profiles { next.revision += 1 }
+    next.receipts = [p.clone() for p in r.receipts if p.expires > now]
+    next.receipts.push(Receipt { session: session.clone(), id: input.id.clone(), expires: now + RECEIPT_TTL_MS })
+    next
+}

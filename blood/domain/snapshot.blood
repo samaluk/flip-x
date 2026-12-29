@@ -1,0 +1,116 @@
+namespace flipx
+
+@derive(std.Json, Copy, Eq, Show)
+pub struct Cursor {
+    pub version: u64
+    pub revision: u64
+    pub online: u64
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Access {
+    pub join: Option<Rejection>
+    pub settings: Option<Rejection>
+    pub start: Option<Rejection>
+    pub next: Option<Rejection>
+    pub hit: Option<Rejection>
+    pub stay: Option<Rejection>
+    pub targets: Vec<u64>
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Player {
+    pub profile: Profile
+    pub total: i64
+    pub hand: Hand
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Snapshot {
+    pub code: str
+    pub cursor: Cursor
+    pub game: Match
+    pub viewer: Option<u64>
+    pub players: Vec<Player>
+    pub phase: Option<Phase>
+    pub pending: Option<Pending>
+    pub active: Option<u64>
+    pub draws: i64
+    pub latest: Option<Event>
+    pub scores: Vec<Vec<i64>>
+    pub access: Access
+}
+
+priv fn permit_turn(at: Position, turn: TurnAction) fails { Rejection } {
+    let .Some(r) = at.round else { fail .MatchNotFound }
+    let p = joined(at.viewer, at.seats)?
+    check_turn(r, at.hands, p, turn)?
+}
+
+priv fn access(at: Position) -> Access {
+    let targets: Vec<u64> = []
+    if at.round is .Some(r) && at.viewer is .Some(player) {
+        if (try check_source(r, player)) is .Ok(pending) { targets = pending.eligible.clone() }
+    }
+    Access {
+        join: if at.game.status == .Completed { .Some(.MatchNotFound) }
+            else if at.seats.len() >= COLORS.len() && at.viewer.is_none() { .Some(.PlayerColorAlreadyTaken) }
+            else { .None },
+        settings: (try check_settings(at.game, at.viewer)).err(),
+        start: (try check_start(at)).err(),
+        next: (try check_next(at)).err(),
+        hit: (try permit_turn(at, .Hit)).err(),
+        stay: (try permit_turn(at, .Stay)).err(),
+        targets,
+    }
+}
+
+pub fn Room.snapshot(r: Room, session: str, online: u64) -> Snapshot {
+    let at = r.position.clone()
+    at.viewer = r.player(session)
+    let players: Vec<Player> = []
+    for i in 0..r.profiles.len() {
+        players.push(Player {
+            profile: r.profiles[i].clone(), total: at.seats[i].total_score,
+            hand: at.hands.get_cloned(i) ?? Hand.empty(.Waiting),
+        })
+    }
+    let s = Snapshot {
+        code: r.code.clone(), cursor: Cursor { version: r.version, revision: r.revision, online }, game: at.game.clone(),
+        viewer: at.viewer, players, phase: .None, pending: .None, active: .None, draws: 0,
+        latest: r.latest, scores: r.scores.clone(), access: access(at),
+    }
+    if at.round is .Some(round) {
+        s.phase = .Some(round.phase)
+        s.pending = round.pending.clone()
+        if round.phase != .Completed { s.active = round.active }
+        if round.flip3 is .Some(f) { s.draws = f.remaining }
+    }
+    s
+}
+
+pub fn Snapshot.valid(s: Snapshot) -> bool {
+    let count = s.players.len()
+    if !valid_code(s.code) || count == 0 || count > COLORS.len() { return false }
+    if s.viewer is .Some(i) && i >= count { return false }
+    if s.active is .Some(i) && i >= count { return false }
+    if s.game.dealer_seat < 0 || s.game.dealer_seat >= count.to_i64() { return false }
+    if (try s.game.settings().validate()).is_err() { return false }
+    if s.game.current_round_number < 0 || s.game.current_round_number.to_u64() != s.scores.len() + (if s.live() { 1 } else { 0 }) { return false }
+    if s.pending is .Some(p) {
+        if p.source >= count { return false }
+        for i in p.eligible { if i >= count { return false } }
+    }
+    if s.latest is .Some(e) {
+        if e.actor >= count || (e.target is .Some(i) && i >= count) { return false }
+    }
+    for row in s.scores {
+        if row.len() > count { return false }
+        for score in row { if score < 0 || score > MAX_ROUND_SCORE { return false } }
+    }
+    for player in s.players {
+        if player.total < 0 || player.hand.points_at_risk < 0 || player.hand.points_at_risk > MAX_ROUND_SCORE { return false }
+        if !valid_name(player.profile.name) || !std.slice.any(COLORS, { c => c == player.profile.color }) { return false }
+    }
+    true
+}
