@@ -14,24 +14,24 @@ const DrawnCard = Schema.Union([
   Schema.Struct({ cardKind: Schema.Literal("action"), actionKind: ActionKind }),
 ]);
 
-export const LatestRoundEvent = Schema.Union([
-  Schema.Struct({
-    type: Schema.Literals(["initial_deal", "hit", "flip3_hit"]),
-    payload: DrawnCard,
-    ...about,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("number_drawn"),
-    payload: Schema.Struct({ numberValue: Schema.Number }),
-    ...about,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("modifier_drawn"),
-    payload: Schema.Struct({ modifierValue: ModifierValue }),
-    ...about,
-  }),
-  Schema.Struct({
-    type: Schema.Literals([
+function event<K extends Schema.Top, P extends Schema.Top>(kind: K, payload: P) {
+  return {
+    stored: Schema.Struct({
+      eventType: kind,
+      actorPlayerId: Schema.NullOr(Schema.String),
+      targetPlayerId: Schema.NullOr(Schema.String),
+      payload,
+    }),
+    latest: Schema.Struct({ type: kind, payload, ...about }),
+  };
+}
+
+const events = [
+  event(Schema.Literals(["initial_deal", "hit", "flip3_hit"]), DrawnCard),
+  event(Schema.Literal("number_drawn"), Schema.Struct({ numberValue: Schema.Number })),
+  event(Schema.Literal("modifier_drawn"), Schema.Struct({ modifierValue: ModifierValue })),
+  event(
+    Schema.Literals([
       "second_chance_held",
       "second_chance_passed",
       "second_chance_discarded",
@@ -40,28 +40,20 @@ export const LatestRoundEvent = Schema.Union([
       "stay",
       "flip3_completed",
     ]),
-    payload: Schema.Record(Schema.String, Schema.Never),
-    ...about,
-  }),
-  Schema.Struct({
-    type: Schema.Literals(["second_chance_used", "duplicate_bust"]),
-    payload: Schema.Struct({ duplicate: Schema.Number }),
-    ...about,
-  }),
-  Schema.Struct({
-    type: Schema.Literals(["deferred_action", "pending_action"]),
-    payload: Schema.Struct({ actionKind: ActionKind }),
-    ...about,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("flip_three_targeted"),
-    payload: Schema.Struct({ cardsRemaining: Schema.Number }),
-    ...about,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("round_scored"),
-    payload: Schema.Struct({ finalRoundScore: Schema.Number }),
-    ...about,
-  }),
-]);
+    Schema.Record(Schema.String, Schema.Never),
+  ),
+  event(
+    Schema.Literals(["second_chance_used", "duplicate_bust"]),
+    Schema.Struct({ duplicate: Schema.Number }),
+  ),
+  event(
+    Schema.Literals(["deferred_action", "pending_action"]),
+    Schema.Struct({ actionKind: ActionKind }),
+  ),
+  event(Schema.Literal("flip_three_targeted"), Schema.Struct({ cardsRemaining: Schema.Number })),
+  event(Schema.Literal("round_scored"), Schema.Struct({ finalRoundScore: Schema.Number })),
+];
+export const RoundEvent = Schema.Union(events.map((e) => e.stored));
+export type RoundEvent = typeof RoundEvent.Type;
+export const LatestRoundEvent = Schema.Union(events.map((e) => e.latest));
 export type LatestRoundEvent = (typeof LatestRoundEvent)["Type"];

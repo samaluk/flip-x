@@ -2,6 +2,7 @@ import * as Schema from "effect/Schema";
 
 import { ActionCard, CardValue, ModifierCard, NumberCard } from "../../game/logic/card-types";
 import { settingsEditor } from "../../game/logic/game-settings";
+import { RoundEvent } from "../../game/logic/latest-round-event";
 import type { MatchState } from "../../game/logic/match-state";
 
 const optional = Schema.optionalKey;
@@ -134,12 +135,12 @@ function latestEventOf(tables: ConvexTables, round: ConvexRound): MatchState["la
     .filter((event) => event.roundId === round._id)
     .toSorted((left, right) => right.sequence - left.sequence);
   return latest
-    ? {
+    ? Schema.decodeUnknownSync(RoundEvent)({
         eventType: latest.eventType,
         actorPlayerId: latest.actorPlayerId ?? null,
         targetPlayerId: latest.targetPlayerId ?? null,
         payload: latest.payload,
-      }
+      })
     : null;
 }
 

@@ -132,17 +132,10 @@ pub struct RoundWire {
 priv struct SeedWire { high: u32, low: u32 }
 
 @derive(std.Json)
-priv enum CommandWire {
-    @std.Json(rename_all: "camelCase") StartMatch { @std.Json(rename: "stackedDeck") stacked_deck: Option<Vec<flipx.Card>> },
-    StartNextRound { @std.Json(rename: "stackedDeck") stacked_deck: Option<Vec<flipx.Card>> },
-    TakeTurn { action: flipx.TurnAction },
-    ResolveAction { @std.Json(rename: "targetPlayerId") target_player_id: str },
-}
-
-@derive(std.Json)
 priv enum RequestWire {
     @std.Json(rename_all: "camelCase") Execute {
-        command: CommandWire,
+        command: Request,
+        @std.Json(rename: "drawPile") draw_pile: Option<Vec<flipx.Card>>,
         game: flipx.Match,
         players: Vec<PlayerWire>,
         @std.Json(rename: "viewerPlayerId") viewer_player_id: Option<str>,
@@ -323,15 +316,6 @@ priv fn read_round(seats: Vec<flipx.Seat>, move r: RoundWire) -> flipx.Round fai
     }
 }
 
-priv fn read_command(seats: Vec<flipx.Seat>, move c: CommandWire) -> flipx.Command {
-    match move c {
-        .StartMatch { stacked_deck } => .StartMatch(stacked_deck)
-        .StartNextRound { stacked_deck } => .StartNextRound(stacked_deck)
-        .TakeTurn { action } => .TakeTurn(action)
-        .ResolveAction { target_player_id } => .ResolveAction(position(seats, target_player_id))
-    }
-}
-
 priv fn write_event(seats: Vec<flipx.Seat>, e: flipx.Event) -> EventWire {
     let payload = PayloadWire {
         card_kind: .None,
@@ -478,7 +462,7 @@ priv fn reject(reason: flipx.Rejection) -> ResponseWire {
 
 priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
     match move std.json.decode_bytes<RequestWire>(request)? {
-        .Execute { command, game, players, viewer_player_id, hands, round, seed } => {
+        .Execute { command, draw_pile, game, players, viewer_player_id, hands, round, seed } => {
             let seats = read_seats(move players)
             let at = flipx.Position {
                 game,
@@ -488,7 +472,11 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
                 seats: seats.clone(),
                 random: (seed.high.to_u64() << 32) | seed.low.to_u64(),
             }
-            match move (try flipx.execute(move at, read_command(seats, move command))) {
+            let play = try { read_command(seats,command,move draw_pile)? } catch {
+                std.json.Bad { at, expected, .. } => return .Malformed { offset: at, expected },
+                reason => return reject(reason),
+            }
+            match move (try flipx.execute(move at, move play)) {
                 .Ok(outcome) => write_outcome(move outcome)
                 .Err(rejection) => reject(rejection)
             }

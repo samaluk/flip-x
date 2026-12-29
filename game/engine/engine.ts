@@ -2,9 +2,9 @@ import * as Effect from "effect/Effect";
 import * as Random from "effect/Random";
 import * as Schema from "effect/Schema";
 
-import { assertNever } from "../../shared/lib/utils";
+import { Rejection } from "../logic/match-snapshot";
 import type { Card } from "../logic/card-types";
-import { decodeRoundEvent, type RoundEvent } from "../logic/events";
+import { RoundEvent } from "../logic/latest-round-event";
 import { PlayerRoundState, RoundRuntime, ScoreBreakdown } from "../logic/round-state";
 import { callEngine } from "../logic/wasm-module";
 
@@ -28,18 +28,6 @@ const PlayerScores = Schema.Array(
   Schema.Struct({ playerId: Schema.String, breakdown: ScoreBreakdown }),
 );
 
-const RejectionReason = Schema.Literals([
-  "MatchNotFound",
-  "PlayerNotJoined",
-  "NotHost",
-  "InsufficientPlayers",
-  "InvalidMatchState",
-  "InvalidTurn",
-  "InvalidAction",
-  "InvalidTarget",
-  "DeckExhausted",
-]);
-
 const EngineResponse = Schema.Union([
   Schema.Struct({
     accepted: Schema.Struct({
@@ -47,18 +35,11 @@ const EngineResponse = Schema.Union([
       players: Schema.Array(EnginePlayer),
       hands: Schema.Array(PlayerRoundState),
       round: RoundRuntime,
-      events: Schema.Array(
-        Schema.Struct({
-          eventType: Schema.String,
-          actorPlayerId: Schema.String,
-          targetPlayerId: Schema.NullOr(Schema.String),
-          payload: Schema.Unknown,
-        }),
-      ),
+      events: Schema.Array(RoundEvent),
       scores: Schema.NullOr(PlayerScores),
     }),
   }),
-  Schema.Struct({ rejected: Schema.Struct({ reason: RejectionReason }) }),
+  Schema.Struct({ rejected: Schema.Struct({ reason: Rejection }) }),
   Schema.Struct({ scored: Schema.Struct({ scores: PlayerScores }) }),
   Schema.Struct({
     malformed: Schema.Struct({ offset: Schema.Number, expected: Schema.String }),
@@ -68,7 +49,7 @@ const EngineResponse = Schema.Union([
 const decodeResponse = Schema.decodeUnknownSync(EngineResponse);
 
 export class CommandRejected extends Schema.TaggedError<CommandRejected>()("CommandRejected", {
-  reason: RejectionReason,
+  reason: Rejection,
 }) {}
 
 export type EngineCommand =
@@ -89,7 +70,7 @@ export type EngineOutcome = {
   players: ReadonlyArray<(typeof EnginePlayer)["Type"]>;
   playerStates: Record<string, PlayerRoundState>;
   round: RoundRuntime;
-  events: RoundEvent[];
+  events: readonly RoundEvent[];
   scoreBreakdowns: Record<string, ScoreBreakdown> | null;
 };
 
@@ -98,21 +79,6 @@ function breakdownsByPlayer(scores: (typeof PlayerScores)["Type"]) {
 }
 
 const randomWord = Random.nextIntBetween(0, 0xffff_ffff);
-
-function encodeCommand(command: EngineCommand) {
-  switch (command.type) {
-    case "START_MATCH":
-      return { startMatch: { stackedDeck: command.drawPile ?? null } };
-    case "START_NEXT_ROUND":
-      return { startNextRound: { stackedDeck: command.drawPile ?? null } };
-    case "TAKE_TURN":
-      return { takeTurn: { action: command.action } };
-    case "RESOLVE_ACTION":
-      return { resolveAction: { targetPlayerId: command.targetPlayerId } };
-    default:
-      return assertNever(command);
-  }
-}
 
 function unexpectedResponse(response: (typeof EngineResponse)["Type"]) {
   return new Error(`Unexpected Flip-x engine response: ${JSON.stringify(response)}`);
@@ -128,7 +94,8 @@ export function executeCommand(
       decodeResponse(
         callEngine({
           execute: {
-            command: encodeCommand(command),
+            command,
+            drawPile: "drawPile" in command ? command.drawPile : undefined,
             game: position.match,
             players: position.players,
             viewerPlayerId: position.viewerPlayerId,
@@ -151,7 +118,7 @@ export function executeCommand(
       players,
       playerStates: Object.fromEntries(hands.map((hand) => [hand.playerId, hand])),
       round,
-      events: events.map(decodeRoundEvent),
+      events,
       scoreBreakdowns: scores && breakdownsByPlayer(scores),
     };
   });

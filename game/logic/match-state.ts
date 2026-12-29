@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
 
+import { RoundEvent } from "./latest-round-event";
 import { PlayerRoundState, RoundRuntime } from "./round-state";
 
 const SeatedPlayer = Schema.Struct({
@@ -10,13 +11,6 @@ const SeatedPlayer = Schema.Struct({
   colorId: Schema.optionalKey(Schema.String),
   seatIndex: Schema.Number,
   totalScore: Schema.Number,
-});
-
-const LatestEvent = Schema.Struct({
-  eventType: Schema.String,
-  actorPlayerId: Schema.NullOr(Schema.String),
-  targetPlayerId: Schema.NullOr(Schema.String),
-  payload: Schema.Unknown,
 });
 
 const CompletedRound = Schema.Struct({
@@ -39,7 +33,7 @@ export const MatchState = Schema.Struct({
   players: Schema.Array(SeatedPlayer),
   round: Schema.NullOr(RoundRuntime),
   hands: Schema.Array(PlayerRoundState),
-  latestEvent: Schema.NullOr(LatestEvent),
+  latestEvent: Schema.NullOr(RoundEvent),
   completedRounds: Schema.Array(CompletedRound),
 });
 export type MatchState = (typeof MatchState)["Type"];
