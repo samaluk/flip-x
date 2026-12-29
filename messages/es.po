@@ -16,6 +16,36 @@ msgctxt "BuildFooter.Nrj5Uh"
 msgid "Build unavailable"
 msgstr "Compilación no disponible"
 
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.e_6mlg"
+msgid "Please enter your name."
+msgstr "Escribe tu nombre."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.aURH8N"
+msgid "Name must be 20 characters or less."
+msgstr "El nombre debe tener 20 caracteres o menos."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.AbM0BV"
+msgid "Session not available."
+msgstr "Sesión no disponible."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.QFyPhb"
+msgid "Please enter a 4-character code."
+msgstr "Introduce un código de 4 caracteres."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.pQvtX8"
+msgid "Could not join the game."
+msgstr "No se pudo unir a la partida."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.c1GqDU"
+msgid "Could not create the match."
+msgstr "No se pudo crear la partida."
+
 #: app/[locale]/layout.tsx
 msgctxt "Metadata.a05Y4b"
 msgid "flip-x"
@@ -25,36 +55,6 @@ msgstr "flip-x"
 msgctxt "Metadata.UynQpB"
 msgid "Shared-table web app for playing flip-x with live scoring."
 msgstr "Aplicación web de mesa compartida para jugar a flip-x con puntuación en vivo."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.e_6mlg"
-msgid "Please enter your name."
-msgstr "Escribe tu nombre."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.aURH8N"
-msgid "Name must be 20 characters or less."
-msgstr "El nombre debe tener 20 caracteres o menos."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.AbM0BV"
-msgid "Session not available."
-msgstr "Sesión no disponible."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.QFyPhb"
-msgid "Please enter a 4-character code."
-msgstr "Introduce un código de 4 caracteres."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.pQvtX8"
-msgid "Could not join the game."
-msgstr "No se pudo unir a la partida."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.c1GqDU"
-msgid "Could not create the match."
-msgstr "No se pudo crear la partida."
 
 #: app/global-not-found.tsx
 msgctxt "NotFoundPage.ggGfHP"

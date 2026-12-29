@@ -25,7 +25,7 @@ priv struct HomeEffects {
     name: Option<str>,
     color: Option<str>,
     toast: Option<str>,
-    failure: Option<std.json.Value>,
+    failure: Option<Failure>,
     navigate: Option<str>,
 }
 
@@ -38,6 +38,7 @@ priv struct Home {
     opened: bool,
     busy: bool,
     lobby: Option<str>,
+    lookup: Option<str>,
     viewer: Option<str>,
     table: Option<str>,
     owner: Option<str>,
@@ -64,15 +65,24 @@ priv struct HomeEvent {
     missing: Option<bool>,
     match_id: Option<str>,
     id: Option<str>,
-    failure: Option<std.json.Value>,
+    failure: Option<Failure>,
+}
+
+priv fn entry_form(h: Home, name: str, color: str, players: Option<Vec<BrowserPlayer>>) -> SetupView {
+    setup(SetupInput {
+        name: h.draft.clone().unwrap_or(name.clone()), color: color.clone(),
+        code: h.lobby.clone(), lobby: h.lobby.clone(), players: players.clone(), opened: h.opened,
+        session: h.viewer.clone(), used: h.used.clone(), busy: h.busy,
+    })
+}
+
+priv fn home_page(h: Home, saved: str, color: str, blocked: bool) -> Node {
+    let view = entry_form(h,saved,color,.None)
+    home_view(view,h.draft.clone().unwrap_or(saved.clone()),form_code(h.lobby),h.viewer.is_some(),blocked)
 }
 
 priv fn submit_home(mut h: Home, event: HomeEvent) {
-    let view = setup(SetupInput {
-        name: event.name.clone().unwrap_or(""), color: event.color.clone().unwrap_or(""),
-        code: h.lobby.clone(), lobby: h.lobby.clone(), players: event.players.clone(), opened: h.opened,
-        session: h.viewer.clone(), used: h.used.clone(), busy: h.busy, ready: h.ready.clone(),
-    })
+    let view = entry_form(h,event.name.clone().unwrap_or(""),event.color.clone().unwrap_or(""),event.players)
     if view.issue == .Some("code") || view.selected_color_id.is_some() {
         h.effects.toast = view.issue.clone()
     }
@@ -109,7 +119,7 @@ priv fn finish_home(mut h: Home, event: HomeEvent) {
     }
     if event.failure is .Some(error) {
         h.effects.failure = .Some(error.clone())
-        if color is .Some(c) && (try error.get("_tag")).ok() is .Some(tag) && tag.as_str() == .Some("PlayerColorAlreadyTaken") {
+        if color is .Some(c) && error.reason == .PlayerColorAlreadyTaken {
             if !h.used.contains(c) { h.used.push(c.clone()) }
             h.revision += 1
         }
@@ -122,7 +132,7 @@ priv fn finish_home(mut h: Home, event: HomeEvent) {
 }
 
 priv fn home(move state: Option<Home>, move event: HomeEvent) -> Home {
-    let next = state.unwrap_or(Home { opened: false, busy: false, lobby: .None, viewer: .None,
+    let next = state.unwrap_or(Home { opened: false, busy: false, lobby: .None, lookup: .None, viewer: .None,
         table: .None, owner: .None, draft: .None, seat: .None, used: [],
         revision: 0, pending: .None, ready: .None, effects: no_effects() })
     // A second submit in the same batch must not erase the accepted preference write.
@@ -150,11 +160,11 @@ priv fn home(move state: Option<Home>, move event: HomeEvent) -> Home {
             next.lobby = event.code
             next.viewer = event.session
         }
-        "open" | "code" | "cancel" | "session" => {
+        "open" | "context" | "cancel" => {
             if event.kind == "open" { next.opened = true }
             if event.kind == "cancel" { next.opened = false }
-            if event.kind == "session" { next.viewer = event.session }
-            else { next.lobby = event.code }
+            if event.kind == "context" { next.viewer = event.session }
+            next.lobby = event.code
             next.revision += 1
             next.used = []
             next.busy = false
@@ -167,7 +177,9 @@ priv fn home(move state: Option<Home>, move event: HomeEvent) -> Home {
             if event.used is .Some(used) { next.used = used.clone() }
             if next.pending is .Some(guest) {
                 if event.used.is_none() {
-                    next.effects.toast = .Some(if event.missing == .Some(true) { "missing" } else { "join" })
+                    if event.missing == .Some(true) {
+                        next.effects.failure = .Some(failure(.LobbyNotFound,.None,.None,.None,.None,.None))
+                    } else { next.effects.toast = .Some("join") }
                 }
                 next.ready = resolve_join(guest, event)
                 next.pending = .None
@@ -177,6 +189,8 @@ priv fn home(move state: Option<Home>, move event: HomeEvent) -> Home {
         "finish" => if current { finish_home(mut next, event) }
         _ => {}
     }
+    let code = form_code(next.lobby)
+    next.lookup = if valid_code(code) && next.viewer.is_some() && next.ready.is_none() { .Some(code) } else { .None }
     next
 }
 
@@ -191,7 +205,6 @@ priv struct SetupInput {
     session: Option<str>,
     used: Vec<str>,
     busy: bool,
-    ready: Option<HomeCommand>,
 }
 
 @derive(std.Json)
@@ -241,7 +254,6 @@ priv fn select_color(preferred: str, used: Vec<str>) -> Option<str> {
 priv struct SetupView {
     @std.Json(rename_all: "camelCase") form: str,
     disabled: bool,
-    lookup: Option<str>,
     used_color_ids: Vec<str>,
     selected_color_id: Option<str>,
     issue: Option<str>,
@@ -275,7 +287,6 @@ priv fn setup(input: SetupInput) -> SetupView {
     let form = SetupView {
         form: if input.players.is_some() { "seat" } else if joining { "join" } else { "create" },
         disabled: color.is_none() || input.busy || name.is_empty() || input.session.is_none() || (joining && !valid),
-        lookup: if valid && input.session.is_some() && input.ready.is_none() { .Some(code.clone()) } else { .None },
         used_color_ids: used, selected_color_id: color.clone(), issue, create: .None, join: .None, seat: .None,
     }
     if !form.disabled && form.issue.is_none() && input.session is .Some(id) && color is .Some(chosen) {

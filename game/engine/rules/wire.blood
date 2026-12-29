@@ -166,7 +166,7 @@ priv enum RequestWire {
     Preferences { color: Option<str> },
     Session { observation: str, attempted: bool },
     SessionHelp,
-    HomePage { view: SetupView, name: str, code: str, ready: bool, blocked: Option<bool> },
+    HomePage { state: Home, saved: str, color: str, blocked: bool },
     MatchPage { snapshot: BrowserTable, fields: JoinFields, feedback: Option<Clipboard>, busy: bool, starting: bool, id: str, display: TableDisplay },
     Code { code: str, feedback: Option<Clipboard> },
     Copy { state: Option<Clipboard>, event: CopyEvent },
@@ -507,7 +507,7 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Preferences { color } => .Preferences { name: "", color: preferred_color(color.unwrap_or("")) }
         .Session { observation, attempted } => .Session { plan: session_plan(observation, attempted) }
         .SessionHelp => .Tree { root: div("mx-auto w-full max-w-md px-4 pbs-16 pbe-8",[session_help()]) }
-        .HomePage { view, name, code, ready, blocked } => .Tree { root: home_view(view, name, code, ready, blocked == .Some(true)) }
+        .HomePage { state, saved, color, blocked } => .Tree { root: home_page(state,saved,color,blocked) }
         .MatchPage { snapshot, fields, feedback, busy, starting, id, display } => .Tree { root: match_page(snapshot,fields,feedback,busy,starting,id,display) }
         .Code { code, feedback } => .Tree { root: lobby_code(code,copied(feedback,"code")) }
         .Copy { state, event } => .Copy { plan: clipboard(move state, move event) }

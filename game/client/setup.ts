@@ -3,7 +3,7 @@ import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { callEngine } from "@/game/logic/wasm-module";
 import { AppErrorSchema, type AppError } from "@/shared/lib/errors/domain";
 import { RequestEnvelope } from "@/game/protocol/match-protocol";
-import { CreateMatchBody } from "@/game/protocol/match-http";
+import { CreateMatchBody, RequestBody } from "@/game/protocol/match-http";
 import { isPlayerColorId, type PlayerColorId } from "@/shared/lib/player-colors";
 
 const Guest = Schema.Struct({
@@ -13,14 +13,13 @@ const Guest = Schema.Struct({
   playerColorId: Schema.String,
 });
 const JoinCommand = Schema.Struct({
-  id: Schema.String,
-  matchId: Schema.String,
-  sessionId: Schema.String,
+  ...RequestBody.fields,
   request: Schema.Struct({
     type: Schema.Literal("JOIN"),
     playerName: Schema.String,
     playerColorId: Schema.String,
   }),
+  matchId: Schema.String,
 });
 export type JoinCommand = typeof JoinCommand.Type;
 
@@ -29,6 +28,7 @@ const Home = Schema.Struct({
   opened: Schema.Boolean,
   used: Schema.Array(Schema.String),
   lobby: Schema.NullOr(Schema.String),
+  lookup: Schema.NullOr(Schema.String),
   revision: Schema.Number,
   viewer: Schema.NullOr(Schema.String),
   table: Schema.NullOr(Schema.String),
@@ -39,7 +39,7 @@ const Home = Schema.Struct({
     name: Schema.NullOr(Schema.String),
     color: Schema.NullOr(Schema.String),
     toast: Schema.NullOr(
-      Schema.Literals(["code", "empty", "too_long", "no_session", "create", "join", "missing"]),
+      Schema.Literals(["code", "empty", "too_long", "no_session", "create", "join"]),
     ),
     failure: Schema.NullOr(AppErrorSchema),
     navigate: Schema.NullOr(Schema.String),
@@ -59,11 +59,9 @@ const decodeHome = Schema.decodeUnknownSync(
 export function updateHome(
   state: typeof Home.Type | undefined,
   event:
-    | { kind: "init"; code: string | null; session?: string }
+    | { kind: "init" | "context"; code: string | null; session?: string }
     | { kind: "table"; matchId: string; session?: string }
     | { kind: "edit"; name: string }
-    | { kind: "session"; session?: string }
-    | { kind: "code"; code: string | null }
     | { kind: "open" | "cancel" }
     | {
         kind: "submit";
@@ -98,7 +96,6 @@ const decodeSetup = Schema.decodeUnknownSync(
       view: Schema.Struct({
         form: Schema.Literals(["create", "join", "seat"]),
         disabled: Schema.Boolean,
-        lookup: Schema.NullOr(Schema.String),
         usedColorIds: Schema.Array(Schema.String),
         selectedColorId: Schema.NullOr(Schema.String),
         issue: Schema.NullOr(Schema.Literals(["empty", "too_long", "no_session", "code"])),
@@ -120,21 +117,11 @@ export function setupScreen(input: {
   code?: string | null;
   opened?: boolean;
   busy?: boolean;
-  ready?: typeof Home.Type.ready;
 }) {
   const {
     setup: { view },
   } = decodeSetup(
-    callEngine({
-      setup: {
-        input: {
-          used: [],
-          busy: false,
-          opened: false,
-          ...input,
-        },
-      },
-    }),
+    callEngine({ setup: { input: { used: [], busy: false, opened: false, ...input } } }),
   );
   const { selectedColorId } = view;
   if (selectedColorId !== null && !isPlayerColorId(selectedColorId))

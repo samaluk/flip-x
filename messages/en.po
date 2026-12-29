@@ -16,6 +16,36 @@ msgctxt "BuildFooter.Nrj5Uh"
 msgid "Build unavailable"
 msgstr "Build unavailable"
 
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.e_6mlg"
+msgid "Please enter your name."
+msgstr "Please enter your name."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.aURH8N"
+msgid "Name must be 20 characters or less."
+msgstr "Name must be 20 characters or less."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.AbM0BV"
+msgid "Session not available."
+msgstr "Session not available."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.QFyPhb"
+msgid "Please enter a 4-character code."
+msgstr "Please enter a 4-character code."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.pQvtX8"
+msgid "Could not join the game."
+msgstr "Could not join the game."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.c1GqDU"
+msgid "Could not create the match."
+msgstr "Could not create the match."
+
 #: app/[locale]/layout.tsx
 msgctxt "Metadata.a05Y4b"
 msgid "flip-x"
@@ -25,36 +55,6 @@ msgstr "flip-x"
 msgctxt "Metadata.UynQpB"
 msgid "Shared-table web app for playing flip-x with live scoring."
 msgstr "Shared-table web app for playing flip-x with live scoring."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.e_6mlg"
-msgid "Please enter your name."
-msgstr "Please enter your name."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.aURH8N"
-msgid "Name must be 20 characters or less."
-msgstr "Name must be 20 characters or less."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.AbM0BV"
-msgid "Session not available."
-msgstr "Session not available."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.QFyPhb"
-msgid "Please enter a 4-character code."
-msgstr "Please enter a 4-character code."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.pQvtX8"
-msgid "Could not join the game."
-msgstr "Could not join the game."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.c1GqDU"
-msgid "Could not create the match."
-msgstr "Could not create the match."
 
 #: app/global-not-found.tsx
 msgctxt "NotFoundPage.ggGfHP"
