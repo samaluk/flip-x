@@ -89,8 +89,10 @@ if the workflow moves. GitHub stores no deployment secrets.
 | `ALCHEMY_STATE_TOKEN` | Separate persistent random bearer token for the state Worker |
 | `POSTHOG_PROJECT_TOKEN` | Optional. Supply the existing project token to retain server analytics |
 
-Generate the two Alchemy values independently in a password manager and keep them across runs.
-No zone, DNS, KV, R2 or account discovery permissions are required. Only the deploy job has `id-token: write`.
+Generate the two Alchemy values independently and keep them in Infisical across runs.
+No zone, DNS, KV, R2 or account discovery permissions are required.
+Within [ci.yml](./.github/workflows/ci.yml), only the deploy job has `id-token: write`.
+Pullfrog can also request an OIDC token, but its workflow does not match the Infisical trust policy.
 Keep this project dedicated to Worker deployment. Never set `IMPORT_TOKEN` or `ALLOW_STACKED_DECKS` in production.
 
 For an offline check, run `pnpm exec vp run build:worker`. This extracts the committed engine
