@@ -7,11 +7,30 @@ Use `PORT=0` to pick a free loopback port.
 
 ## Build and verify
 
-Run `./blood/flipx verify` from the repository root with mise, Clang 16+ and LLD installed.
-Use `./blood/flipx check` for type checking and lint or `./blood/flipx test` for native tests.
-Run `./blood/flipx loopback` for the two-client transport and restart checks alone.
-Verification includes the release server and browser WebAssembly builds.
-The loopback suite uses two ephemeral ports and deletes its private directory on exit.
+Run `./blood/flipx verify` from the repository root with Git, mise, Clang 16+, LLD
+and a local Chromium, Chrome or chrome-headless-shell. The runner uses `CHROMIUM`
+when set, then searches PATH, then looks for the newest Linux headless shell in
+`${XDG_CACHE_HOME:-$HOME/.cache}/ms-playwright`. It starts the executable directly.
+Verification runs the following checks sequentially and shares one release build.
+
+| Command | Coverage |
+| --- | --- |
+| `./blood/flipx check` | Type checking, lint, source checks and catalog parity |
+| `./blood/flipx test` | Native tests and every card in the five recorded shuffles |
+| `./blood/flipx loopback` | Two clients, HTTP watches, WebSocket bursts, persistence and restart |
+| `./blood/flipx e2e` | Loopback checks and a bilingual Chromium match with two profiles, offline retry, blocked storage and reload |
+| `./blood/flipx visual` | Fixed tables, late entry, all card families, a full room, motion preferences and pixel comparisons |
+
+The native Blood driver uses Chromium's DevTools protocol for keyboard and pointer
+input, accessibility checks and screenshots. Each run uses ephemeral loopback ports,
+private room data and temporary browser profiles. The visual suite creates valid
+rooms before the server starts. There is no fixture route on the server.
+
+Screenshots land in `blood/dist/screens/`. Compare them with the two Linux Chrome
+161 [reference images](checks/fixtures/) before updating either baseline. Both
+dimensions must match. At most 0.5% of pixels may differ by more than 48 in
+any RGBA channel.
+
 The runner installs the locked Blood compiler and WASI SDK. It runs `blood pkg fetch`
 to populate an empty package cache before running checks and builds with `--frozen`.
 Set `BLOOD_CC` to the host Clang executable if it is outside your PATH.

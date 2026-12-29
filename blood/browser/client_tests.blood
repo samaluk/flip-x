@@ -118,6 +118,34 @@ test "navigating away and back adopts a pending create only for the original bro
     }
 }
 
+test "joining an invite keeps Home from restoring an older create" {
+    for cached in [true, false] {
+        let s = client()
+        let c = web.Cmds.new<Msg>()
+        submit(mut s, false, mut c)
+        let pending = s.request.clone().get()?.id
+        let reply = std.json.encode(created()?)
+        assert receive(mut s, .PopState("/?code=ABCD"), mut c)
+        assert stored(mut s, 1, ALICE, mut c)
+        if cached { assert !receive(mut s, okay(pending, reply), mut c) }
+        submit(mut s, false, mut c)
+        let lookup = s.request.clone().get()?
+        assert lookup.purpose == .Confirm && receive(mut s, okay(lookup.id, "[\"pink\"]"), mut c)
+        let request = s.request.clone().get()?
+        let join = std.json.decode<flipx.Submission>(request.body)?
+        let room = flipx.Room.create("ABCD", BOB, flipx.Profile { name: "Luz", color: "pink" })?
+        let joined = room.decide(ALICE, join, 1, 0)?
+        let ack = flipx.Accepted { id: join.id, version: 0, snapshot: joined.snapshot(ALICE, 3) }
+        assert receive(mut s, okay(request.id, std.json.encode(ack)), mut c)
+        assert s.room == "ABCD" && s.snapshot.clone().get()?.viewer == .Some(1)
+        if !cached { assert !receive(mut s, okay(pending, reply), mut c) }
+        assert on(mut s, .Home, web.Event.text(0, ""), mut c)
+        assert stored(mut s, 1, ALICE, mut c)
+        assert s.room.is_empty() && s.snapshot.is_none() && s.request.is_none()
+        assert s.hidden_create.is_none() && s.hidden_result.is_none()
+    }
+}
+
 test "a canceled create, a stale color preview and a full lobby cannot steal a newer join" {
     let c = web.Cmds.new<Msg>()
     let s = client()

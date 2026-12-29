@@ -1,0 +1,240 @@
+namespace checks
+
+priv service DevTools {
+    fn call(page: str, method: str, params: str) -> str fails { Failed }
+}
+
+priv linear struct Browser {
+    socket: http.WsConn
+    counter: u64 = 0
+}
+
+priv fn disconnect(move state: std.sync.Mutex<Browser>) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } {
+    let Browser { socket, .. } = std.sync.Mutex.into_inner(move state)
+    socket.close(http.WsClose.normal(), 200)
+}
+
+priv fn command(mut browser: Browser, page: str, method: str, params: str) -> str
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random }
+    fails { Failed, http.WsConnError, std.json.Bad } {
+    browser.counter += 1
+    let id = browser.counter
+    let target = if page.is_empty() { "" } else { ",\"sessionId\":${std.json.encode(page)}" }
+    let request = "{\"id\":$id,\"method\":\"$method\",\"params\":$params$target}"
+    let until = deadline()
+    browser.socket.send_text(request, until)?
+    while std.sys.Clock.now() < until {
+        let raw = message(mut browser.socket)?
+        let event = std.json.Cursor.new(raw)
+        if event.opt_str("method")? == .Some("Runtime.exceptionThrown") {
+            fail Failed { detail: "Unhandled page exception $raw" }
+        }
+        if event.opt_u64("id")? != .Some(id) { continue }
+        if event.get_field("error")?.is_some() { fail Failed { detail: "$method $raw" } }
+        return std.text.from_utf8_lossy(event.field("result")?.raw()?)
+    }
+    fail Failed { detail: "Timed out waiting for $method" }
+}
+
+priv layer Chromium(move state: std.sync.Mutex<Browser>): DevTools needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } {
+    defer disconnect(move state)
+
+    fn call(page: str, method: str, params: str) -> str fails { Failed } {
+        let response: Result<str, Failed> = std.sync.Mutex.with(state) { mut browser =>
+            let result = command(mut browser, page, method, params) catch {
+                Failed { detail } => return Result.Err(Failed { detail })
+                _ => return Result.Err(Failed { detail: "DevTools protocol failure in $method" })
+            }
+            Result.Ok(result)
+        }
+        match move response { .Ok(payload) => payload, .Err(error) => fail error }
+    }
+}
+
+pub struct Tab {
+    session: str
+    context: str
+}
+
+priv fn string(raw: str, key: str) -> str fails { Failed } {
+    let value = std.json.Cursor.new(raw).field(key) ?? fail Failed { detail: "Missing $key in $raw" }
+    value.as_str() catch {
+        _ => fail Failed { detail: "No $key in $raw" }
+    }
+}
+
+pub fn Tab.call(t: Tab, method: str, params: str = "{}") -> str needs { DevTools } fails { Failed } {
+    DevTools.call(t.session, method, params)?
+}
+
+pub fn Tab.open() -> Tab needs { DevTools } fails { Failed } {
+    let context = string(DevTools.call("", "Target.createBrowserContext", "{\"disposeOnDetach\":true}")?, "browserContextId")?
+    let result = DevTools.call("", "Target.createTarget", "{\"url\":\"about:blank\",\"browserContextId\":\"$context\"}")?
+    let target = string(result, "targetId")?
+    let attached = DevTools.call("", "Target.attachToTarget", "{\"targetId\":\"$target\",\"flatten\":true}")?
+    let t = Tab { session: string(attached, "sessionId")?, context }
+    let _ = t.call("Page.enable")?
+    let _ = t.call("Runtime.enable")?
+    let _ = t.call("Emulation.setEmulatedMedia", "{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"reduce\"}]}")?
+    t
+}
+
+pub fn Tab.size(t: Tab, width: u64, height: u64) needs { DevTools } fails { Failed } {
+    let _ = t.call("Emulation.setDeviceMetricsOverride", "{\"width\":$width,\"height\":$height,\"deviceScaleFactor\":1,\"mobile\":false}")?
+}
+
+pub fn Tab.visit(t: Tab, url: str) needs { DevTools } fails { Failed, std.json.Bad } {
+    let response = t.call("Page.navigate", "{\"url\":${std.json.encode(url)}}")?
+    if std.json.Cursor.new(response).opt_str("errorText")? is .Some(error) {
+        fail Failed { detail: "Could not load $url · $error" }
+    }
+}
+
+pub fn Tab.languages(t: Tab, accept: str) needs { DevTools } fails { Failed } {
+    let _ = t.call("Network.enable")?
+    let _ = t.call("Network.setExtraHTTPHeaders", "{\"headers\":{\"Accept-Language\":${std.json.encode(accept)}}}")?
+}
+
+pub fn Tab.find(t: Tab, selector: str) -> u64 needs { DevTools } fails { Failed, std.json.Bad } {
+    let raw = t.call("DOM.getDocument", "{\"depth\":0}")?
+    let root = std.json.Cursor.new(raw).field("root")?.field("nodeId")?.as_u64()?
+    let query = "{\"nodeId\":$root,\"selector\":${std.json.encode(selector)}}"
+    let found = t.call("DOM.querySelector", query) catch {
+        Failed { detail } => {
+            if detail.contains("Could not find node with given id") { return 0 }
+            fail Failed { detail }
+        }
+    }
+    std.json.Cursor.new(found).field("nodeId")?.as_u64()?
+}
+
+pub fn Tab.html(t: Tab, selector: str) -> str needs { DevTools } fails { Failed, std.json.Bad } {
+    let id = t.find(selector)?
+    if id == 0 { return "" }
+    string(t.call("DOM.getOuterHTML", "{\"nodeId\":$id}")?, "outerHTML")?
+}
+
+pub fn Tab.await_node(t: Tab, selector: str) -> u64 needs { DevTools, std.sys.Clock } fails { Failed, std.json.Bad } {
+    let end = deadline()
+    loop {
+        let id = t.find(selector)?
+        if id != 0 { return id }
+        if std.sys.Clock.now() >= end {
+            let page = t.html("main")?
+            let preview = page.split("</header>")[0].clone()
+            fail Failed { detail: "Missing $selector in $preview" }
+        }
+        std.sys.Clock.sleep(std.time.millis(40))
+    }
+}
+
+pub fn Tab.focus(t: Tab, selector: str) needs { DevTools, std.sys.Clock } fails { Failed, std.json.Bad } {
+    let id = t.await_node(selector)?
+    let _ = t.call("DOM.focus", "{\"nodeId\":$id}")?
+}
+
+pub fn Tab.type_text(t: Tab, selector: str, text: str) needs { DevTools, std.sys.Clock } fails { Failed, std.json.Bad } {
+    t.focus(selector)?
+    let _ = t.call("Input.dispatchKeyEvent", "{\"type\":\"keyDown\",\"key\":\"a\",\"modifiers\":2,\"windowsVirtualKeyCode\":65,\"commands\":[\"selectAll\"]}")?
+    let _ = t.call("Input.dispatchKeyEvent", "{\"type\":\"keyUp\",\"key\":\"a\",\"windowsVirtualKeyCode\":65}")?
+    let _ = t.call("Input.insertText", "{\"text\":${std.json.encode(text)}}")?
+}
+
+pub fn Tab.press(t: Tab, key: str, number: u64) needs { DevTools } fails { Failed } {
+    let text = if key == "Enter" { ",\"text\":\"\\r\"" } else if key == " " { ",\"text\":\" \"" } else { "" }
+    let body = "\"key\":\"$key\",\"windowsVirtualKeyCode\":$number"
+    let _ = t.call("Input.dispatchKeyEvent", "{\"type\":\"keyDown\",$body$text}")?
+    let _ = t.call("Input.dispatchKeyEvent", "{\"type\":\"keyUp\",$body}")?
+}
+
+pub fn Tab.click(t: Tab, selector: str) needs { DevTools, std.sys.Clock } fails { Failed, std.json.Bad } {
+    let id = t.await_node(selector)?
+    let _ = t.call("DOM.scrollIntoViewIfNeeded", "{\"nodeId\":$id}")?
+    let box = t.call("DOM.getBoxModel", "{\"nodeId\":$id}")?
+    let corners = std.json.Cursor.new(box).field("model")?.field("border")?.decode<Vec<f64>>()?
+    let x = (corners[0] + corners[4]) / 2.0
+    let y = (corners[1] + corners[5]) / 2.0
+    let point = "\"x\":$x,\"y\":$y,\"button\":\"left\",\"clickCount\":1"
+    let _ = t.call("Input.dispatchMouseEvent", "{\"type\":\"mousePressed\",$point}")?
+    let _ = t.call("Input.dispatchMouseEvent", "{\"type\":\"mouseReleased\",$point}")?
+}
+
+pub fn Tab.capture(t: Tab, name: str) needs { DevTools, std.sys.Fs, std.sys.Clock }
+    fails { Failed, std.sys.IoError, std.json.Bad, std.Malformed } {
+    std.sys.Clock.sleep(std.time.millis(120))
+    let metrics = t.call("Page.getLayoutMetrics")?
+    let page = std.json.Cursor.new(metrics)
+    let width = page.field("cssContentSize")?.field("width")?.as_u64()?
+    let viewport = page.field("cssLayoutViewport")?.field("clientWidth")?.as_u64()?
+    check(width <= viewport, "$name overflows horizontally by page width $width with viewport $viewport")?
+    let png = string(t.call("Page.captureScreenshot", "{\"captureBeyondViewport\":true,\"format\":\"png\"}")?, "data")?
+    std.sys.Fs.write("dist/screens/$name.png", std.enc.base64_decode_vec(png, .Standard)?)?
+}
+
+pub fn Tab.value(t: Tab, selector: str) -> str needs { DevTools, std.sys.Clock } fails { Failed, std.json.Bad } {
+    let id = t.await_node(selector)?
+    let tree = t.call("Accessibility.getPartialAXTree", "{\"nodeId\":$id,\"fetchRelatives\":false}")?
+    let node = std.json.Cursor.new(tree).field("nodes")?.index(0)?
+    if node.get_field("value")?.is_none() {
+        check(node.field("role")?.field("value")?.as_str()? == "textbox", "Expected a textbox at $selector")?
+        return ""
+    }
+    node.field("value")?.field("value")?.as_str()?
+}
+
+pub fn Tab.clipboard(t: Tab, origin: str, enabled: bool) needs { DevTools } fails { Failed } {
+    let _ = t.call("Page.bringToFront")?
+    let _ = DevTools.call("", "Browser.resetPermissions", "{\"browserContextId\":\"${t.context}\"}")?
+    let location = "\"origin\":\"http://$origin\",\"browserContextId\":\"${t.context}\""
+    if enabled {
+        let _ = DevTools.call("", "Browser.grantPermissions", "{$location,\"permissions\":[\"clipboardReadWrite\",\"clipboardSanitizedWrite\"]}")?
+    } else {
+        let permission = "{\"name\":\"clipboard-write\"}"
+        let _ = DevTools.call("", "Browser.setPermission", "{$location,\"permission\":$permission,\"setting\":\"denied\"}")?
+    }
+}
+
+pub fn Tab.enter(t: Tab, selector: str) needs { DevTools, std.sys.Clock } fails { Failed, std.json.Bad } {
+    t.focus(selector)?
+    t.press("Enter", 13)?
+}
+
+pub fn Tab.offline(t: Tab, offline: bool) needs { DevTools } fails { Failed } {
+    let _ = t.call("Network.enable")?
+    let _ = t.call("Network.emulateNetworkConditions", "{\"offline\":$offline,\"latency\":0,\"downloadThroughput\":-1,\"uploadThroughput\":-1}")?
+}
+
+pub fn Tab.revisit(t: Tab, url: str) needs { DevTools, std.sys.Clock } fails { Failed, std.json.Bad } {
+    t.visit("about:blank")?
+    let _ = t.await_node("body:empty")?
+    t.visit(url)?
+}
+
+pub fn Tab.history(t: Tab, forward: bool) needs { DevTools } fails { Failed, std.json.Bad } {
+    let raw = t.call("Page.getNavigationHistory")?
+    let nav = std.json.Cursor.new(raw)
+    let current = nav.field("currentIndex")?.as_u64()?
+    check(forward || current > 0, "no prior page")?
+    let index = if forward { current + 1 } else { current - 1 }
+    let id = nav.field("entries")?.index(index)?.field("id")?.as_i64()?
+    let _ = t.call("Page.navigateToHistoryEntry", "{\"entryId\":$id}")?
+}
+
+priv fn area(origin: str) -> str {
+    "\"storageId\":{\"securityOrigin\":\"http://$origin\",\"isLocalStorage\":true}"
+}
+
+pub fn Tab.session_id(t: Tab, origin: str) -> str needs { DevTools } fails { Failed, std.json.Bad } {
+    let _ = t.call("DOMStorage.enable")?
+    let data = t.call("DOMStorage.getDOMStorageItems", "{${area(origin)}}")?
+    let items = std.json.Cursor.new(data).field("entries")?.decode<Vec<Vec<str>>>()?
+    for entry in items {
+        if entry.len() == 2 && entry[0] == "flip-x.anonymous-session-id" { return entry[1].clone() }
+    }
+    fail Failed { detail: "Missing saved session" }
+}
+
+pub fn Tab.set_session(t: Tab, origin: str, value: str) needs { DevTools } fails { Failed } {
+    let payload = "{${area(origin)},\"key\":\"flip-x.anonymous-session-id\",\"value\":${std.json.encode(value)}}"
+    let _ = t.call("DOMStorage.setDOMStorageItem", payload)?
+}

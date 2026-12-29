@@ -1,5 +1,8 @@
 namespace checks
 
+priv const HOST: str = "91cfa9203afdfc35664c0730ebaaf647"
+priv const GUEST: str = "0bb3a81a-b679-434b-8fed-bfeca8eb6dc8"
+
 @derive(Show)
 priv struct Failed { detail: str }
 
@@ -23,12 +26,15 @@ priv fn run()
     needs { http.Client, http.HostLookup, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll,
         std.sys.Clock, std.sys.Random, std.sys.Stdio, std.sys.TlsRoots }
     fails { Failed, http.ClientError, http.WsConnError, std.sys.IoError, std.Malformed, std.Overflow, std.json.Bad, http.InvalidHeader } {
+    let phase = std.sys.Env.var("CHECK_PHASE") ?? "play"
+    if phase == "shuffles" { return shuffles()? }
+    if phase == "fixtures" { return fixtures()? }
     let port = std.num.parse_u64(std.sys.Env.var("PORT") ?? fail Failed { detail: "Missing test port" })?
     check(port > 0 && port <= 65535, "invalid test port")?
     let origin = "127.0.0.1:$port"
-    let mara = Session { origin: origin.clone(), token: "91cfa9203afdfc35664c0730ebaaf647" }
-    let luz = Session { origin, token: "0bb3a81a-b679-434b-8fed-bfeca8eb6dc8" }
-    let phase = std.sys.Env.var("CHECK_PHASE") ?? "play"
+    if phase == "browser" || phase == "blocked" || phase == "visual" { return browser(origin, phase)? }
+    let mara = Session { origin: origin.clone(), token: HOST }
+    let luz = Session { origin, token: GUEST }
     let path = std.sys.Env.var("CHECK_STATE") ?? fail Failed { detail: "Missing restart path" }
     let directory = std.sys.Env.var("FLIPX_DATA") ?? fail Failed { detail: "Missing room directory" }
     if std.sys.Fs.try_lock_path(std.path.join(directory, "owner.lock"))? is .Some(lock) {

@@ -1,0 +1,100 @@
+namespace checks
+
+priv fn compare_pixels(name: str) needs { std.sys.Fs, std.sys.Stdio } fails { Failed, std.sys.IoError } {
+    let path = "checks/fixtures/$name.png"
+    let saved = std.sys.Fs.read(path) ?? fail Failed { detail: "Missing baseline $path" }
+    let recent = std.sys.Fs.read("dist/screens/$name.png")?
+    let a = image.png_decode(saved, image.Caps.default(), .Libpng) ?? fail Failed { detail: "Invalid $path" }
+    let b = image.png_decode(recent, image.Caps.default(), .Libpng) ?? fail Failed { detail: "Invalid captured $name" }
+    check(a.w == b.w && a.h == b.h, "$name changed size to ${b.w} × ${b.h}")?
+    let diff = image.diff(a, b, image.DiffOptions.within(48)) ?? fail Failed { detail: "Invalid RGBA data for $name" }
+    let count = diff.total_pixels()
+    let changed = diff.mismatched
+    check(count > 0 && changed * 200 <= count, "$name differs at $changed of $count pixels")?
+    std.sys.Stdio.eprintln("ok  $name · $changed of $count pixels outside color tolerance")
+}
+
+@derive(std.Json)
+priv struct Property {
+    name: str
+    value: str
+}
+
+priv fn style(t: Tab, selector: str, property: str) -> str
+    needs { DevTools, std.sys.Clock } fails { Failed, std.json.Bad } {
+    let id = t.await_node(selector)?
+    let response = t.call("CSS.getComputedStyleForNode", "{\"nodeId\":$id}")?
+    let computed = std.json.Cursor.new(response).field("computedStyle")?.decode<Vec<Property>>()?
+    for item in computed { if item.name == property { return item.value.clone() } }
+    fail Failed { detail: "No $property at $selector" }
+}
+
+priv fn visual(origin: str) needs { DevTools, std.sys.Fs, std.sys.Clock, std.sys.Stdio }
+    fails { Failed, std.sys.IoError, std.json.Bad, std.Malformed } {
+    let page = Tab.open()?
+    let _ = page.call("DOM.enable")?
+    let _ = page.call("CSS.enable")?
+    page.size(390, 844)?
+    page.visit("http://$origin/")?
+    let _ = page.await_node("main[data-session-ready=true] #playerName")?
+    page.click("#spanish")?
+    let _ = page.await_node("html[lang=es]")?
+    page.capture("inicio")?
+    page.visit("http://$origin/game/LATE")?
+    let _ = page.await_node("main[data-viewer=guest] .claim-seat")?
+    let key = page.session_id(origin)?
+    let draft = "  🙂 Val  "
+    page.type_text("#playerName", draft)?
+    page.set_session(origin, "bad")?
+    let _ = page.await_node(".loading #retry")?
+    page.set_session(origin, key)?
+    page.enter("#retry")?
+    check(page.value("#playerName")? == draft, "draft lost after storage recovery")?
+    page.set_session(origin, GUEST)?
+    let _ = page.await_node("#issue")?
+    let _ = page.await_node(".claim-seat")?
+    check(page.value("#playerName")? == "", "different session inherited a direct join draft")?
+    page.type_text("#playerName", "Val")?
+    page.enter("#submit:enabled")?
+    let _ = page.await_node("main[data-viewer='2'] .own .hint")?
+    check(page.html("#history tbody tr:last-child")?.contains("—"), "late arrival credited with a score")?
+    check(page.find("#hit, #stay, .target")? == 0, "absent player received a turn")?
+    page.capture("late")?
+    std.sys.Stdio.eprintln("ok  Chromium · direct join · draft ownership · late seat without a hand")
+
+    page.visit("http://$origin/game/FULL")?
+    let _ = page.await_node("main[data-viewer=guest] .opponents .lane:nth-child(20)")?
+    check(page.find("#playerName")? == 0, "full table offered a seat")?
+    page.size(1024, 768)?
+    page.capture("full")?
+    page.click("#english")?
+    page.set_session(origin, HOST)?
+    page.size(1280, 1600)?
+    page.visit("http://$origin/game/SHOW")?
+    let _ = page.await_node("main[data-viewer='0'] .own .pending[data-face=freeze]")?
+    let _ = page.await_node(".own .value .zero")?
+    let _ = page.await_node(".own [data-face=second_chance]")?
+    let _ = page.await_node(".compact [data-face=flip_three]")?
+    let _ = page.await_node(".compact [data-pose=busted]")?
+    let _ = page.await_node("#target-1:enabled")?
+    check(page.find("#target-2")? == 0, "busted opponent offered as target")?
+    check(style(page, ".own .playing-card", "animation-name")? == "none", "reduced motion still animates")?
+    page.capture("cards")?
+    page.size(375, 812)?
+    page.capture("cards-mobile")?
+    page.size(1280, 800)?
+    let _ = page.call("Emulation.setEmulatedMedia", "{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"no-preference\"}]}")?
+    check(style(page, ".own .pending .card-face", "animation-name")? == "glow", "action feedback unavailable")?
+    page.enter("#target-1")?
+    for i in 0..5 {
+        let _ = page.await_node("main[data-version='${14 + i}']")?
+        page.enter("#hit:enabled")?
+    }
+    let _ = page.await_node("#next:enabled")?
+    check(element_text(page.html(".own .risk strong")?)? == "111", "seven-card double plus bonus")?
+    check(page.html("#breakdown")?.contains("+15"), "missing seven-card bonus")?
+    page.capture("seven")?
+    std.sys.Stdio.eprintln("ok  Chromium · 20 seats · all card types · motion preferences · Freeze · Flip 7")
+    compare_pixels("inicio")?
+    compare_pixels("cards")?
+}

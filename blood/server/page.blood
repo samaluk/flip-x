@@ -12,17 +12,50 @@ priv fn valid_origin(origin: str) -> bool {
     true
 }
 
+// RFC 9110 §12.4.2 allows at most three fractional digits, so compare thousandths.
+priv fn language_weight(fields: [str]) -> Option<u64> {
+    if fields.len() == 1 { return .Some(1000) }
+    if fields.len() != 2 { return .None }
+    let q = fields[1].trim()
+    if q == "q=0" { return .Some(0) }
+    if q == "q=1" { return .Some(1000) }
+    if q.len() > 7 || !(q.starts_with("q=0.") || q.starts_with("q=1.")) { return .None }
+    let value = if q.starts_with("q=1.") { 1000u64 } else { 0u64 }
+    let scale = 100u64
+    for i in 4..q.len() {
+        let digit = q.byte(i)
+        if digit < '0' || digit > '9' { return .None }
+        value += (digit - '0').to_u64() * scale
+        scale = scale / 10
+    }
+    if value > 1000 { return .None }
+    .Some(value)
+}
+
 priv fn prefer_spanish(cookie: str, accept: str) -> bool {
     for pair in cookie.split(";") {
         if pair.trim() == "NEXT_LOCALE=es" { return true }
         if pair.trim() == "NEXT_LOCALE=en" { return false }
     }
+    let best = 0u64
+    let spanish = false
+    let wildcard = 0u64
+    let has_en = false
+    let has_es = false
     for language in std.text.ascii_lower_str(accept).split(",") {
-        let base = language.trim().split(";")[0].split("-")
-        if base[0] == "es" { return true }
-        if base[0] == "en" { return false }
+        let fields = language.split(";")
+        let .Some(weight) = language_weight(fields) else { continue }
+        let tag = fields[0].trim()
+        if tag == "*" { wildcard = std.num.max(wildcard, weight); continue }
+        let base = tag.split("-")[0]
+        if base == "en" { has_en = true }
+        else if base == "es" { has_es = true }
+        else { continue }
+        if weight > best { best = weight; spanish = base == "es" }
     }
-    false
+    // An explicit range, even q=0, takes precedence over the wildcard.
+    if wildcard > best && has_en != has_es { return !has_es }
+    spanish
 }
 
 priv fn page(req: http.Request, public_origin: str, revision: str) -> http.Outcome needs { std.sys.Fs, std.sys.Random } {
@@ -47,6 +80,23 @@ priv fn font(name: str) -> http.Outcome needs { std.sys.Fs } {
             asset("web/fonts/$name", "font/woff2")
         _ => .Reply(http.Response.status(404))
     }
+}
+
+test "first visit honors language quality weights and skips excluded ranges" {
+    assert !prefer_spanish("", "")
+    assert !prefer_spanish("", "es;q=0, en;q=1")
+    assert !prefer_spanish("", "es;q=0.000")
+    assert prefer_spanish("", "en-US;q=0.125, fr, ES-cl ; Q=0.126")
+    assert !prefer_spanish("", "es;q=0.999, en")
+    assert prefer_spanish("", "es;q=1.000, en;q=1")
+    assert !prefer_spanish("", "en;q=0.7, es;q=0.700")
+    assert prefer_spanish("", "en;q=0, *;q=0.5")
+    assert !prefer_spanish("", "es;q=0, *")
+    assert !prefer_spanish("", "*;q=1, es;q=0.9")
+    assert prefer_spanish("", "*;q=1, en;q=0.1, es;q=0.2")
+    assert prefer_spanish("", "fr, en;q=0., es;q=1.")
+    assert !prefer_spanish("", "es;q=1.1, es;q=0.9999, es;q=bad, en;q=0.001")
+    assert prefer_spanish("NEXT_LOCALE=es", "es;q=0, en;q=1")
 }
 
 test "page locale honors existing preferences and the authority cannot inject markup or change paths" {

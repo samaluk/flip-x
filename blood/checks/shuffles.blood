@@ -1,0 +1,29 @@
+namespace checks
+
+@derive(std.Json)
+priv struct Shuffle {
+    high: u64
+    low: u64
+    @std.Json(rename: "maxNumberCardValue") maximum: i64
+    @std.Json(rename: "cardIds") cards: str
+}
+
+priv fn shuffles() needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.json.Bad, Failed } {
+    let data = std.sys.Fs.read("checks/fixtures/shuffles.json")?
+    let cases = std.json.decode_bytes<Vec<Shuffle>>(data)?
+    check(cases.len() == flipx.MAXIMA.len(), "missing recorded deck")?
+    for i in 0..cases.len() {
+        let record = cases[i]
+        let size = record.maximum
+        check(size == flipx.MAXIMA[i], "unexpected deck $size")?
+        let seed = (record.high << 32) | record.low
+        let deck = flipx.ordered_deck(size)
+        flipx.shuffle(mut deck, mut seed)
+        let ids = record.cards.split(" ")
+        check(deck.len() == ids.len(), "wrong deck size $size")?
+        for j in 0..ids.len() {
+            check(deck[j].id == ids[j], "shuffle 0–$size diverged at card $j")?
+        }
+    }
+    std.sys.Stdio.eprintln("ok  Five seeded decks · exact card order from 0–12 through 0–20")
+}
