@@ -7,21 +7,20 @@ import { promisify } from "node:util";
 
 import { Miniflare, type MiniflareOptions } from "miniflare";
 
+import {
+  compatibilityDate,
+  durableObjects as DURABLE_OBJECTS,
+  workerName as WORKER,
+} from "../../scripts/match-worker.mjs";
 import type { MatchState } from "@/game/logic/match-state";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const WORKER = "flip-x-matches";
-const DURABLE_OBJECTS = {
-  MATCH_ROOMS: "MatchRoom",
-  LOBBY_CODES: "LobbyCode",
-  SESSION_LIMITS: "SessionLimits",
-};
-
 async function bundle() {
   const outDir = await mkdtemp(path.join(tmpdir(), "flip-x-worker-"));
   const wrangler = path.join(ROOT, "node_modules/.bin/wrangler");
   const args = ["deploy", path.join(import.meta.dirname, "workerd-entry.ts"), "--dry-run"];
-  const config = path.join(ROOT, "worker/wrangler.toml");
+  await promisify(execFile)(process.execPath, ["scripts/prepare-worker.mjs"], { cwd: ROOT });
+  const config = path.join(ROOT, ".wrangler/local.json");
   await promisify(execFile)(wrangler, [...args, "--outdir", outDir, "--config", config], {
     cwd: ROOT,
     env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
@@ -113,7 +112,7 @@ export class Workerd {
         {
           config: {
             name: WORKER,
-            compatibilityDate: "2026-12-01",
+            compatibilityDate,
             manifest: { mainModule: "index.js", modules: await bundled },
             env: {
               ...Object.fromEntries(

@@ -56,6 +56,7 @@ export CONVEX_AGENT_MODE=anonymous
 cp -r "$work/old/.convex/local/default" "$work/convex-template"
 
 echo "Bundling the Worker and both clients"
-WRANGLER_SEND_METRICS=false node_modules/.bin/wrangler deploy --config worker/wrangler.toml --dry-run --outdir "$work/worker" >/dev/null
+node scripts/prepare-worker.mjs
+WRANGLER_SEND_METRICS=false node_modules/.bin/wrangler deploy --config .wrangler/local.json --dry-run --outdir "$work/worker" >/dev/null
 node "$here/bundle-clients.mjs"
 bun --conditions=development "$here/make-games.ts"
