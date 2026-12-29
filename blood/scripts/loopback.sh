@@ -2,6 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
+mode=${1:-loopback}
+case $mode in
+  loopback|e2e|visual|verify) ;;
+  *) echo "Unknown suite $mode" >&2; exit 2 ;;
+esac
 sandbox=$(mktemp -d)
 pid=
 export CHECK_STATE="$sandbox/restart.json"
@@ -37,9 +42,17 @@ start_server() {
   echo 'The isolated server failed to listen.' >&2
   exit 1
 }
+if [[ $mode == visual || $mode == verify ]]; then CHECK_PHASE=fixtures dist/checks; fi
 start_server
-CHECK_PHASE=play dist/checks
-stop_server
-start_server
-CHECK_PHASE=restart dist/checks
+if [[ $mode != visual ]]; then
+  CHECK_PHASE=play dist/checks
+  stop_server
+  start_server
+  CHECK_PHASE=restart dist/checks
+fi
+if [[ $mode == e2e || $mode == verify ]]; then
+  scripts/chromium.sh browser
+  scripts/chromium.sh blocked
+fi
+if [[ $mode == visual || $mode == verify ]]; then scripts/chromium.sh visual; fi
 stop_server

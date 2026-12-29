@@ -1,0 +1,76 @@
+namespace checks
+
+priv fn fixture_order(r: flipx.Room, actor: u64, move order: flipx.Order) -> flipx.Room fails { Failed } {
+    let command = flipx.Submission { id: "setup-${r.revision}", version: r.version, order }
+    let result = r.decide(r.sessions[actor], command, 0, 42) catch {
+        error => fail Failed { detail: "Fixture action ${std.text.show(command)} refused with ${std.text.show(error)}" }
+    }
+    check(result.valid(), "invalid fixture after ${std.text.show(command)}")?
+    result
+}
+
+priv fn fixture_room(code: str, count: u64) -> flipx.Room fails { Failed } {
+    let starter = flipx.Profile { name: "Mara", color: "mint" }
+    let key = std.enc.hex_32(std.hash.blake3(HOST))
+    let room = flipx.Room.create(code, key, starter) ?? fail Failed { detail: "fixture room" }
+    for i in 1..count {
+        let name = match i {
+            1 => "Inés"
+            2 => "Kai"
+            3 => "ABCDEFGHIJKLMNOPQRST"
+            _ => "Player ${i + 1}"
+        }
+        let profile = flipx.Profile { name, color: "" }
+        let guest = std.enc.hex_32(std.hash.blake3("guest-$i"))
+        let input = flipx.Submission { id: "join-$i", version: 0, order: .Join(profile) }
+        room = room.decide(guest, input, 0, 0) ?? fail Failed { detail: "fixture seat $i" }
+    }
+    room
+}
+
+priv fn stack(move r: flipx.Room, faces: [flipx.Face]) -> flipx.Room fails { Failed } {
+    let deck = flipx.ordered_deck(12)
+    for i in 0..faces.len() {
+        let j = i
+        while j < deck.len() && deck[j].face != faces[i] { j += 1 }
+        check(j < deck.len(), "invalid stacked card $i")?
+        deck.swap(i, j)
+    }
+    let start = r.position.clone()
+    start.viewer = .Some(0)
+    let first = flipx.execute(move start, .StartMatch(.Some(move deck))) ?? fail Failed { detail: "fixture deal" }
+    r.position.game = first.game
+    r.position.hands = first.table.hands
+    r.position.round = .Some(first.table.round)
+    r.latest = (try first.table.events.pop()).ok()
+    r.version = 1
+    r.revision += 1
+    check(r.valid(), "invalid fixture opening")?
+    r
+}
+
+priv fn gallery() -> flipx.Room fails { Failed } {
+    let r = stack(fixture_room("SHOW", 3)?, [
+        .Number(0), .Number(2), .Number(4),
+        .Modifier(.Double), .Modifier(.Plus(4)), .Modifier(.Plus(10)),
+        .Number(11), .Number(6), .Number(9),
+        .Action(.SecondChance), .Number(8), .Action(.FlipThree),
+        .Number(9), .Action(.Freeze), .Number(3), .Number(5), .Number(7), .Number(10), .Number(12),
+    ])?
+    for n in 0..9u64 { r = fixture_order(r, n % 3, .Take(.Hit))? }
+    r = fixture_order(r, 2, .Target(2))?
+    r = fixture_order(r, 2, .Take(.Hit))?
+    fixture_order(r, 0, .Take(.Hit))?
+}
+
+priv fn fixtures() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Failed, std.sys.IoError } {
+    let dir = std.sys.Env.var("FLIPX_DATA") ?? fail Failed { detail: "Missing test directory" }
+    check(!std.sys.Fs.exists(dir)?, "Refusing to write fixtures into an existing directory")?
+    std.sys.Fs.make_dir_all(dir)?
+    let full = fixture_order(fixture_room("FULL", 20)?, 0, .Start)?
+    let late = stack(fixture_room("LATE", 2)?, [.Number(6), .Number(7)])?
+    for room in [gallery()?, full, late] {
+        std.sys.Fs.write_atomic(std.path.join(dir, "${room.code}.json"), std.json.encode(room))?
+    }
+    std.sys.Stdio.eprintln("ok  Three isolated tables · stacked legal deck · 20 seats · late join")
+}

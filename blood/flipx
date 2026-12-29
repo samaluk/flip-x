@@ -7,8 +7,8 @@ export BLOOD_JOBS=${BLOOD_JOBS:-2}
 
 case ${1:-} in
   serve) exec dist/flip-x ;;
-  check|messages|test|build|dev|loopback|verify) ;;
-  *) echo 'Usage: ./blood/flipx check|messages|test|build|dev|serve|loopback|verify' >&2; exit 2 ;;
+  check|messages|test|build|dev|loopback|e2e|visual|verify) ;;
+  *) echo 'Usage: ./blood/flipx check|messages|test|build|dev|serve|loopback|e2e|visual|verify' >&2; exit 2 ;;
 esac
 
 tools() (
@@ -53,7 +53,7 @@ build_browser() (
   "$wasi/llvm-strip" --strip-all "$root/dist/browser.full.wasm" -o "$root/dist/browser.wasm"
 )
 
-if [[ $1 == messages || $1 == check || $1 == verify || $1 == build || $1 == dev ]]; then
+if [[ $1 != test && $1 != loopback ]]; then
   build_native catalog catalog --dev
   if [[ $1 == messages ]]; then UPDATE_MESSAGES=1 exec dist/catalog; fi
   UPDATE_MESSAGES=0 dist/catalog
@@ -68,11 +68,13 @@ if [[ $1 == test || $1 == verify ]]; then
 fi
 case $1 in
   dev) build_native server flip-x --dev; build_browser; exec dist/flip-x ;;
-  build|verify) build_native server flip-x --release --opt 2; build_browser ;;
+  build|e2e|visual|verify) build_native server flip-x --release --opt 2; build_browser ;;
   loopback) build_native server flip-x --release --opt 2 ;;
 esac
 case $1 in
-  test|loopback|verify) build_native checks checks --dev ;;
+  test|loopback|e2e|visual|verify) build_native checks checks --dev ;;
 esac
 if [[ $1 == test || $1 == verify ]]; then CHECK_PHASE=shuffles dist/checks; fi
-if [[ $1 == loopback || $1 == verify ]]; then scripts/loopback.sh; fi
+case $1 in
+  loopback|e2e|visual|verify) scripts/loopback.sh "$1" ;;
+esac
