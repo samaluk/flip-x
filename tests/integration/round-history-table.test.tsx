@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { openedSections } from "@/game/client/scoreboard";
-import { RoundHistoryTable } from "@/game/ui/round-history-table";
+import { Table } from "./table";
 import { withIntlEn } from "@/tests/test-intl";
 
 const players = [
@@ -56,9 +56,9 @@ describe("round history table", () => {
   it("renders round columns, player rows, and total plus gain cells", () => {
     render(
       withIntlEn(
-        <RoundHistoryTable
+        <Table
           players={players}
-          history={[
+          roundHistory={[
             {
               roundNumber: 1,
               phase: "completed",
@@ -106,8 +106,8 @@ describe("round history table", () => {
       ),
     );
 
-    expect(screen.getByText("Alex")).toBeInTheDocument();
-    expect(screen.getByText("Blair")).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Alex/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Blair/ })).toBeInTheDocument();
     expect(screen.getByText("R1")).toBeInTheDocument();
     expect(screen.getByText("R2*")).toBeInTheDocument();
     expect(screen.getByText("63")).toBeInTheDocument();
@@ -117,9 +117,9 @@ describe("round history table", () => {
   it("does not call a live projection past the target a win", () => {
     render(
       withIntlEn(
-        <RoundHistoryTable
+        <Table
           players={players}
-          history={[
+          roundHistory={[
             {
               roundNumber: 2,
               phase: "projected",
@@ -169,9 +169,9 @@ describe("round history table", () => {
 
     render(
       withIntlEn(
-        <RoundHistoryTable
+        <Table
           players={players}
-          history={[round(1, 205, 205), round(2, 215, 230)]}
+          roundHistory={[round(1, 205, 205), round(2, 215, 230)]}
           winnerPlayerId={players[1]!.playerId}
         />,
       ),
@@ -183,15 +183,15 @@ describe("round history table", () => {
   });
 
   it("renders a horizontal scroll container", () => {
-    render(withIntlEn(<RoundHistoryTable players={players} history={[]} />));
+    render(withIntlEn(<Table players={players} roundHistory={[]} />));
 
     expect(screen.getByText(/live history appears/i)).toBeInTheDocument();
 
     render(
       withIntlEn(
-        <RoundHistoryTable
+        <Table
           players={players}
-          history={[
+          roundHistory={[
             {
               roundNumber: 1,
               phase: "completed",

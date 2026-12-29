@@ -13,7 +13,7 @@ priv struct Row {
     cells: Vec<Cell>,
 }
 
-priv fn scoreboard(players: Vec<BrowserPlayer>, rounds: Vec<History>, winner: Option<str>) -> Vec<Row> {
+priv fn scoreboard(players: Vec<PublicPlayer>, rounds: Vec<History>, winner: Option<str>) -> Vec<Row> {
     let rows: Vec<Row> = []
     for i in 0..players.len() {
         let id = players[i].player_id.clone()

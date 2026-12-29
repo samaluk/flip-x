@@ -1,14 +1,10 @@
 "use client";
 
 import { LazyMotion, domAnimation } from "motion/react";
-import { useState } from "react";
+import { useState, useEffect, useId } from "react";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
-import { PlayerLane } from "@/game/ui/player-lane";
 import { openedSections } from "@/game/client/scoreboard";
-import { RoundHistoryTable } from "@/game/ui/round-history-table";
-import { ScoreSummary } from "@/game/ui/score-summary";
-import { decodeLane } from "@/game/client/screen";
-import { View, type Bindings } from "@/game/ui/view";
+import { View } from "@/game/ui/view";
 
 export type GameTableViewProps = {
   snapshot: MatchSnapshot;
@@ -28,31 +24,6 @@ export type GameTableViewProps = {
    */
   freezeLaneLayout?: boolean;
 };
-
-function tableSlots({
-  snapshot,
-  disableCardFlip3d,
-  onResolveAction,
-}: GameTableViewProps): Bindings["slots"] {
-  const { players, roundHistory, winnerPlayerId } = snapshot;
-  return {
-    lane: (wire) => {
-      const { index, ...opts } = decodeLane(wire);
-      return (
-        <PlayerLane
-          player={players[index]}
-          {...opts}
-          onSelectTarget={opts.isTargetable ? onResolveAction : undefined}
-          disableCardFlip3d={disableCardFlip3d}
-        />
-      );
-    },
-    history: () => (
-      <RoundHistoryTable history={roundHistory} players={players} winnerPlayerId={winnerPlayerId} />
-    ),
-    summary: () => <ScoreSummary players={players} />,
-  };
-}
 
 function useSections(roundStatus: MatchSnapshot["roundStatus"]) {
   const [state, setState] = useState(() => ({
@@ -81,6 +52,13 @@ export function GameTableView(props: GameTableViewProps) {
     onStay,
     onStartNextRound,
   } = props;
+  const scope = useId();
+  const [previous, setPrevious] = useState(snapshot.players);
+  useEffect(() => {
+    if (previous === snapshot.players) return undefined;
+    const timeout = window.setTimeout(() => setPrevious(snapshot.players), 750);
+    return () => window.clearTimeout(timeout);
+  }, [previous, snapshot.players]);
   const sections = useSections(snapshot.roundStatus);
   return (
     <LazyMotion features={domAnimation}>
@@ -90,13 +68,22 @@ export function GameTableView(props: GameTableViewProps) {
             snapshot,
             busy: isPending,
             id: snapshot.matchId.slice(0, 8),
-            frozen: freezeLaneLayout,
+            display: {
+              scope,
+              frozen: freezeLaneLayout,
+              flat: props.disableCardFlip3d,
+              previous: previous === snapshot.players ? [] : previous,
+            },
           },
         }}
         bindings={{
           selection: { sections },
-          slots: tableSlots(props),
-          click: { hit: onHit, stay: onStay, next: onStartNextRound },
+          click: {
+            target: props.onResolveAction,
+            hit: onHit,
+            stay: onStay,
+            next: onStartNextRound,
+          },
         }}
       />
     </LazyMotion>

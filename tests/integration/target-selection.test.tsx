@@ -7,19 +7,10 @@ import { vrtSnapshotPendingFreeze } from "@/tests/fixtures/vrt-game-snapshots";
 import { withIntlEn } from "@/tests/test-intl";
 
 describe("target selection", () => {
-  it("skips unchanged opponents but sends the updated version for legal targets", () => {
+  it("preserves unchanged opponents but sends the updated version for legal targets", () => {
     const { players, pendingAction } = vrtSnapshotPendingFreeze;
     if (!pendingAction) throw new Error("Expected a pending freeze");
     const [viewer, sam, jordan] = players;
-    let laneReads = 0;
-    const idle = {
-      ...jordan,
-      // The table serializes players by array index. Only hand and lane calls use "player".
-      toJSON(key: string) {
-        if (key === "player") laneReads++;
-        return jordan;
-      },
-    };
     const commands: ReturnType<typeof interact>[] = [];
     const table = (version: number) =>
       withIntlEn(
@@ -27,7 +18,7 @@ describe("target selection", () => {
           snapshot={{
             ...vrtSnapshotPendingFreeze,
             version,
-            players: [viewer, sam, idle],
+            players: [viewer, sam, jordan],
             pendingAction: { ...pendingAction, eligibleTargetIds: [sam.playerId] },
           }}
           onHit={() => {}}
@@ -42,10 +33,9 @@ describe("target selection", () => {
       );
 
     const { rerender } = render(table(5));
-    expect(laneReads).toBeGreaterThan(0);
-    const mountedReads = laneReads;
+    const idle = screen.getByRole("heading", { name: "Jordan" });
     rerender(table(6));
-    expect(laneReads).toBe(mountedReads);
+    expect(screen.getByRole("heading", { name: "Jordan" })).toBe(idle);
     expect(screen.queryByRole("button", { name: "Select Jordan as target" })).toBeNull();
     act(() => screen.getByRole("button", { name: "Select Sam as target" }).click());
     expect(commands).toEqual([

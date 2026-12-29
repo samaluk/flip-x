@@ -31,7 +31,8 @@ priv struct BrowserTable {
     pending_action: Option<PendingWire>,
     @std.Json(rename: "pendingFlip3") pending_flip3: Option<PublicFlip>,
     round_status: Option<flipx.Phase>,
-    players: Vec<BrowserPlayer>,
+    players: Vec<PublicPlayer>,
+    round_history: Vec<History>,
     permissions: Option<Permissions>,
     optimistic_turn: Option<Optimistic>,
 }
@@ -104,7 +105,7 @@ priv fn source(t: BrowserTable) -> bool {
 }
 
 priv fn lane(t: BrowserTable, index: u64) -> Lane {
-    let p = t.players[index].clone()
+    let p = t.players[index]
     let id: Option<str> = .Some(p.player_id.clone())
     let own = id == t.viewer_player_id
     let eligible = false

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { PlayerLane } from "@/game/ui/player-lane";
+import { Table } from "./table";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -36,20 +36,29 @@ function player(
 const LANE_NUMBER = { id: "n1", type: "number" as const, label: "7", numberValue: 7 };
 const BUSTED_LANE_CARD = { id: "dup", type: "number" as const, label: "7", numberValue: 7 };
 
+const freeze = {
+  sourcePlayerId: "p1",
+  actionKind: "freeze",
+  eligibleTargetIds: ["p1"],
+  resume: "turns",
+} as const;
+
 function renderBustedLane(
   roundStatus: "busted" | "completed",
   options: { compact?: boolean } = {},
 ) {
   return render(
     withIntlEn(
-      <PlayerLane
-        player={player({
-          roundStatus,
-          numberCards: [LANE_NUMBER],
-          bustCard: BUSTED_LANE_CARD,
-        })}
-        isActive={false}
-        compact={options.compact}
+      <Table
+        players={[
+          player({
+            roundStatus,
+            numberCards: [LANE_NUMBER],
+            bustCard: BUSTED_LANE_CARD,
+          }),
+        ]}
+
+        viewerPlayerId={options.compact ? null : "p1"}
       />,
     ),
   );
@@ -64,7 +73,7 @@ describe("player lane", () => {
     ["ß eta", "SSE"],
     ["\ufeff ", "?"],
   ])("shows intact avatar initials for %s", (displayName, initials) => {
-    render(withIntlEn(<PlayerLane player={player({ displayName })} isActive={false} />));
+    render(withIntlEn(<Table players={[player({ displayName })]} />));
     expect(screen.getByText(initials, { exact: true })).toBeVisible();
   });
 
@@ -73,14 +82,14 @@ describe("player lane", () => {
     { seatIndex: -1, colorId: "unknown", expected: "red" },
     { seatIndex: 2, colorId: "violet", expected: "violet" },
   ])("uses $expected for the avatar at seat $seatIndex", ({ expected, ...seat }) => {
-    render(withIntlEn(<PlayerLane player={player(seat)} isActive={false} />));
+    render(withIntlEn(<Table players={[player(seat)]} />));
     expect(screen.getByText("AL")).toHaveClass(`bg-player-${expected}`);
   });
 
   it("rerenders when targeting state changes", () => {
     const onSelectTarget = vi.fn();
     const { rerender } = render(
-      withIntlEn(<PlayerLane player={player()} isActive={false} onSelectTarget={onSelectTarget} />),
+      withIntlEn(<Table players={[player()]} onTarget={onSelectTarget} />),
     );
 
     expect(
@@ -89,11 +98,12 @@ describe("player lane", () => {
 
     rerender(
       withIntlEn(
-        <PlayerLane
-          player={player()}
-          isActive={false}
-          isTargetable
-          onSelectTarget={onSelectTarget}
+        <Table
+          players={[player()]}
+
+          viewerPlayerId="p1"
+          pendingAction={freeze}
+          onTarget={onSelectTarget}
         />,
       ),
     );
@@ -103,20 +113,19 @@ describe("player lane", () => {
 
   it("exposes target selection to keyboard and only when actionable", () => {
     const onSelectTarget = vi.fn();
-    const { rerender } = render(
-      withIntlEn(<PlayerLane player={player()} isActive={false} isTargetable />),
-    );
+    const { rerender } = render(withIntlEn(<Table players={[player()]} pendingAction={freeze} />));
     expect(
       screen.queryByRole("button", { name: /select alex as target/i }),
     ).not.toBeInTheDocument();
 
     rerender(
       withIntlEn(
-        <PlayerLane
-          player={player()}
-          isActive={false}
-          isSelfTargeting
-          onSelectTarget={onSelectTarget}
+        <Table
+          players={[player()]}
+
+          viewerPlayerId="p1"
+          pendingAction={freeze}
+          onTarget={onSelectTarget}
         />,
       ),
     );
@@ -130,37 +139,38 @@ describe("player lane", () => {
   });
 
   it("updates status labels through bank, bust, and completed transitions", () => {
-    const { rerender } = render(withIntlEn(<PlayerLane player={player()} isActive={false} />));
+    const { rerender } = render(withIntlEn(<Table players={[player()]} />));
     expect(screen.queryByText("Banked")).not.toBeInTheDocument();
-    rerender(
-      withIntlEn(<PlayerLane player={player({ roundStatus: "stayed" })} isActive={false} />),
-    );
+    rerender(withIntlEn(<Table players={[player({ roundStatus: "stayed" })]} />));
     expect(screen.getByText("Banked")).toBeInTheDocument();
-    rerender(
-      withIntlEn(<PlayerLane player={player({ roundStatus: "busted" })} isActive={false} />),
-    );
+    rerender(withIntlEn(<Table players={[player({ roundStatus: "busted" })]} />));
     expect(screen.getByText("Busted")).toBeInTheDocument();
-    rerender(
-      withIntlEn(<PlayerLane player={player({ roundStatus: "completed" })} isActive={false} />),
-    );
+    rerender(withIntlEn(<Table players={[player({ roundStatus: "completed" })]} />));
     expect(screen.getByText("Scored")).toBeInTheDocument();
   });
 
   it("rerenders the Flip Three badge and received action cards", () => {
-    const { rerender } = render(withIntlEn(<PlayerLane player={player()} isActive={false} />));
+    const { rerender } = render(withIntlEn(<Table players={[player()]} />));
 
     expect(screen.queryByText(/2 to draw/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/freeze/i)).not.toBeInTheDocument();
 
     rerender(
       withIntlEn(
-        <PlayerLane
-          player={player({
-            receivedActionCards: [{ label: "freeze", actionKind: "freeze" }],
-          })}
-          isActive={false}
-          flip3Remaining={2}
-          incomingActionKind="freeze"
+        <Table
+          players={[
+            player({
+              receivedActionCards: [{ label: "freeze", actionKind: "freeze" }],
+            }),
+          ]}
+
+          pendingFlip3={{
+            sourcePlayerId: "p2",
+            targetPlayerId: "p1",
+            cardsRemaining: 2,
+            deferredActionCards: [],
+          }}
+          pendingAction={{ ...freeze, sourcePlayerId: "p2" }}
         />,
       ),
     );
@@ -178,7 +188,8 @@ describe("player lane", () => {
   });
 
   it("preserves busted label after round is completed with bustCard present", () => {
-    renderBustedLane("completed");
+    const { container } = renderBustedLane("completed");
+    expect(container.querySelectorAll(".flip-x-card-bust")).toHaveLength(2);
 
     expect(screen.getByText(/Busted/i)).toBeInTheDocument();
     expect(screen.queryByText(/Scored/i)).not.toBeInTheDocument();
@@ -193,7 +204,7 @@ describe("player lane", () => {
   it("removes a resolved action card when the player holds another of the same kind", () => {
     const flipThree = { label: "flip_three", actionKind: "flip_three" as const };
     const lane = (overrides: Parameters<typeof player>[0]) =>
-      withIntlEn(<PlayerLane player={player(overrides)} isActive={false} />);
+      withIntlEn(<Table players={[player(overrides)]} />);
     const { rerender } = render(lane({ heldActionCards: [flipThree, flipThree] }));
     expect(screen.getAllByText("Action", { exact: true })).toHaveLength(2);
 
@@ -205,7 +216,7 @@ describe("player lane", () => {
 
 it("deals only newly added cards and preserves the first face across snapshots", () => {
   const lane = (numbers: MatchSnapshot["players"][number]["numberCards"]) =>
-    withIntlEn(<PlayerLane player={player({ numberCards: numbers })} isActive={false} />);
+    withIntlEn(<Table players={[player({ numberCards: numbers })]} />);
   const { container, rerender } = render(lane([LANE_NUMBER]));
   const first = container.querySelector(".flip-x-card-shell");
   expect(first).not.toHaveClass("flip-x-card-deal");
@@ -214,4 +225,34 @@ it("deals only newly added cards and preserves the first face across snapshots",
   expect(cards[0]).toBe(first);
   expect(cards[0]).not.toHaveClass("flip-x-card-deal");
   expect(cards[1]).toHaveClass("flip-x-card-deal");
+});
+
+it.each([
+  ["active", null],
+  ["busted", "bust"],
+  ["stayed", "stay"],
+  ["frozen", "stay"],
+  ["completed", null],
+] as const)("renders the %s pose", (roundStatus, pose) => {
+  const { container } = render(
+    withIntlEn(<Table players={[player({ roundStatus, numberCards: [LANE_NUMBER] })]} />),
+  );
+  const card = container.querySelector(".flip-x-card-shell");
+  if (pose) expect(card).toHaveClass(`flip-x-card-${pose}`);
+  else expect(card?.className).not.toMatch(/flip-x-card-(bust|stay)/);
+});
+
+it("keeps repeated held and received actions distinct", () => {
+  const action = { actionKind: "freeze", label: "freeze" } as const;
+  const { container } = render(
+    withIntlEn(
+      <Table
+        viewerPlayerId="p1"
+        pendingAction={freeze}
+        players={[player({ heldActionCards: [action, action], receivedActionCards: [action] })]}
+      />,
+    ),
+  );
+  expect(container.querySelectorAll(".flip-x-card-active")).toHaveLength(2);
+  expect(container.querySelectorAll(".flip-x-card-received")).toHaveLength(1);
 });

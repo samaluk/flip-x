@@ -1,19 +1,5 @@
 namespace flipx.wire
 
-@derive(std.Json)
-priv struct LaneStyle {
-    @std.Json(rename_all: "camelCase") is_active: bool,
-    scope: str,
-    is_dealer: Option<bool>,
-    is_pinned: Option<bool>,
-    is_self_targeting: Option<bool>,
-    is_targetable: Option<bool>,
-    compact: Option<bool>,
-    overlap_cards: Option<bool>,
-    @std.Json(rename: "disableCardFlip3d") flat: Option<bool>,
-    @std.Json(rename: "flip3Remaining") remaining: Option<i64>,
-}
-
 priv fn lane_badge(name: str, count: i64) -> Node {
     let variant = match name {
         "busted" | "incoming" => "destructive",
@@ -73,37 +59,43 @@ priv fn sidebar(p: PublicPlayer, small: bool, badges: Vec<str>, count: i64) -> N
     ])
 }
 
-priv fn card_stack(hand: HandView, small: bool, flat: Option<bool>, dealing: Vec<str>, scope: str) -> Node {
+priv fn card_stack(hand: HandView, small: bool, flat: Option<bool>, previous: Option<HandView>, scope: str) -> Node {
     let row: Vec<Node> = []
     for tile in hand.cards {
+        let added = if previous is .Some(h) {
+            h.cards.find_index({ old => old.card.id == tile.card.id }).is_none()
+        } else { false }
         let d = CardDisplay { gradient: "$scope-${row.len()}", compact: .Some(small), flat, face_down: .None, class_name: .None,
             state_animation: hand.pose.clone(), active: .Some(tile.active), variant: tile.variant.clone(),
-            dealing: .Some(tile.variant.is_none() && dealing.contains(tile.card.id)) }
+            dealing: .Some(tile.variant.is_none() && added) }
         row.push(card_view(tile.card,d).key(tile.card.id))
     }
     let gap = if small { "gap-1.5" } else { "gap-2.5 sm:gap-3" }
     div("min-w-0 flex-1 pbe-1",[div("flex min-w-0 flex-wrap content-start items-start $gap",move row)])
 }
 
-priv fn player_lane(p: PublicPlayer, opts: LaneStyle, hand: HandView, dealing: Vec<str>, interactive: bool) -> Node {
-    let small = opts.compact == .Some(true)
-    let pinned = opts.is_pinned == .Some(true)
-    let target = opts.is_targetable == .Some(true) || opts.is_self_targeting == .Some(true)
+priv fn player_lane(t: BrowserTable, opts: Lane, display: TableDisplay) -> Node {
+    let p = t.players[opts.index]
+    let hand = hand_view(p,opts)
+    let previous: Option<HandView> = if display.previous.find_index({ old => old.player_id == p.player_id }) is .Some(i) {
+        .Some(hand_view(display.previous[i],opts))
+    } else { .None }
+    let small = opts.compact
+    let target = opts.is_targetable
     let cls = "rounded-xl border text-card-foreground transition-shadow duration-300"
-    cls.push(if pinned || opts.is_dealer == .Some(true) { " border-primary/30" } else { " border-border" })
-    cls.push(if pinned { " bg-primary/3" } else { " bg-card" })
+    cls.push(if opts.is_dealer { " border-primary/30" } else { " border-border" })
+    cls.push(" bg-card")
     cls.push(if small { " p-3" } else { " p-4" })
-    if opts.overlap_cards == .Some(true) { cls.push(" relative z-0 focus-within:z-40 hover:z-40") }
     if target { cls.push(" cursor-pointer ring-2 ring-primary/70 ring-offset-2 ring-offset-background") }
     else if opts.is_active { cls.push(" ring-2 ring-primary/50 ring-offset-2 ring-offset-background") }
     let align = if small { "sm:items-stretch" } else { "sm:items-start" }
     let root = el("section",cls,[
         div("flex flex-col items-start gap-3 sm:flex-row $align",[
             sidebar(p,small,hand.badges,opts.remaining ?? 0),
-            card_stack(hand,small,opts.flat,dealing,opts.scope)
+            card_stack(hand,small,display.flat,previous,"${display.scope}-${opts.index}")
         ])
     ]).attr("data-slot","player-lane")
-    if target && interactive {
+    if target {
         return root.attr("role","button").attr("tabIndex","0").attr("activate","target").attr("data",p.player_id)
             .bind("aria-label",msg("PlayerLane.target").attr("name",p.display_name))
     }

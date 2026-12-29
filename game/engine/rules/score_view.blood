@@ -19,7 +19,7 @@ priv fn history_header(rounds: Vec<History>) -> Node {
     el("thead","",[el("tr","bg-muted/35",move headings)])
 }
 
-priv fn score_cell(p: BrowserPlayer, r: History, c: Cell) -> Node {
+priv fn score_cell(p: PublicPlayer, r: History, c: Cell) -> Node {
     let s = r.scores[c.score].clone()
     let status = msg("RoundHistory.${c.status}").attr("points","${s.points_to_target}")
     let label = msg("RoundHistory.cell").attr("player",p.display_name).attr("total","${s.total_score}")
@@ -39,7 +39,7 @@ priv fn score_cell(p: BrowserPlayer, r: History, c: Cell) -> Node {
     ]).key("${r.phase}-${r.round_number}-${p.player_id}").bind("aria-label",move label)
 }
 
-priv fn history_table(players: Vec<BrowserPlayer>, rounds: Vec<History>, winner: Option<str>) -> Node {
+priv fn history_table(players: Vec<PublicPlayer>, rounds: Vec<History>, winner: Option<str>) -> Node {
     let intro = div(if rounds.is_empty() { "" } else { "space-y-1" },[
         paragraph("text-sm font-medium text-foreground",msg("RoundHistory.title")),
         paragraph("text-sm text-muted-foreground",msg("RoundHistory.intro"))

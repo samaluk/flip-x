@@ -1,14 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { ScoreSummary } from "@/game/ui/score-summary";
+import { Table } from "./table";
 import { withIntlEn } from "@/tests/test-intl";
 
 describe("match flow UI", () => {
   it("renders score breakdown values for a completed round", () => {
     render(
       withIntlEn(
-        <ScoreSummary
+        <Table
+          roundStatus="completed"
           players={[
             {
               playerId: "p1",
