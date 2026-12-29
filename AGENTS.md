@@ -116,7 +116,7 @@ Detailed reference: `docs/testing.md`.
 - `pnpm exec vp run test:vrt:update`: refresh visual regression baselines.
 
 Every suite starts its own servers with empty storage, and none needs an account. Never deploy the
-Worker or run `wrangler` without `--dry-run` or `dev` unless the user asks.
+Worker, run `node alchemy.run.mts`, or run `wrangler` without `--dry-run` or `dev` unless the user asks.
 
 ## Commit Planning
 
@@ -164,7 +164,10 @@ Use this planning rule to shape the implementation:
   See `node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/turbopackFileSystemCache.md`.
 - Required Vercel environment variable: `NEXT_PUBLIC_MATCH_SERVER_URL` (the match Worker's address).
   Production builds fail without it.
-- Worker secrets are set with `wrangler secret put`. See `docs/convex-cutover.md`.
+- CI deploys the existing Worker with Alchemy on pushes to `master`. See README Deployment
+  for GitHub Actions secrets and token scope. Preserve the Worker name and SQLite binding names
+  in `scripts/match-worker.mjs`. Local scripts generate ignored Wrangler config for dev and dry runs.
+  Leave the separate Alchemy state Worker and historical Convex rollback resources intact.
 
 ### React Compiler Evaluation (#489)
 

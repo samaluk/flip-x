@@ -4,7 +4,8 @@ Production already uses the match Worker. For a routine release, follow
 [Deployment](../README.md#deployment). Keep the existing Durable Objects, bindings and secrets.
 Leave the import endpoint disabled. A normal update requires zero data imports.
 
-The procedure below records the one-time transition. Its rollback section applies only to
+The procedure below records the one-time transition. Its Wrangler commands refer to the retired
+configuration at that revision. Its rollback section applies only to
 that transition. Returning to Convex would omit matches and moves saved on Cloudflare.
 
 ## Before

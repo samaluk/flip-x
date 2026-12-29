@@ -63,18 +63,39 @@ pnpm exec vp run ci:local          # pre-PR check
 
 ## Deployment
 
-Production uses Cloudflare's Free plan and Vercel. Vercel builds the client from `master`.
-For a Worker update, deploy the same merged revision to the existing `flip-x-matches` service.
-Keep the v1 SQLite bindings for MatchRoom, LobbyCode and SessionLimits. Existing matches,
-lobby claims and session limits stay in place. No import or new migration is needed.
+Vercel builds the client on each push to `master`. After the static, build and Worker jobs pass,
+GitHub Actions deploys the same revision to Cloudflare with [Alchemy](./alchemy.run.mts).
+Merging a PR triggers that push. Deployments run one at a time. The two services release
+independently, so keep protocol changes compatible during rollout.
 
-After release, check the active Cloudflare version against the Worker deployment record
-and compare the Vercel response at `/version.json` with the merged commit.
+Alchemy adopts `flip-x-matches` in place. Keep the existing workers.dev address in Vercel's
+`NEXT_PUBLIC_MATCH_SERVER_URL`. The original v1 SQLite classes MatchRoom, LobbyCode and
+SessionLimits keep their binding names. There is no import or planned data reset.
+Alchemy stores deployment state in a separate `flip-x-alchemy-state` Worker and SQLite
+Durable Object on the same Free account. The first deployment provisions both.
 
-- **Worker:** `pnpm exec wrangler deploy --config worker/wrangler.toml`, with an optional
-  `POSTHOG_PROJECT_TOKEN` secret
-- **Vercel:** `NEXT_PUBLIC_MATCH_SERVER_URL` (the Worker's address)
-- **PostHog (optional):** `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, build-time source map vars
+Before merging, set these GitHub Actions secrets in the repository.
+
+| Secret | Value |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | Account owning the existing Worker |
+| `CLOUDFLARE_API_TOKEN` | Token scoped to that account with **Account → Workers Scripts → Edit** only |
+| `ALCHEMY_PASSWORD` | Persistent random password for encrypting secrets in state |
+| `ALCHEMY_STATE_TOKEN` | Separate persistent random bearer token for the state Worker |
+| `POSTHOG_PROJECT_TOKEN` | Optional. Supply the existing project token to retain server analytics |
+
+Generate the two Alchemy values independently in a password manager and keep them across runs.
+No zone, DNS, KV, R2 or account discovery permissions are required. Only the deploy step receives
+these secrets. Never set `IMPORT_TOKEN` or `ALLOW_STACKED_DECKS` in production.
+
+For an offline check, run `pnpm exec vp run build:worker`. This extracts the committed engine
+and writes the JS and Wasm modules to `dist/worker`. Alchemy uploads those modules without
+rebundling. After release, compare the Cloudflare deployment with the Actions run and the
+Vercel response at `/version.json` with the merged commit. If deployment fails, correct the
+configuration and rerun the failed job on the current `master` revision.
+
+Optional client PostHog settings include `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`
+and the build-time source map variables.
 
 See the historical one-time migration from Convex in [`docs/convex-cutover.md`](./docs/convex-cutover.md).
 

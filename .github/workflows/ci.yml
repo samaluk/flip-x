@@ -190,3 +190,27 @@ jobs:
 
       - name: Explore new interleavings
         run: pnpm exec vp run test:tear --seed ${{ github.run_number }}
+
+  deploy-worker:
+    name: Deploy match Worker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'samaluk/flip-x'
+    needs: [static, build, worker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: flip-x-worker-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - run: pnpm exec vp run build:worker
+      - name: Deploy with Alchemy
+        run: node alchemy.run.mts
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ALCHEMY_PASSWORD: ${{ secrets.ALCHEMY_PASSWORD }}
+          ALCHEMY_STATE_TOKEN: ${{ secrets.ALCHEMY_STATE_TOKEN }}
+          POSTHOG_PROJECT_TOKEN: ${{ secrets.POSTHOG_PROJECT_TOKEN }}

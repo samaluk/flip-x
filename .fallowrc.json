@@ -1,6 +1,8 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
   "entry": [
+    "alchemy.run.mts",
+    "worker/index.ts",
     "shared/i18n/request.ts",
     "tests/tear/*.system.ts",
     "tests/traces/*.system.ts",
@@ -178,6 +180,7 @@
     "coverage": {
       "requireAllFiles": true,
       "allowUnmatched": [
+        "alchemy.run.mts",
         "*.config.ts",
         "*.config.mjs",
         "global.d.ts",
