@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import * as Schema from "effect/Schema";
 
-import { ClientFrame } from "../../game/protocol/match-protocol";
+import { ClientFrame, ServerFrame } from "../../game/protocol/match-protocol";
 import { stackedDeck, type CardFace } from "../../tests/builders/cards";
 
 type Frame = string | Buffer;
@@ -64,4 +64,45 @@ export async function stackRounds(page: Page, first: CardFace[], subsequent: Car
       server.send(JSON.stringify({ ...frame, request: { ...frame.request, deterministicStart } }));
     });
   });
+}
+
+const decodeServerFrame = Schema.decodeUnknownSync(Schema.fromJsonString(ServerFrame));
+
+export async function replayJoinTwice(page: Page) {
+  const attempts: string[] = [];
+  const seats: Array<
+    { playerId: string; displayName: string; seatIndex: number; colorId?: string }[]
+  > = [];
+  let delivered = false;
+  await page.routeWebSocket(/\/matches\/[^/]+\/socket$/, (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((raw) => {
+      const frame = decodeFrame(String(raw));
+      if (frame.type === "request" && frame.request.type === "JOIN") attempts.push(frame.id);
+      server.send(raw);
+    });
+    server.onMessage(async (raw) => {
+      const frame = decodeServerFrame(String(raw));
+      if (frame.type === "snapshot" && frame.snapshot?.viewerPlayerId) {
+        seats.push(
+          frame.snapshot.players.map(({ playerId, displayName, seatIndex, colorId }) => ({
+            playerId,
+            displayName,
+            seatIndex,
+            colorId,
+          })),
+        );
+      }
+      if (frame.type === "reply" && attempts.includes(frame.id)) {
+        if (attempts.length <= 2) {
+          await server.close();
+          await socket.close({ code: 4000, reason: "lost JOIN reply" });
+          return;
+        }
+        delivered = "accepted" in frame.outcome;
+      }
+      socket.send(raw);
+    });
+  });
+  return { attempts, seats, delivered: () => delivered };
 }

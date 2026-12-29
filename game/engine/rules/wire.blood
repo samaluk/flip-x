@@ -162,6 +162,7 @@ priv enum RequestWire {
     Reserve { previous: Option<Reservation>, success: bool, random: u32 },
     Claim { owner: Option<str>, id: str },
     Loading { game: bool },
+    Preferences { color: Option<str> },
     Session { observation: str, attempted: bool },
     SessionHelp,
     HomePage { view: SetupView, name: str, code: str, ready: bool, blocked: Option<bool> },
@@ -237,6 +238,7 @@ priv enum ResponseWire {
     Claim { claimed: bool, write: bool },
     Tree { root: Node },
     Copy { plan: CopyPlan },
+    Preferences { name: str, color: str },
     Session { plan: str },
     Home { state: Home },
     Setup { view: SetupView },
@@ -514,6 +516,7 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Earlier { replies, session, id, now } => .Known { found: earlier(replies, session, id, now).is_some() }
         .Lobby { state, session } => .Lookup { lobby: lobby(state, session) }
         .Loading { game } => .Tree { root: if game { game_loading() } else { home_loading() } }
+        .Preferences { color } => .Preferences { name: "", color: preferred_color(color.unwrap_or("")) }
         .Session { observation, attempted } => .Session { plan: session_plan(observation, attempted) }
         .SessionHelp => .Tree { root: div("mx-auto w-full max-w-md px-4 pbs-16 pbe-8",[session_help()]) }
         .HomePage { view, name, code, ready, blocked } => .Tree { root: home_view(view, name, code, ready, blocked == .Some(true)) }
@@ -537,9 +540,9 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Scoreboard { players, rounds, winner } => .Tree { root: history_table(players, rounds, winner) }
         .Sections { previous, current, opened } => .Sections { opened: sections(previous, current, opened) }
         .Optimistic { snapshot, pending } => .Preview { turn: optimistic(snapshot, pending) }
-        .Interact { input, busy } => .Send { request: if busy { .None } else { .Some(command_for(move input)?) } }
+        .Interact { input, busy } => .Send { request: if busy { .None } else { command_for(move input) } }
         .Network { connection, event } => {
-            let c = connection.unwrap_or(Connection { connected: false, opening: false, waiting: false, delay: 500, heard: 0, queue: [] })
+            let c = connection.unwrap_or(Connection { connected: false, opening: false, waiting: false, delay: 500, heard: 0, generation: 0, queue: [] })
             let effects = update(mut c, event)
             .Network { connection: c, effects }
         }

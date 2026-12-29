@@ -10,7 +10,7 @@ import { isPlayerColorId } from "@/shared/lib/player-colors";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
 import { readLobbyCode } from "@/game/logic/lobby-code";
 import { setupScreen, updateHome } from "@/game/client/setup";
-import { usePlayerLocalPrefs } from "@/shared/lib/use-player-local-prefs";
+import { usePlayerLocalPrefs } from "@/game/hooks/use-player-local-prefs";
 import { prefetchAndPushGameMatch } from "@/shared/i18n/match-navigation";
 import { useRouter } from "@/shared/i18n/navigation";
 import { useSessionId } from "@/game/client/use-session-id";

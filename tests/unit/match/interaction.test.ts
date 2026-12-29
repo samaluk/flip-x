@@ -98,8 +98,18 @@ it("emits no join or seat request after the last color is taken", () => {
   expect(setupScreen({ ...refreshed, ...player, code }).join?.playerColorId).toBe("cyan");
 });
 
+it("ignores settings outside the choices rendered by Blood", () => {
+  for (const [target, value] of [
+    ["max", "250"],
+    ["target", "200.0"],
+    ["preset", "unknown"],
+  ]) {
+    expect(interact({ kind: "setting", target, value, version: 0 }, false)).toBeNull();
+  }
+});
+
 it("issues one command at a time across different controls on the same table", () => {
-  expect(interact({ kind: "points", version: 0, value: 250 }, false)).toEqual({
+  expect(interact({ kind: "setting", target: "target", version: 0, value: "250" }, false)).toEqual({
     type: "UPDATE_SETTINGS",
     expectedVersion: 0,
     patch: { targetScore: 250 },

@@ -218,7 +218,7 @@ priv struct Interaction {
     kind: str,
     version: Option<i64>,
     target: Option<str>,
-    value: Option<f64>,
+    value: Option<str>,
 }
 
 priv fn request_template(kind: str) -> Request {
@@ -234,31 +234,42 @@ priv fn join_request(name: str, color: str) -> Request {
     req
 }
 
-priv fn command_for(move input: Interaction) -> Request fails { std.json.Bad } {
+priv fn setting_patch(field: str, value: str) -> Option<SettingsPatch> {
+    let spec = editor(0,0,0)
+    if field == "preset" {
+        for p in spec.presets { if p.id == value { return .Some(p.settings.clone()) } }
+    } else if field == "target" || field == "max" {
+        let points = field == "target"
+        let options = if points { spec.targets } else { spec.maxima }
+        for n in options {
+            if "$n" == value {
+                return .Some(SettingsPatch {
+                    target_score: if points { .Some(n.to_f64()) } else { .None },
+                    max_number_card_value: if points { .None } else { .Some(n.to_f64()) },
+                })
+            }
+        }
+    }
+    .None
+}
+
+priv fn command_for(move input: Interaction) -> Option<Request> {
     let r = request_template("")
     if input.version is .Some(n) { r.expected_version = .Some(n.to_f64()) }
     match input.kind {
         "start" => { r.kind = "START_MATCH" }
         "next" => { r.kind = "START_NEXT_ROUND" }
-        "preset" => {
+        "setting" => {
             r.kind = "UPDATE_SETTINGS"
-            for p in editor(0,0,0).presets { if input.target == .Some(p.id.clone()) { r.patch = .Some(p.settings.clone()) } }
-            if r.patch.is_none() { return missing("preset")? }
-        }
-        "points" | "maximum" => {
-            r.kind = "UPDATE_SETTINGS"
-            let value = input.value ?? missing("selected setting")?
-            r.patch = .Some(SettingsPatch {
-                target_score: if input.kind == "points" { .Some(value) } else { .None },
-                max_number_card_value: if input.kind == "maximum" { .Some(value) } else { .None },
-            })
+            r.patch = setting_patch(input.target.unwrap_or(""),input.value.unwrap_or(""))
+            if r.patch.is_none() { return .None }
         }
         "hit" | "stay" => {
             r.kind = "TAKE_TURN"
             r.action = if input.kind == "hit" { .Some(.Hit) } else { .Some(.Stay) }
         }
         "target" => { r.kind = "RESOLVE_ACTION"; r.target_player_id = input.target }
-        _ => return missing("interaction")?,
+        _ => return .None,
     }
-    r
+    .Some(r)
 }
