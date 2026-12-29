@@ -1,0 +1,28 @@
+namespace server
+
+@derive(Copy, Eq, Show)
+priv enum Limit { Create, Join, Start }
+
+@derive(Copy)
+priv struct Bucket {
+    credit: i64
+    updated: i64
+    full: i64
+}
+
+priv fn spend(mut buckets: Map<str, Bucket>, session: str, action: Limit, time: i64) fails { flipx.Rejection } {
+    let (burst, interval): (i64, i64) = match action {
+        .Create => (30, 120000)
+        .Join => (10, 120000)
+        .Start => (20, 3000)
+    }
+    let key = "${std.text.show(action)}-$session"
+    let maximum = burst * interval
+    let credit = maximum
+    if buckets.get_view(key) is .Some(b) {
+        credit = std.num.min(maximum, b.credit + std.num.max(0, time - b.updated))
+    }
+    if credit < interval { fail flipx.Rejection.RateLimited }
+    credit -= interval
+    buckets.insert(move key, Bucket { credit, updated: time, full: time + maximum - credit })
+}

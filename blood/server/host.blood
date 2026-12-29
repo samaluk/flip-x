@@ -1,0 +1,87 @@
+namespace server
+
+priv const CREATE: u32 = 6
+priv const LOOKUP: u32 = 7
+priv const MOVE: u32 = 8
+priv const WATCH: u32 = 9
+priv const SOCKET: u32 = 10
+
+priv fn protect(mut head: http.ResponseHead) fails { http.InvalidHeader } {
+    head.headers.set("Cache-Control", "no-store")?
+    head.headers.set("X-Content-Type-Options", "nosniff")?
+    head.headers.set("Referrer-Policy", "no-referrer")?
+    head.headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")?
+}
+
+priv layer Site: http.Exchange, http.Ticker needs { Storage, std.sys.Clock, std.sys.Random, std.sys.Net } {
+    let tables: std.sync.Mutex<Tables> = std.sync.Mutex.new<Tables>(new_tables())
+
+    let sockets: std.sync.Mutex<Vec<Peer>> = std.sync.Mutex.new<Vec<Peer>>(Vec.new_linear<Peer>())
+    defer close_all(move sockets)
+
+    fn on_upgrade(_meta: http.RequestMeta, _flight: http.FlightId, move detached: http.DetachedConn) -> Option<http.DetachedConn> {
+        let waiting = Option.Some(move detached)
+        std.sync.Mutex.with(sockets, { mut peers => attach(mut peers, mut waiting, now()) })
+        move waiting
+    }
+
+    fn on_tick(_tick: u64) -> http.TickAction {
+        let time = now()
+        std.sync.Mutex.with(tables) { mut t =>
+            t.sweep(time)
+            std.sync.Mutex.with(sockets, { mut peers => tick_peers(mut peers, mut t, time) })
+        }
+        .Continue
+    }
+
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(.Get, "/api/live", SOCKET)?
+        let small = http.BodyPlan.Buffer { max_bytes: .Some(2048) }
+        b.add_with_plan(.Post, "/api/rooms", CREATE, small)?
+        b.add_with_plan(.Post, "/api/rooms/{code}/colors", LOOKUP, small)?
+        b.add_with_plan(.Post, "/api/rooms/{code}/move", MOVE, small)?
+        b.add_with_plan(.Post, "/api/rooms/{code}/watch", WATCH, small)?
+    }
+
+    fn handle(meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        if http.unmatched_response(req) is .Some(response) { return .Reply(response.clone()) }
+        if req.route_id == SOCKET { return upgrade(req, meta.request_id) }
+        std.sync.Mutex.with(tables, { mut t => request(mut t, req, meta.request_id) })
+    }
+
+    fn pull(_meta: http.RequestMeta, flight: http.FlightId, mut out: std.bytes.Bytes) -> http.PullStep {
+        std.sync.Mutex.with(tables, { t => poll(t, flight.raw(), mut out) })
+    }
+
+    fn on_close(meta: http.RequestMeta, _reason: http.StreamCloseReason) {
+        std.sync.Mutex.with(tables, { mut t => let _ = t.waiting.remove(meta.request_id) })
+    }
+
+    fn on_send(_meta: http.RequestMeta, mut head: http.ResponseHead) {
+        if (try protect(mut head)).is_err() { head.status = 500 }
+    }
+}
+
+pub fn main() fails { std.sys.IoError, http.RouteConflict, std.Malformed, std.Overflow } {
+    provide { std.sys.Host } {
+        let port = std.num.parse_u64(std.sys.Env.var("PORT") ?? "4317")?
+        if port > 65535 { fail std.Malformed { at: 0 } }
+        let directory = std.sys.Env.var("FLIPX_DATA") ?? ".rooms"
+        std.sys.Fs.make_dir_all(directory)?
+        let .Some(lock) = std.sys.Fs.try_lock_path(std.path.join(directory, "owner.lock"))? else {
+            std.sys.Stdio.eprintln("Another server owns $directory.")
+            fail std.sys.IoError { kind: .Exists, path: directory }
+        }
+        defer lock.release()
+        provide { Files(move directory), Site, http.WorkerLane.None, http.PipeLane.None, http.SseHub.None } {
+            let signals = std.sys.Signals.open([.Int, .Term])?
+            defer signals.close() ?? ()
+            let (bound, handle) = http.BoundServer.bind(http.ServerConfig {
+                addr: http.LOOPBACK, port: port.to_u16(), max_conns: 512, tick_ms: .Some(50),
+            })?
+            defer handle.release()
+            std.sys.Stdio.eprintln("Flip-X  http://127.0.0.1:${bound.port()}")
+            bound.run_on_signals(signals)?
+        }
+    }
+}

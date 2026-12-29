@@ -1,0 +1,22 @@
+namespace flipx
+
+@derive(std.Json, Eq, Show)
+pub struct Subscribe {
+    pub code: str
+    pub session: str
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Accepted {
+    pub id: str
+    /// Version at acceptance. A retry may return a more recent snapshot.
+    pub version: u64
+    pub snapshot: Snapshot
+}
+
+@derive(std.Json, Eq, Show)
+pub enum Notice {
+    State(Snapshot)
+    Accepted(Accepted)
+    Refused { id: Option<str>, reason: Rejection }
+}

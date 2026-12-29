@@ -1,0 +1,29 @@
+namespace server
+
+@derive(Copy)
+priv struct StorageError {}
+
+priv service Storage {
+    fn load(code: str) -> Option<flipx.Room> fails { StorageError }
+    fn save(room: flipx.Room) fails { StorageError }
+}
+
+priv layer Files(move directory: str): Storage needs { std.sys.Fs } {
+    fn load(code: str) -> Option<flipx.Room> fails { StorageError } {
+        if !flipx.valid_code(code) { fail StorageError {} }
+        let path = std.path.join(directory, "$code.json")
+        let bytes = std.sys.Fs.read(path) catch {
+            std.sys.IoError { kind: .NotFound, .. } => return .None
+            _ => fail StorageError {}
+        }
+        let room = std.json.decode_bytes<flipx.Room>(bytes) ?? fail StorageError {}
+        if room.code != code || !room.valid() { fail StorageError {} }
+        .Some(move room)
+    }
+
+    fn save(room: flipx.Room) fails { StorageError } {
+        if !room.valid() { fail StorageError {} }
+        let path = std.path.join(directory, "${room.code}.json")
+        std.sys.Fs.write_durable(path, std.json.encode(room), .Stable) ?? fail StorageError {}
+    }
+}
