@@ -4,8 +4,8 @@ priv fn color_picker(label: str, selection: Option<str>, used: Vec<str>) -> Node
     let selected = selection.clone().unwrap_or("")
     let items: Vec<Node> = []
     for color in palette() {
-        items.push(el("RadioGroupItem","",[]).key(color).attr("value",color)
-            .attr("swatch",color).attr("variant","swatch").disabled(color != selected && used.contains(color)))
+        items.push(el("RadioGroupItem",swatch(color),[]).key(color).attr("value",color)
+            .bind("aria-label",txt("${uppercase(color[0..1].clone())}${color[1..color.len()].clone()}")).attr("variant","swatch").disabled(color != selected && used.contains(color)))
     }
     let group = el("RadioGroup","grid-cols-10", move items).attr("value",selected)
         .attr("choose","color").bind("aria-label",msg(label))
@@ -36,8 +36,8 @@ priv fn create_form(disabled: bool) -> Node {
 
 priv fn join_form(code: str, view: SetupView) -> Node {
     let invalid = !code.is_empty() && view.issue == .Some("code")
-    let field = el("Input","",[]).attr("id","joinCode").attr("value",code).attr("change","code")
-        .bind("placeholder",msg("Lobby.example")).attr("variant","code")
+    let field = el("input",input_style("h-12 text-center font-mono text-2xl tracking-widest"),[]).attr("id","joinCode").attr("value",code).attr("change","code")
+        .bind("placeholder",msg("Lobby.example"))
     if invalid { field = field.attr("aria-invalid","true").attr("aria-describedby","joinCodeHint") }
     el("form","space-y-4", [
         div("flex flex-col gap-2", [
@@ -56,10 +56,7 @@ priv fn join_form(code: str, view: SetupView) -> Node {
 
 priv fn session_help() -> Node {
     div("space-y-3", [
-        el("Alert","", [
-            el("AlertTitle","",[msg("Game.storageTitle")]),
-            el("AlertDescription","",[msg("Game.storageHelp")])
-        ]),
+        alert(msg("Game.storageTitle"),msg("Game.storageHelp")),
         button("sm","outline","",[msg("Game.retry")]).attr("type","button").attr("click","retry")
     ])
 }
@@ -76,7 +73,7 @@ priv fn home_view(view: SetupView, name: str, code: str, ready: bool, blocked: b
             div("space-y-6",[
                 div("flex flex-col gap-2",[
                     el("label","text-sm font-medium text-foreground",[msg("MatchSetup.name")]).attr("htmlFor","playerName"),
-                    el("Input","h-12",[]).attr("id","playerName").attr("value",name).attr("change","name")
+                    el("input",input_style("h-12 text-base md:text-sm"),[]).attr("id","playerName").attr("value",name).attr("change","name")
                         .bind("placeholder",msg("MatchSetup.placeholder"))
                 ]),
                 if blocked { session_help() } else { empty() },

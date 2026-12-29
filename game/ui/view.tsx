@@ -8,7 +8,6 @@ import {
   AccordionContent,
   AccordionTrigger,
 } from "@/shared/ui/accordion";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import {
   AlertCircleIcon,
   AlertTriangleIcon,
@@ -31,14 +30,8 @@ import {
 import { createElement, type ElementType, type ReactNode, type SyntheticEvent } from "react";
 
 import { callEngine } from "@/game/logic/wasm-module";
-import { Avatar, AvatarBadge, AvatarFallback } from "@/shared/ui/avatar";
-import { Card, CardContent } from "@/shared/ui/card";
-import { Badge } from "@/shared/ui/badge";
-import { getPlayerColor } from "@/shared/lib/player-colors";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
-import { Skeleton } from "@/shared/ui/skeleton";
 import { useViewMessages, type Lookup as Translate } from "./_generated/messages";
 
 interface ViewNode {
@@ -56,21 +49,16 @@ const Node: Schema.Codec<ViewNode> = Schema.Struct({
 });
 const decode = Schema.decodeUnknownSync(Schema.Struct({ tree: Schema.Struct({ root: Node }) }));
 const elements: Record<string, ElementType> = {
-  Card,
-  CardContent,
   table: "table",
   thead: "thead",
   tbody: "tbody",
   tr: "tr",
   th: "th",
   td: "td",
-  Avatar,
-  AvatarFallback,
-  AvatarBadge,
-  Badge,
   aside: "aside",
   h3: "h3",
   section: "section",
+  input: "input",
   select: "select",
   option: "option",
   dl: "dl",
@@ -82,9 +70,6 @@ const elements: Record<string, ElementType> = {
   AccordionItem,
   AccordionContent,
   AccordionTrigger,
-  Alert,
-  AlertTitle,
-  AlertDescription,
   Settings2Icon,
   CopyIcon,
   CheckIcon,
@@ -99,7 +84,6 @@ const elements: Record<string, ElementType> = {
   label: "label",
   form: "form",
   Button,
-  Input,
   RadioGroup,
   RadioGroupItem,
   AlertCircleIcon,
@@ -114,7 +98,6 @@ const elements: Record<string, ElementType> = {
   HandIcon,
   BanIcon,
   SparklesIcon,
-  Skeleton,
   motion: m.div,
   svg: "svg",
   path: "path",
@@ -153,7 +136,8 @@ const attributes = new Set([
   "value",
   "id",
   "htmlFor",
-  "radius",
+  "data-size",
+  "data-variant",
   "aria-hidden",
   "data-session-ready",
   "aria-live",
@@ -246,18 +230,9 @@ function property(
     case "readOnly":
       props[key] = value === "true";
       return;
-    case "colorToken":
-      props.className = getPlayerColor(value).swatchClass;
-      return;
     case "tabIndex":
       props[key] = Number(value);
       return;
-    case "swatch": {
-      const color = getPlayerColor(value);
-      props.className = color.swatchClass;
-      props["aria-label"] = color.label;
-      return;
-    }
     default:
       eventProperty(key, value, props, bindings, data);
   }

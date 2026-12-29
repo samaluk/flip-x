@@ -77,13 +77,9 @@ priv fn copied(state: Option<Clipboard>, target: str) -> bool {
 priv fn manual_copy(state: Clipboard) -> Node {
     let code = state.target == "code"
     let label = if code { "LobbyCodeDisplay.manual" } else { "Game.manual" }
-    el("Alert","",[
-        el("AlertTitle","",[msg(if code { "LobbyCodeDisplay.failed" } else { "Game.copyFailed" })]),
-        el("AlertDescription","",[
-            el("label","grid w-full min-w-0 gap-2",[
-                msg(label),
-                el("Input","",[]).attr("readOnly","true").attr("value",state.value)
-            ])
-        ])
-    ])
+    alert(msg(if code { "LobbyCodeDisplay.failed" } else { "Game.copyFailed" }),
+        el("label","grid w-full min-w-0 gap-2",[
+            msg(label),
+            el("input",input_style("h-8 text-base md:text-sm"),[]).attr("readOnly","true").attr("value",state.value)
+        ]))
 }

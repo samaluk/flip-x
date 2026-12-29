@@ -3,23 +3,23 @@ namespace flipx.wire
 priv fn table_badges(t: BrowserTable, screen: Screen) -> Node {
     let state = match t.status { .Setup => "setup", .InProgress => "in_progress", .Completed => "completed" }
     let badges: Vec<Node> = [
-        el("Badge","",[msg("GameTable.$state")]).attr("variant","outline").attr("data-slot","match-status").attr("data-status",state),
-        el("Badge","hidden sm:inline-flex",[msg("GameTable.dealer").attr("n","${t.dealer_seat + 1}")]).attr("variant","outline")
+        badge("outline","",[msg("GameTable.$state")]).attr("data-slot","match-status").attr("data-status",state),
+        badge("outline","hidden sm:inline-flex",[msg("GameTable.dealer").attr("n","${t.dealer_seat + 1}")])
     ]
     if screen.winner is .Some(i) {
-        badges.push(el("Badge","max-w-48",[
+        badges.push(badge("default","inline-flex max-w-48",[
             icon("TrophyIcon","size-3"),span("truncate",[msg("GameTable.winnerName").attr("name",t.players[i].display_name)])
-        ]).attr("variant","default").attr("data-slot","match-winner"))
+        ]).attr("data-slot","match-winner"))
     }
     if screen.active is .Some(i) {
-        badges.push(el("Badge","max-w-48",[
+        badges.push(badge("default","inline-flex max-w-48",[
             icon("UserRoundIcon","size-3"),span("truncate",[msg("GameTable.turn").attr("name",t.players[i].display_name)])
-        ]).attr("variant","default"))
+        ]))
     }
     if screen.pending {
-        badges.push(el("Badge","",[
+        badges.push(badge("secondary","",[
             icon("RefreshCwIcon","size-3 animate-spin"),span("hidden sm:inline",[msg("GameTable.updating")])
-        ]).attr("variant","secondary").attr("aria-live","polite"))
+        ]).attr("aria-live","polite"))
     }
     div("ms-auto flex flex-wrap items-center gap-1.5",move badges)
 }
@@ -106,7 +106,7 @@ priv fn opponents_view(t: BrowserTable, s: Screen, display: TableDisplay) -> Nod
 }
 
 priv fn history_section(t: BrowserTable) -> Node {
-    el("Card","w-full",[el("CardContent","",[
+    div("flex w-full flex-col gap-4 overflow-hidden rounded-xl bg-card py-4 text-sm text-card-foreground ring-1 ring-foreground/10",[div("px-4",[
         el("Accordion","",[
             el("AccordionItem","",[
                 el("AccordionTrigger","",[msg("RoundHistory.title")]).attr("size","lg"),
@@ -120,7 +120,7 @@ priv fn history_section(t: BrowserTable) -> Node {
                 ])
             ]).attr("value","breakdown")
         ]).attr("selection","sections")
-    ])])
+    ]).attr("data-slot","card-content")]).attr("data-slot","card").attr("data-size","default")
 }
 
 priv fn table_view(t: BrowserTable, busy: bool, id: str, display: TableDisplay) -> Node {

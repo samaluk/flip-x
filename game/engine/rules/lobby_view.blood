@@ -128,7 +128,7 @@ priv fn seat_form(mut l: WebView, fields: JoinFields) {
     l.open("form","flex flex-col gap-4 sm:max-w-md")
     l.view.on_submit("join")
     l.open("div","flex gap-3")
-    l.open("Input","max-w-xs")
+    l.open("input",input_style("h-8 max-w-xs text-base md:text-sm"))
     l.view.attr("value",fields.name)
     l.view.on_change("name")
     l.component(el(":","placeholder",[msg("Game.name")]))
@@ -182,6 +182,6 @@ priv fn match_page(t: BrowserTable, fields: JoinFields, feedback: Option<Clipboa
 
 priv fn alert_view(title: str, body: str) -> Node {
     div("mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8",[
-        el("Alert","",[el("AlertTitle","",[txt(title)]),el("AlertDescription","",[txt(body)])])
+        alert(txt(title),txt(body))
     ])
 }
