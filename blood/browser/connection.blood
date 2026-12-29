@@ -5,8 +5,16 @@ priv fn stop(mut s: State, mut c: web.Cmds<Msg>) {
     s.request = .None
 }
 
+priv fn discard_hidden_create(mut s: State, mut c: web.Cmds<Msg>) {
+    if s.hidden_create is .Some(job) && job.id != 0 && s.hidden_result.is_none() { c.fetch_abort(job.id) }
+    s.hidden_create = .None
+    s.hidden_result = .None
+}
+
 priv fn transmit(mut s: State, move job: Request, mut c: web.Cmds<Msg>) {
     if s.session.is_empty() { return }
+    // Browsing another table preserves a pending create until the next submission.
+    if !(job.purpose is .Preview | .Watch) { discard_hidden_create(mut s, mut c) }
     stop(mut s, mut c)
     let req = web.FetchReq.new("POST", job.path)
     req.body = job.body.clone()
@@ -164,9 +172,7 @@ priv fn stored(mut s: State, id: u32, value: str, mut c: web.Cmds<Msg>) -> bool 
             s.name = ""
             s.preferred = ""
         }
-        if s.hidden_create is .Some(job) { c.fetch_abort(job.id) }
-        s.hidden_create = .None
-        s.hidden_result = .None
+        discard_hidden_create(mut s, mut c)
         s.snapshot = .None
         s.session = ""
         s.taken = []
