@@ -1,5 +1,6 @@
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
-import { GameTableView } from "@/game/screens/game-table-view";
+import { View } from "@/game/ui/view";
+import { useTableDisplay } from "@/game/hooks/use-table-display";
 import { vrtSnapshotMidRound } from "@/tests/fixtures/vrt-game-snapshots";
 
 const noop = () => {};
@@ -8,22 +9,19 @@ export function Table({
   onTarget = noop,
   ...fields
 }: Partial<MatchSnapshot> & { onTarget?: (id: string) => void }) {
+  const snapshot = {
+    ...vrtSnapshotMidRound,
+    viewerPlayerId: null,
+    activePlayerId: null,
+    latestEvent: null,
+    roundHistory: [],
+    ...fields,
+  };
+  const { sections, id, display } = useTableDisplay(snapshot, true);
   return (
-    <GameTableView
-      snapshot={{
-        ...vrtSnapshotMidRound,
-        viewerPlayerId: null,
-        activePlayerId: null,
-        latestEvent: null,
-        roundHistory: [],
-        ...fields,
-      }}
-      onHit={noop}
-      onStay={noop}
-      onStartNextRound={noop}
-      onResolveAction={onTarget}
-      freezeLaneLayout
-      disableCardFlip3d
+    <View
+      request={{ table: { snapshot, id, display, busy: false } }}
+      bindings={{ selection: { sections }, click: { target: onTarget } }}
     />
   );
 }

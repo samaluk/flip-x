@@ -166,11 +166,9 @@ priv enum RequestWire {
     Session { observation: str, attempted: bool },
     SessionHelp,
     HomePage { view: SetupView, name: str, code: str, ready: bool, blocked: Option<bool> },
-    Panel { snapshot: BrowserTable, settings: Settings, busy: bool },
-    MatchPage { snapshot: BrowserTable, fields: JoinFields, feedback: Option<Clipboard> },
+    MatchPage { snapshot: BrowserTable, fields: JoinFields, feedback: Option<Clipboard>, busy: bool, starting: bool, id: str, display: TableDisplay },
     Code { code: str, feedback: Option<Clipboard> },
     Copy { state: Option<Clipboard>, event: CopyEvent },
-    StartButton { disabled: bool, pending: bool },
     Alert { title: str, body: str },
     Table { snapshot: BrowserTable, busy: bool, id: str, display: TableDisplay },
     Event { event: Option<Latest> },
@@ -514,13 +512,11 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Session { observation, attempted } => .Session { plan: session_plan(observation, attempted) }
         .SessionHelp => .Tree { root: div("mx-auto w-full max-w-md px-4 pbs-16 pbe-8",[session_help()]) }
         .HomePage { view, name, code, ready, blocked } => .Tree { root: home_view(view, name, code, ready, blocked == .Some(true)) }
-        .Panel { snapshot, settings, busy } => .Tree { root: settings_panel(snapshot,settings,busy) }
-        .MatchPage { snapshot, fields, feedback } => .Tree { root: match_page(snapshot,fields,feedback) }
+        .MatchPage { snapshot, fields, feedback, busy, starting, id, display } => .Tree { root: match_page(snapshot,fields,feedback,busy,starting,id,display) }
         .Code { code, feedback } => .Tree { root: lobby_code(code,copied(feedback,"code")) }
         .Copy { state, event } => .Copy { plan: clipboard(move state, move event) }
-        .StartButton { disabled, pending } => .Tree { root: start_button(disabled,pending) }
         .Alert { title, body } => .Tree { root: alert_view(title,body) }
-        .Table { snapshot, busy, id, display } => .Tree { root: table_view(snapshot,busy,id,display) }
+        .Table { snapshot, busy, id, display } => .Tree { root: table_view(snapshot,render(snapshot,busy),id,display) }
         .Event { event } => .Tree { root: event_text(event) }
         .Card { card, display } => .Tree { root: card_view(card,display) }
         .ErrorPage { message } => .Tree { root: error_view(message) }

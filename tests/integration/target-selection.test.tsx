@@ -1,8 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { interact } from "@/game/client/screen";
-import { GameTableView } from "@/game/screens/game-table-view";
+import { Table } from "@/tests/integration/table";
 import { vrtSnapshotPendingFreeze } from "@/tests/fixtures/vrt-game-snapshots";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -14,21 +14,14 @@ describe("target selection", () => {
     const commands: ReturnType<typeof interact>[] = [];
     const table = (version: number) =>
       withIntlEn(
-        <GameTableView
-          snapshot={{
+        <Table
+          {...{
             ...vrtSnapshotPendingFreeze,
             version,
             players: [viewer, sam, jordan],
             pendingAction: { ...pendingAction, eligibleTargetIds: [sam.playerId] },
           }}
-          onHit={() => {}}
-          onStay={() => {}}
-          onResolveAction={(target) =>
-            commands.push(interact({ kind: "target", version, target }, false))
-          }
-          onStartNextRound={() => {}}
-          disableCardFlip3d
-          freezeLaneLayout
+          onTarget={(target) => commands.push(interact({ kind: "target", version, target }, false))}
         />,
       );
 
@@ -46,17 +39,7 @@ describe("target selection", () => {
   it("sends the current choice when two identical choices follow each other", () => {
     const chosen: string[] = [];
     const table = (choice: string) =>
-      withIntlEn(
-        <GameTableView
-          snapshot={vrtSnapshotPendingFreeze}
-          onHit={vi.fn()}
-          onStay={vi.fn()}
-          onResolveAction={() => chosen.push(choice)}
-          onStartNextRound={vi.fn()}
-          disableCardFlip3d
-          freezeLaneLayout
-        />,
-      );
+      withIntlEn(<Table {...vrtSnapshotPendingFreeze} onTarget={() => chosen.push(choice)} />);
     const { rerender } = render(table("first"));
     rerender(table("second"));
 

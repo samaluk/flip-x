@@ -1,7 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { GameTableView } from "@/game/screens/game-table-view";
 import { stackedDeck } from "@/tests/builders/cards";
 import { MatchTable } from "@/tests/builders/match-table";
 import { Table } from "./table";
@@ -125,16 +124,7 @@ it("disables a draw when the room reports an exhausted deck and still allows sta
 
 it("replaces both spectator invitations when the last color is taken during a turn", () => {
   const table = MatchTable.started(["Ada", "Sam"], stackedDeck([1, 2, 3, 4]));
-  const view = () =>
-    withIntlEn(
-      <GameTableView
-        snapshot={table.seenBy("Visitor")}
-        onHit={() => {}}
-        onStay={() => {}}
-        onResolveAction={() => {}}
-        onStartNextRound={() => {}}
-      />,
-    );
+  const view = () => withIntlEn(<Table {...table.seenBy("Visitor")} />);
   const { rerender } = render(view());
   expect(screen.getByText(/Join this game on this device/)).toBeInTheDocument();
   expect(screen.getAllByText(/Join the game from this device/).length).toBeGreaterThan(0);

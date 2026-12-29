@@ -64,22 +64,29 @@ priv fn session_help() -> Node {
 priv fn home_view(view: SetupView, name: str, code: str, ready: bool, blocked: bool) -> Node {
     let joining = view.form == "join"
     let subtitle = if joining { "MatchSetup.joinSubtitle" } else { "MatchSetup.createSubtitle" }
-    el("main","relative flex flex-1 items-center justify-center px-6 selection:bg-primary/20", [
-        div("w-full max-w-md space-y-10", [
-            div("text-center",[
-                el("h1","text-5xl font-medium tracking-tighter text-foreground",[msg("MatchSetup.title")]),
-                paragraph("mbs-2 text-sm text-muted-foreground",msg(subtitle))
-            ]),
-            div("space-y-6",[
-                div("flex flex-col gap-2",[
-                    el("label","text-sm font-medium text-foreground",[msg("MatchSetup.name")]).attr("htmlFor","playerName"),
-                    el("input",input_style("h-12 text-base md:text-sm"),[]).attr("id","playerName").attr("value",name).attr("change","name")
-                        .bind("placeholder",msg("MatchSetup.placeholder"))
-                ]),
-                if blocked { session_help() } else { empty() },
-                color_picker("MatchSetup.color",view.selected_color_id,view.used_color_ids),
-                if joining { join_form(code,view) } else { create_form(view.disabled) }
-            ])
-        ])
-    ]).attr("data-session-ready", if ready { "true" } else { "false" })
+    let page = WebView.new()
+    page.open("main","relative flex flex-1 items-center justify-center px-6 selection:bg-primary/20")
+    page.view.attr("data-session-ready",if ready { "true" } else { "false" })
+    page.open("div","w-full max-w-md space-y-10")
+    page.open("div","text-center")
+    page.component(el("h1","text-5xl font-medium tracking-tighter text-foreground",[msg("MatchSetup.title")]))
+    page.component(paragraph("mbs-2 text-sm text-muted-foreground",msg(subtitle)))
+    page.view.close()
+    page.open("div","space-y-6")
+    page.open("div","flex flex-col gap-2")
+    page.component(el("label","text-sm font-medium text-foreground",[msg("MatchSetup.name")]).attr("htmlFor","playerName"))
+    page.open("input",input_style("h-12 text-base md:text-sm"))
+    page.view.id("playerName")
+    page.view.attr("value",name)
+    page.view.on_change("name")
+    page.component(el(":","placeholder",[msg("MatchSetup.placeholder")]))
+    page.view.close()
+    page.view.close()
+    page.component(if blocked { session_help() } else { empty() })
+    page.component(color_picker("MatchSetup.color",view.selected_color_id,view.used_color_ids))
+    page.component(if joining { join_form(code,view) } else { create_form(view.disabled) })
+    page.view.close()
+    page.view.close()
+    page.view.close()
+    page.tree()
 }

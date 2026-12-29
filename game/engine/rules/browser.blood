@@ -19,6 +19,7 @@ priv struct BrowserPlayer {
 priv struct BrowserTable {
     @std.Json(rename_all: "camelCase") status: flipx.MatchStatus,
     version: i64,
+    settings: Settings,
     current_round_number: i64,
     target_score: i64,
     latest_event: Option<Latest>,
@@ -70,8 +71,6 @@ priv struct Controls {
 
 @derive(std.Json)
 priv struct Screen {
-    @std.Json(rename_all: "camelCase") page: Vec<str>,
-    header: Vec<str>,
     viewer: Option<Lane>,
     opponents: Vec<Lane>,
     active: Option<u64>,
@@ -193,23 +192,14 @@ priv fn render(t: BrowserTable, busy: bool) -> Screen {
     }
     opponents.sort_by { a, b => t.players[a.index].seat_index.cmp(t.players[b.index].seat_index) }
     let bar = controls(t, active)
-    let page: Vec<str> = ["header"]
-    let header: Vec<str> = []
     let edit = t.status == .Setup && t.is_host == .Some(true)
     let disabled = t.players.len() < flipx.MIN_PLAYERS
     if t.permissions is .Some(a) {
         edit = a.update_settings.is_none()
         disabled = a.start_match.is_some()
     }
-    if t.status == .Setup {
-        if t.lobby_code.is_some() { header.push("code") }
-        if edit { header.push("start") }
-        if t.viewer_player_id.is_none() { page.push("join") }
-        page.push("settings")
-    }
-    page.push("table")
     Screen { lobby_actions: t.status == .Setup || own.is_none(), finished: t.status == .Completed,
-        page, header, viewer: own, columns: std.num.min(opponents.len(), 5), opponents, active, winner,
+        viewer: own, columns: std.num.min(opponents.len(), 5), opponents, active, winner,
         announcement: announce(t, winner, active), controls: bar, pending: busy || t.optimistic_turn.is_some(),
         can_edit: edit, start_disabled: disabled, invite: if t.lobby_code is .Some(code) { .Some("?code=$code") } else { .None } }
 }

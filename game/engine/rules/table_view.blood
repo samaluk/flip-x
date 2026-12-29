@@ -123,8 +123,7 @@ priv fn history_section(t: BrowserTable) -> Node {
     ]).attr("data-slot","card-content")]).attr("data-slot","card").attr("data-size","default")
 }
 
-priv fn table_view(t: BrowserTable, busy: bool, id: str, display: TableDisplay) -> Node {
-    let s = render(t,busy)
+priv fn table_view(t: BrowserTable, s: Screen, id: str, display: TableDisplay) -> Node {
     let panels = WebView.new()
     panels.open("div","flex flex-col gap-4 pbe-4")
     panels.component(hud(t,s,id).key("hud"))

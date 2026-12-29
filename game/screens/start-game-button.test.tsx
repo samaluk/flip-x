@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MatchRequestProvider } from "@/game/client/match-connection-provider";
-import { MatchCommandProvider } from "@/game/hooks/use-match-command";
-import { StartGameButton } from "@/game/screens/start-game-button";
+import { Lobby } from "@/tests/integration/lobby";
+import { vrtSnapshotMidRound } from "@/tests/fixtures/vrt-game-snapshots";
 import { withIntlEn } from "@/tests/test-intl";
 
 const startMatch = vi.fn();
@@ -25,9 +25,7 @@ describe("StartGameButton", () => {
     render(
       withIntlEn(
         <MatchRequestProvider send={startMatch}>
-          <MatchCommandProvider>
-            <StartGameButton version={3} disabled={false} />
-          </MatchCommandProvider>
+          <Lobby snapshot={{ ...vrtSnapshotMidRound, status: "setup", version: 3, isHost: true }} />
         </MatchRequestProvider>,
       ),
     );

@@ -110,9 +110,7 @@ const elements: Record<string, ElementType> = {
 };
 
 export type Bindings = {
-  dispatch?: (event: string, value: string) => void;
   selection?: Record<string, { value: string[]; onValueChange: (value: string[]) => void }>;
-  slots?: Record<string, (data: string) => ReactNode>;
   click?: Record<string, (value: string) => void>;
   change?: Record<string, (value: string) => void>;
   submit?: Record<string, () => void>;
@@ -262,8 +260,7 @@ function eventProperty(
       props.onClick = () => bindings.click?.[value](data);
       return;
     case "click":
-      props.onClick = () =>
-        bindings.dispatch ? bindings.dispatch(value, data) : bindings.click?.[value](data);
+      props.onClick = () => bindings.click?.[value](data);
       return;
     case "submit":
       props.onSubmit = (event: SyntheticEvent) => {
@@ -276,9 +273,7 @@ function eventProperty(
       return;
     case "change":
       props.onChange = (event: SyntheticEvent<HTMLInputElement>) =>
-        bindings.dispatch
-          ? bindings.dispatch(value, event.currentTarget.value)
-          : bindings.change?.[value](event.currentTarget.value);
+        bindings.change?.[value](event.currentTarget.value);
       return;
     default:
       throw new Error(`Unexpected view property ${key}`);
@@ -286,8 +281,7 @@ function eventProperty(
 }
 
 function draw(node: ViewNode, translate: Translate, bindings: Bindings): ReactNode {
-  const { tag, body } = node;
-  if (tag === "slot") return bindings.slots?.[body](node.props?.data ?? "");
+  const { tag } = node;
   if (tag === "-") return null;
   if (tag === "@" || tag === "#") return content(node, translate);
   return drawElement(node, translate, bindings);

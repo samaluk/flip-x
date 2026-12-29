@@ -3,9 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MatchRequestProvider } from "@/game/client/match-connection-provider";
-import { MatchCommandProvider } from "@/game/hooks/use-match-command";
+import { Lobby } from "@/tests/integration/lobby";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
-import { GameSettingsPanel } from "@/game/screens/game-settings-panel";
+
 import { buildTestMatchSnapshot } from "@/tests/builders/match-snapshot";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -28,9 +28,7 @@ function renderPanel(snapshot: MatchSnapshot) {
   return render(
     withIntlEn(
       <MatchRequestProvider send={updateMatchSettings}>
-        <MatchCommandProvider>
-          <GameSettingsPanel snapshot={snapshot} />
-        </MatchCommandProvider>
+        <Lobby snapshot={snapshot} />
       </MatchRequestProvider>,
     ),
   );
@@ -53,11 +51,10 @@ describe("GameSettingsPanel", () => {
     expect(screen.queryByText(/save settings/i)).not.toBeInTheDocument();
   });
 
-  it("locks the summary without rendering editor controls after setup", () => {
+  it("removes the settings panel after setup", () => {
     renderPanel(buildTestMatchSnapshot());
 
-    expect(screen.getByText("Locked")).toBeInTheDocument();
-    expect(screen.getByText("0-12")).toBeInTheDocument();
+    expect(screen.queryByText("Game settings")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /classic/i })).not.toBeInTheDocument();
     expect(updateMatchSettings).not.toHaveBeenCalled();
   });

@@ -93,6 +93,7 @@ function useCardsMessages(): Lookup {
 function useGameSettingsMessages(): Lookup {
   const t = useExtracted("GameSettings");
   return {
+    "GameSettings.failure": () => t("Could not update game settings."),
     "GameSettings.classic": () => t("Classic"),
     "GameSettings.extended": () => t("Extended"),
     "GameSettings.big-table": () => t("Big Table"),
@@ -122,6 +123,7 @@ function useGameSettingsMessages(): Lookup {
 function useStartGameButtonMessages(): Lookup {
   const t = useExtracted("StartGameButton");
   return {
+    "StartGameButton.failure": () => t("Could not start the game."),
     "StartGameButton.pending": () => t("Starting..."),
     "StartGameButton.start": () => t("Start Game"),
   };

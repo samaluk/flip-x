@@ -67,7 +67,8 @@ priv fn settings_editor(count: u64, s: Settings, busy: bool) -> Node {
     ])
 }
 
-priv fn settings_panel(t: BrowserTable, s: Settings, busy: bool) -> Node {
+priv fn settings_panel(t: BrowserTable, screen: Screen) -> Node {
+    let s = t.settings
     el("section","surface-elevated rounded-2xl p-4 text-foreground sm:p-5",[
         div("flex flex-col gap-4",[
             div("flex min-w-0 items-center gap-2.5",[
@@ -81,7 +82,7 @@ priv fn settings_panel(t: BrowserTable, s: Settings, busy: bool) -> Node {
                     setting("modifiers","+2 to +${s.modifier_range.max}, x2"),setting("mode",s.mode_label)
                 ])
             ]),
-            if render(t,busy).can_edit { settings_editor(t.players.len(),s,busy) } else { empty() }
+            if screen.can_edit { settings_editor(t.players.len(),s,screen.pending) } else { empty() }
         ])
     ])
 }
@@ -140,15 +141,15 @@ priv fn seat_form(mut l: WebView, fields: JoinFields) {
     l.view.close()
 }
 
-priv fn lobby_header(mut l: WebView, screen: Screen, code: Option<str>, feedback: Option<Clipboard>) {
+priv fn lobby_header(mut l: WebView, screen: Screen, t: BrowserTable, feedback: Option<Clipboard>, starting: bool) {
     let cls = if screen.lobby_actions { "flex flex-wrap items-center justify-between gap-3 pe-24 sm:pe-28" } else { "flex justify-end pe-24 sm:pe-28" }
     l.open("div",cls)
     l.view.key("header")
     if screen.lobby_actions {
         l.open("div","flex flex-wrap items-center gap-3")
-        for item in screen.header {
-            let data = if item == "code" { code.clone().unwrap_or("") } else if screen.start_disabled { "disabled" } else { "" }
-            l.component(el("slot",item,[]).attr("data",data))
+        if t.status == .Setup {
+            if t.lobby_code is .Some(code) { l.component(lobby_code(code,copied(feedback,"code")).key("code")) }
+            if screen.can_edit { l.component(start_button(screen.start_disabled || screen.pending,starting).key("start")) }
         }
         l.view.close()
     } else { l.component(empty()) }
@@ -165,17 +166,17 @@ priv fn lobby_header(mut l: WebView, screen: Screen, code: Option<str>, feedback
     if feedback is .Some(s) && s.phase == "manual" { l.component(manual_copy(s).key("manual")) }
 }
 
-priv fn match_page(t: BrowserTable, fields: JoinFields, feedback: Option<Clipboard>) -> Node {
-    let screen = render(t,false)
+priv fn match_page(t: BrowserTable, fields: JoinFields, feedback: Option<Clipboard>,
+    busy: bool, starting: bool, id: str, display: TableDisplay) -> Node {
+    let screen = render(t,busy)
     let l = WebView.new()
     l.open("main","mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-3 pbs-4 pbe-6 sm:gap-5 sm:px-5 sm:pbs-5 sm:pbe-8 lg:px-6")
-    for item in screen.page {
-        match item {
-            "header" => lobby_header(mut l,screen,t.lobby_code,feedback),
-            "join" => seat_form(mut l,fields),
-            _ => l.component(el("slot",item,[])),
-        }
+    lobby_header(mut l,screen,t,feedback,starting)
+    if t.status == .Setup {
+        if t.viewer_player_id.is_none() { seat_form(mut l,fields) }
+        l.component(settings_panel(t,screen).key("settings"))
     }
+    l.component(table_view(t,screen,id,display).key("table"))
     l.view.close()
     l.tree()
 }
