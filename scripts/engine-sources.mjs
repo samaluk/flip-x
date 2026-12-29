@@ -9,6 +9,7 @@ const inputs = [
     .filter((name) => /^\w+\.blood$/.test(name) && !name.endsWith("_tests.blood"))
     .toSorted()
     .map((name) => path.join(rules, name)),
+  path.join(rules, "package.lock"),
   path.join(root, "game/engine/toolchain/mise.lock"),
   path.join(root, "scripts/engine.sh"),
 ];
