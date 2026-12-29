@@ -41,6 +41,15 @@ relative to `blood/`. Set `FLIPX_ORIGIN` to an HTTP or HTTPS origin without a
 trailing slash to override the invitation origin. Set `FLIPX_REVISION` to a
 40-character lowercase commit hash to show a build link.
 
+## Continuous integration
+
+The [Blood workflow](../.github/workflows/blood.yml) runs two independent checks
+on pull requests and pushes to `master`. **Blood check, lint & native tests** runs
+ShellCheck, `check` and `test`, then verifies both lockfiles stayed unchanged.
+**Blood Chromium E2E & visual checks** runs `e2e` and `visual` with the Ubuntu
+runner's Google Chrome. On failure, download `blood-screenshots` from the workflow
+run within three days to inspect any screenshots captured before the failure.
+
 ## Browser
 
 The Blood island in `browser/` uses the pinned blood-web runtime unmodified.
