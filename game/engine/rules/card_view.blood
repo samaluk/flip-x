@@ -19,9 +19,9 @@ priv fn frame(compact: bool, border: str, bg: str, overlay: str, move content: N
         .attr("borderWidth","4px").attr("borderStyle","solid").attr("borderColor",border).attr("backgroundColor",bg)
 }
 
-priv fn digit(value: i64, small: bool) -> Node {
+priv fn digit(value: i64, small: bool, id: str) -> Node {
     if value == 0 {
-        return el("ZeroGlyph",responsive(small,"h-[4.75rem] w-[3.1rem] shrink-0","sm:h-[7.25rem] sm:w-[4.85rem]"),[])
+        return zero_glyph(responsive(small,"h-[4.75rem] w-[3.1rem] shrink-0","sm:h-[7.25rem] sm:w-[4.85rem]"),id)
     }
     let inks: Vec<str> = ["#c4b896","#d4e82a","#ef5966","#00a6b6","#00985f","#b660a8",
         "#f39192","#8cc63f","#f27023","#ed1c24","#6ca8d2","#9a8b7a"]
@@ -30,14 +30,14 @@ priv fn digit(value: i64, small: bool) -> Node {
         [txt("$value")]),fill,"3.5px $NAVY")
 }
 
-priv fn number_face(value: i64, small: bool) -> Node {
+priv fn number_face(value: i64, small: bool, id: str) -> Node {
     let name = if value >= 0 && value <= 20 { msg("Cards.$value") } else { txt("$value") }
     let caption = div(responsive(small,"w-[min(100%,11rem)] rounded-md border-2 px-1.5 py-0.5 text-center","sm:px-2 sm:py-1"),[
         span(responsive(small,"font-heading text-[0.55rem] font-bold uppercase leading-tight tracking-wide text-[#2D368E]","sm:text-[0.65rem]"),[name])
     ]).attr("borderColor",NAVY).attr("backgroundColor","#fff9e0")
     frame(small,NAVY,"#f5eedc","",div("relative min-h-0 w-full flex-1",[
         div("pointer-events-none absolute inset-0 z-0 flex items-center justify-center",[
-            div(responsive(small,"-translate-y-3","sm:-translate-y-5"),[digit(value,small)])
+            div(responsive(small,"-translate-y-3","sm:-translate-y-5"),[digit(value,small,id)])
         ]),
         div("relative z-1 flex h-full min-h-0 flex-col justify-end",[
             div("relative z-2 flex justify-center pbs-0.5 pbe-1",[caption])
@@ -54,8 +54,7 @@ priv fn modifier_text(value: flipx.Modifier, tip: bool) -> Node {
 
 priv fn fan(small: bool, flip: bool) -> Node {
     div("flex justify-center px-2",[
-        el("ModifierShellFan",responsive(small,"h-7 w-[min(100%,7rem)]","sm:h-9"),[])
-            .attr("flip",if flip { "true" } else { "false" }).attr("fill","#f03a94").attr("stroke",NAVY)
+        shell(responsive(small,"h-7 w-[min(100%,7rem)]","sm:h-9"),flip)
     ])
 }
 
@@ -118,11 +117,9 @@ priv fn corner(kind: flipx.ActionKind, small: bool, ink: str, bottom: bool) -> N
     let frozen = kind == .Freeze
     let rotate = if bottom { " rotate-180" } else { "" }
     let symbol = if frozen {
-        el("PadlockIcon",responsive(small,"h-8 w-7 shrink-0$rotate","sm:h-9 sm:w-8"),[])
-            .attr("bodyFill","#c8b9a0").attr("shackleFill","#fde96b").attr("stroke",ink)
-    } else { el("FannedCardsIcon",responsive(small,"h-8 w-10 shrink-0$rotate","sm:h-10 sm:w-12"),[]) }
-    let lightning = el("LightningBolt",responsive(small,"h-7 w-4 shrink-0","sm:h-9 sm:w-5"),[])
-        .attr("fill",if frozen { "#5aa8e0" } else { "#f39220" }).attr("stroke",if frozen { "#fde96b" } else { ink.clone() })
+        padlock(responsive(small,"h-8 w-7 shrink-0$rotate","sm:h-9 sm:w-8"),ink)
+    } else { fanned_cards(responsive(small,"h-8 w-10 shrink-0$rotate","sm:h-10 sm:w-12")) }
+    let lightning = bolt(responsive(small,"h-7 w-4 shrink-0","sm:h-9 sm:w-5"),frozen,ink)
     let block = div(responsive(small,"flex items-center gap-0.5","sm:gap-1"),[
         lightning,
         div(responsive(small,"flex flex-col text-[0.32rem] font-bold uppercase leading-[1.05] tracking-wide","sm:text-[0.38rem]"),[
@@ -144,8 +141,7 @@ priv fn action_face(kind: flipx.ActionKind, small: bool) -> Node {
         msg(if chance { "Cards.save" } else { "Cards.play" })).attr("color",ink).attr("transform","skewX(-10deg)")
     let items: Vec<Node> = []
     if chance {
-        items.push(el("HeartIcon",responsive(small,"absolute left-1 top-0 h-5 w-6 -rotate-12 opacity-95","sm:left-2 sm:top-1 sm:h-6 sm:w-7"),[])
-            .attr("fill","#e89997").attr("stroke",ink))
+        items.push(heart(responsive(small,"absolute left-1 top-0 h-5 w-6 -rotate-12 opacity-95","sm:left-2 sm:top-1 sm:h-6 sm:w-7"),ink))
     }
     items.push(corner(kind,small,ink,false))
     items.push(tip.clone())
@@ -153,8 +149,7 @@ priv fn action_face(kind: flipx.ActionKind, small: bool) -> Node {
     items.push(tip)
     items.push(corner(kind,small,ink,true))
     if chance {
-        items.push(el("HeartIcon",responsive(small,"absolute bottom-0 right-1 h-5 w-6 rotate-12 opacity-95","sm:bottom-1 sm:right-2 sm:h-6 sm:w-7"),[])
-            .attr("fill","#e89997").attr("stroke",ink))
+        items.push(heart(responsive(small,"absolute bottom-0 right-1 h-5 w-6 rotate-12 opacity-95","sm:bottom-1 sm:right-2 sm:h-6 sm:w-7"),ink))
     }
     let overlay = if chance { "radial-gradient(ellipse at 50% 45%, #ff9a85 0%, #f2745f 55%, #e85a42 100%)" } else { "" }
     frame(small,ink,bg,overlay,div("relative flex min-h-0 flex-1 flex-col justify-between gap-1",move items))
@@ -170,6 +165,7 @@ priv struct CardDisplay {
     dealing: Option<bool>,
     active: Option<bool>,
     variant: Option<str>,
+    gradient: str,
 }
 
 priv fn action_label(action: flipx.ActionKind) -> Node {
@@ -180,9 +176,9 @@ priv fn action_label(action: flipx.ActionKind) -> Node {
     }
 }
 
-priv fn face_up(card: flipx.Card, small: bool) -> Node {
+priv fn face_up(card: flipx.Card, small: bool, id: str) -> Node {
     let (kind, value, face): (str,Node,Node) = match card.face {
-        .Number(n) => ("Cards.numberKind",txt("$n"),number_face(n,small)),
+        .Number(n) => ("Cards.numberKind",txt("$n"),number_face(n,small,id)),
         .Modifier(m) => ("Cards.bonusKind",modifier_text(m,false),modifier_face(m,small)),
         .Action(a) => ("Cards.actionKind",action_label(a),action_face(a,small)),
     }
@@ -219,11 +215,11 @@ priv fn card_view(card: flipx.Card, d: CardDisplay) -> Node {
     if d.variant == .Some("received") { cls.push(" flip-x-card-received") }
     if d.class_name is .Some(c) { cls.push(" $c") }
     let content = if flat {
-        div("relative aspect-4/5 w-full",[if down { face_down() } else { face_up(card,small) }])
+        div("relative aspect-4/5 w-full",[if down { face_down() } else { face_up(card,small,d.gradient) }])
     } else {
         let flip = if down { " rotate-y-180" } else { "" }
         div("relative aspect-4/5 transition-transform duration-700 transform-3d$flip",[
-            face_up(card,small),div("absolute inset-0 rotate-y-180 backface-hidden",[face_down()])
+            face_up(card,small,d.gradient),div("absolute inset-0 rotate-y-180 backface-hidden",[face_down()])
         ])
     }
     let inner = if small { div("w-32 origin-top-left scale-compact-card",[content]) } else { content }

@@ -3,14 +3,6 @@
 import * as Schema from "effect/Schema";
 import { m } from "motion/react";
 import {
-  FannedCardsIcon,
-  HeartIcon,
-  LightningBolt,
-  ModifierShellFan,
-  PadlockIcon,
-  ZeroGlyph,
-} from "@/game/cards/card-graphics";
-import {
   Accordion,
   AccordionItem,
   AccordionContent,
@@ -124,12 +116,14 @@ const elements: Record<string, ElementType> = {
   SparklesIcon,
   Skeleton,
   motion: m.div,
-  FannedCardsIcon,
-  HeartIcon,
-  LightningBolt,
-  ModifierShellFan,
-  PadlockIcon,
-  ZeroGlyph,
+  svg: "svg",
+  path: "path",
+  rect: "rect",
+  circle: "circle",
+  defs: "defs",
+  linearGradient: "linearGradient",
+  stop: "stop",
+  text: "text",
 };
 
 export type Bindings = {
@@ -171,8 +165,28 @@ const attributes = new Set([
   "role",
   "fill",
   "stroke",
-  "bodyFill",
-  "shackleFill",
+  "viewBox",
+  "d",
+  "fillOpacity",
+  "strokeWidth",
+  "strokeLinejoin",
+  "strokeLinecap",
+  "x",
+  "y",
+  "width",
+  "height",
+  "rx",
+  "cx",
+  "cy",
+  "r",
+  "x2",
+  "y2",
+  "offset",
+  "stopColor",
+  "textAnchor",
+  "fontSize",
+  "fontWeight",
+  "fontFamily",
 ]);
 const styles = new Set([
   "borderStyle",
@@ -227,9 +241,7 @@ function property(
     case "motion":
       Object.assign(props, motions[value]);
       return;
-    case "flip":
-      props.flip = value === "true";
-      return;
+
     case "disabled":
     case "readOnly":
       props[key] = value === "true";
@@ -313,7 +325,8 @@ function drawElement(
   if (!Object.hasOwn(elements, tag)) throw new Error(`Unexpected view element ${tag}`);
   const props: Record<string, unknown> = body ? { className: body } : {};
   for (const [key, value] of Object.entries(attrs))
-    property(key, value, props, bindings, attrs.data ?? "");
+    if (tag === "rect" && key === "transform") props.transform = value;
+    else property(key, value, props, bindings, attrs.data ?? "");
   return createElement(elements[tag], props, ...drawChildren(children, props, translate, bindings));
 }
 

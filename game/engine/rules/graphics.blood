@@ -1,0 +1,131 @@
+namespace flipx.wire
+
+priv fn graphic(cls: str, box: str, body: (mut web.View<str>) -> ()) -> Node {
+    let g = WebView.new()
+    g.view.svg(box) { v =>
+        v.class(cls)
+        v.aria_hidden()
+        v.attr("fill","none")
+        body(mut v)
+    }
+    g.tree()
+}
+
+priv fn shape(mut v: web.View<str>, fill: str, stroke: str) {
+    v.attr("fill",fill)
+    v.attr("stroke",stroke)
+    v.attr("strokeWidth","1.4")
+    v.attr("strokeLinejoin","round")
+}
+
+priv fn shell(cls: str, flip: bool) -> Node {
+    let n = graphic(cls,"0 0 120 36") { v =>
+        v.svg_path_with("M60 4 L20 28 L100 28 Z") { p =>
+            shape(mut p,"#f03a94",NAVY)
+            p.attr("fillOpacity","0.25")
+        }
+        v.svg_path_with("M60 8 L32 26 L88 26 Z") { p =>
+            p.attr("stroke",NAVY)
+            p.attr("strokeWidth","1.2")
+        }
+        v.svg_path_with("M44 22 L76 22") { p =>
+            p.attr("stroke",NAVY)
+            p.attr("strokeLinecap","round")
+        }
+    }
+    if flip { return n.attr("transform","rotate(180deg)") }
+    n
+}
+
+priv fn bolt(cls: str, frozen: bool, ink: str) -> Node {
+    graphic(cls,"0 0 24 36") { v =>
+        v.svg_path_with("M14 2 L8 16 H14 L10 34 L20 14 H14 L14 2Z") { p =>
+            shape(mut p,if frozen { "#5aa8e0" } else { "#f39220" },if frozen { "#fde96b" } else { ink.clone() })
+        }
+    }
+}
+
+priv fn heart(cls: str, ink: str) -> Node {
+    graphic(cls,"0 0 32 28") { v =>
+        v.svg_path_with("M16 24 C6 16 2 12 2 8 C2 4 5 2 8 2 C11 2 14 4 16 7 C18 4 21 2 24 2 C27 2 30 4 30 8 C30 12 26 16 16 24Z") { p =>
+            shape(mut p,"#e89997",ink)
+        }
+    }
+}
+
+priv fn padlock(cls: str, ink: str) -> Node {
+    graphic(cls,"0 0 28 36") { v =>
+        v.svg_path_with("M8 16 V12 C8 7 11 4 14 4 C17 4 20 7 20 12 V16") { p =>
+            p.attr("stroke","#fde96b")
+            p.attr("strokeWidth","2.5")
+            p.attr("strokeLinecap","round")
+        }
+        v.svg_rect { r =>
+            r.attr("x","5")
+            r.attr("y","16")
+            r.width_attr("18")
+            r.height_attr("16")
+            r.attr("rx","3")
+            r.attr("fill","#c8b9a0")
+            r.attr("stroke",ink)
+            r.attr("strokeWidth","1.4")
+        }
+        v.svg_circle { c =>
+            c.attr("cx","14")
+            c.attr("cy","24")
+            c.attr("r","2.2")
+            c.attr("fill",ink)
+        }
+    }
+}
+
+priv fn fanned_cards(cls: str) -> Node {
+    graphic(cls,"0 0 44 40") { v =>
+        let colors: Vec<str> = ["#9a8b7a","#f8f4ea","#f39220"]
+        for i in 0..colors.len() {
+            v.svg_rect { r =>
+                r.attr("x","${4 + i * 8}")
+                r.attr("y",if i == 1 { "6" } else { "8" })
+                r.width_attr("18")
+                r.height_attr("26")
+                r.attr("rx","2")
+                if i == 0 { r.attr("transform","rotate(-12 13 21)") }
+                if i == 2 { r.attr("transform","rotate(12 29 21)") }
+                r.attr("fill",colors[i])
+                r.attr("stroke","#2E4095")
+                r.attr("strokeWidth","1.2")
+            }
+        }
+    }
+}
+
+priv fn zero_glyph(cls: str, id: str) -> Node {
+    graphic(cls,"0 0 56 76") { v =>
+        v.svg_defs { defs =>
+            defs.svg_linear_gradient { g =>
+                g.id(id)
+                g.attr("x2","100%")
+                g.attr("y2","100%")
+                let colors: Vec<str> = ["#ed1c24",NAVY,"#fde96b","#6ca8d2","#ffffff","#ed1c24"]
+                for i in 0..colors.len() {
+                    g.svg_stop { s =>
+                        s.attr("offset",if i == 5 { "100%" } else { "${18 * i}%" })
+                        s.attr("stopColor",colors[i])
+                    }
+                }
+            }
+        }
+        v.svg_text { t =>
+            t.attr("x","50%")
+            t.attr("y","64")
+            t.attr("textAnchor","middle")
+            t.attr("fontSize","72")
+            t.attr("fontWeight","900")
+            t.attr("fontFamily","var(--font-sans), system-ui, sans-serif")
+            t.attr("stroke",NAVY)
+            t.attr("strokeWidth","4")
+            t.attr("fill","url(#$id)")
+            t.text("0")
+        }
+    }
+}

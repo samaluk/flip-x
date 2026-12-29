@@ -27,6 +27,25 @@ describe("FlipXCard", () => {
     expect(screen.getByText(/no\. a/i)).toBeInTheDocument();
   });
 
+  it("scopes each zero gradient to its own SVG", () => {
+    const { container } = render(
+      withIntlEn(
+        <>
+          <FlipXCard kind="number" numberValue={0} label="A" />
+          <FlipXCard kind="number" numberValue={0} label="B" />
+        </>,
+      ),
+    );
+    const ids = Array.from(container.querySelectorAll("svg"), (svg) => {
+      const id = svg.querySelector("linearGradient")?.id;
+      expect(id).toBeTruthy();
+      expect(svg.querySelector("text")).toHaveAttribute("fill", `url(#${id})`);
+      expect(svg.querySelectorAll("stop")).toHaveLength(6);
+      return id;
+    });
+    expect(new Set(ids).size).toBe(2);
+  });
+
   it("renders every number an extended deck can deal under its own name", () => {
     const names = Array.from({ length: Math.max(...settingsEditor(0).maxima) + 1 }, (_, value) => {
       const { container, unmount } = render(

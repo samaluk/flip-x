@@ -8,7 +8,7 @@ priv fn setting(label: str, value: str) -> Node {
 }
 
 priv fn select_setting(label: str, selected: i64, values: Vec<i64>, busy: bool) -> Node {
-    let l = LobbyView.new()
+    let l = WebView.new()
     l.open("label","grid gap-1.5 text-sm")
     l.component(span("font-medium",[msg("GameSettings.$label")]))
     l.open("select","settings-select")
@@ -29,7 +29,7 @@ priv fn select_setting(label: str, selected: i64, values: Vec<i64>, busy: bool) 
 
 priv fn settings_editor(count: u64, s: Settings, busy: bool) -> Node {
     let spec = editor(count,s.target_score,s.max_number_card_value)
-    let tiles = LobbyView.new()
+    let tiles = WebView.new()
     tiles.open("div","grid gap-2 md:grid-cols-3")
     for p in spec.presets {
         let variant = if p.active { "default" } else if p.recommended { "outline-accent" } else { "outline" }
@@ -87,7 +87,7 @@ priv fn settings_panel(t: BrowserTable, s: Settings, busy: bool) -> Node {
 }
 
 priv fn lobby_code(code: str, copied: bool) -> Node {
-    let l = LobbyView.new()
+    let l = WebView.new()
     l.open("output","surface-elevated flex items-center gap-3 rounded-xl px-5 py-3")
     l.open("span","font-mono text-3xl font-bold tracking-widest text-foreground")
     l.view.text(code)
@@ -106,7 +106,7 @@ priv fn lobby_code(code: str, copied: bool) -> Node {
 }
 
 priv fn start_button(disabled: bool, pending: bool) -> Node {
-    let l = LobbyView.new()
+    let l = WebView.new()
     l.open("motionForm","")
     l.view.on_submit("start")
     l.view.attr("motion","tap")
@@ -120,7 +120,7 @@ priv fn start_button(disabled: bool, pending: bool) -> Node {
 @derive(std.Json)
 priv struct JoinFields { name: str, color: Option<str>, used: Vec<str>, busy: bool }
 
-priv fn seat_form(mut l: LobbyView, fields: JoinFields) {
+priv fn seat_form(mut l: WebView, fields: JoinFields) {
     l.open("div","surface-elevated rounded-2xl p-6")
     l.view.key("join")
     l.component(el("h2","font-heading text-lg font-medium tracking-tight text-foreground",[msg("Game.joinTitle")]))
@@ -140,7 +140,7 @@ priv fn seat_form(mut l: LobbyView, fields: JoinFields) {
     l.view.close()
 }
 
-priv fn lobby_header(mut l: LobbyView, screen: Screen, code: Option<str>, feedback: Option<Clipboard>) {
+priv fn lobby_header(mut l: WebView, screen: Screen, code: Option<str>, feedback: Option<Clipboard>) {
     let cls = if screen.lobby_actions { "flex flex-wrap items-center justify-between gap-3 pe-24 sm:pe-28" } else { "flex justify-end pe-24 sm:pe-28" }
     l.open("div",cls)
     l.view.key("header")
@@ -167,7 +167,7 @@ priv fn lobby_header(mut l: LobbyView, screen: Screen, code: Option<str>, feedba
 
 priv fn match_page(t: BrowserTable, fields: JoinFields, feedback: Option<Clipboard>) -> Node {
     let screen = render(t,false)
-    let l = LobbyView.new()
+    let l = WebView.new()
     l.open("main","mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-3 pbs-4 pbe-6 sm:gap-5 sm:px-5 sm:pbs-5 sm:pbe-8 lg:px-6")
     for item in screen.page {
         match item {

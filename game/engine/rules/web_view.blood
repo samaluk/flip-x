@@ -2,27 +2,27 @@ namespace flipx.wire
 
 // React hosts design-system components inside the semantic web view. Both
 // arenas are in draw order, so mounting never needs a DOM query or an HTML parser.
-pub struct LobbyView {
+pub struct WebView {
     view: web.View<str>,
     components: Vec<Node>,
 }
 
-pub fn LobbyView.new() -> LobbyView {
-    LobbyView { view: web.View.new<str>(), components: [] }
+pub fn WebView.new() -> WebView {
+    WebView { view: web.View.new<str>(), components: [] }
 }
 
-pub fn LobbyView.open(mut l: LobbyView, tag: str, classes: str) {
+pub fn WebView.open(mut l: WebView, tag: str, classes: str) {
     let _ = l.view.open(tag)
     if !classes.is_empty() { l.view.attr("class", classes) }
 }
 
-pub fn LobbyView.component(mut l: LobbyView, move node: Node) {
+pub fn WebView.component(mut l: WebView, move node: Node) {
     let _ = l.view.open("component")
     l.components.push(move node)
     l.view.close()
 }
 
-pub fn LobbyView.mount(l: LobbyView, mut at: u64, mut component: u64) -> Node {
+pub fn WebView.mount(l: WebView, mut at: u64, mut component: u64) -> Node {
     let item = l.view.nodes[at].clone()
     at += 1
     if item.kind == .Text { return txt(item.value) }
@@ -51,7 +51,7 @@ pub fn LobbyView.mount(l: LobbyView, mut at: u64, mut component: u64) -> Node {
     n
 }
 
-pub fn LobbyView.tree(l: LobbyView) -> Node {
+pub fn WebView.tree(l: WebView) -> Node {
     let at = 0u64
     let component = 0u64
     l.mount(mut at,mut component)

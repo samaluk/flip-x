@@ -3,6 +3,7 @@ namespace flipx.wire
 @derive(std.Json)
 priv struct LaneStyle {
     @std.Json(rename_all: "camelCase") is_active: bool,
+    scope: str,
     is_dealer: Option<bool>,
     is_pinned: Option<bool>,
     is_self_targeting: Option<bool>,
@@ -72,10 +73,10 @@ priv fn sidebar(p: PublicPlayer, small: bool, badges: Vec<str>, count: i64) -> N
     ])
 }
 
-priv fn card_stack(hand: HandView, small: bool, flat: Option<bool>, dealing: Vec<str>) -> Node {
+priv fn card_stack(hand: HandView, small: bool, flat: Option<bool>, dealing: Vec<str>, scope: str) -> Node {
     let row: Vec<Node> = []
     for tile in hand.cards {
-        let d = CardDisplay { compact: .Some(small), flat, face_down: .None, class_name: .None,
+        let d = CardDisplay { gradient: "$scope-${row.len()}", compact: .Some(small), flat, face_down: .None, class_name: .None,
             state_animation: hand.pose.clone(), active: .Some(tile.active), variant: tile.variant.clone(),
             dealing: .Some(tile.variant.is_none() && dealing.contains(tile.card.id)) }
         row.push(card_view(tile.card,d).key(tile.card.id))
@@ -99,7 +100,7 @@ priv fn player_lane(p: PublicPlayer, opts: LaneStyle, hand: HandView, dealing: V
     let root = el("section",cls,[
         div("flex flex-col items-start gap-3 sm:flex-row $align",[
             sidebar(p,small,hand.badges,opts.remaining ?? 0),
-            card_stack(hand,small,opts.flat,dealing)
+            card_stack(hand,small,opts.flat,dealing,opts.scope)
         ])
     ]).attr("data-slot","player-lane")
     if target && interactive {
