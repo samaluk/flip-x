@@ -212,14 +212,18 @@ priv fn perform(mut s: State, session: str, req: Request, seed: SeedWire) fails 
     }
     let at = position_for(s, who, seed)?
     let stack: Option<Vec<flipx.Card>> = if req.deterministic_start is .Some(d) { .Some(d.round_seed.draw_pile.clone()) } else { .None }
-    let command: flipx.Command = match req.kind {
+    let command = read_command(at.seats,req,move stack)?
+    apply_outcome(mut s, flipx.execute(move at, move command)?)
+}
+
+priv fn read_command(seats: Vec<flipx.Seat>, req: Request, move stack: Option<Vec<flipx.Card>>) -> flipx.Command fails { flipx.Rejection, std.json.Bad } {
+    match req.kind {
         "START_MATCH" => .StartMatch(stack),
         "START_NEXT_ROUND" => .StartNextRound(stack),
         "TAKE_TURN" => .TakeTurn(req.action ?? missing("action")?),
-        "RESOLVE_ACTION" => .ResolveAction(position(at.seats, req.target_player_id ?? "")),
+        "RESOLVE_ACTION" => .ResolveAction(position(seats, req.target_player_id ?? "")),
         _ => fail flipx.Rejection.InvalidAction,
     }
-    apply_outcome(mut s, flipx.execute(move at, move command)?)
 }
 
 @derive(std.Json)

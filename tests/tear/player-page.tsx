@@ -7,7 +7,6 @@ import {
   useMatchRequest,
   useMatchView,
 } from "@/game/client/match-connection-provider";
-import { withOptimisticTurn } from "@/game/client/optimistic-turn";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { MatchRequest } from "@/game/protocol/match-protocol";
 import { useSeatEntry } from "@/game/hooks/use-game-page-join";
@@ -191,7 +190,7 @@ function PaintedView() {
   const view = useMatchView();
   const shown: ShownView = {
     snapshot: view.snapshot ?? null,
-    onScreen: withOptimisticTurn(view),
+    onScreen: view.onScreen,
     isConnected: view.isConnected,
   };
   return <data data-shown={JSON.stringify(shown)} />;

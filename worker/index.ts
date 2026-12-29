@@ -10,7 +10,7 @@ import {
   RequestBody,
 } from "../game/protocol/match-http";
 import { MatchOutcome } from "../game/protocol/match-protocol";
-import { lobbyCodeUnavailable, rateLimited } from "../shared/lib/errors/domain";
+import { appError } from "../game/logic/failure";
 import { readLobbyCode } from "../game/logic/lobby-code";
 import { reserve } from "../game/application/delivery";
 import type { Env } from "./env";
@@ -89,7 +89,10 @@ async function createMatch(request: Request, env: Env) {
   }
   const lobbyCode = plan.code;
   if (plan.step !== "create") {
-    const rejected = plan.step === "limited" ? rateLimited() : lobbyCodeUnavailable();
+    const rejected =
+      plan.step === "limited"
+        ? appError({ _tag: "RateLimited" })
+        : appError({ _tag: "LobbyCodeUnavailable" });
     return reply(encodeCreated({ matchId, lobbyCode, outcome: { rejected } }));
   }
   const response = await roomFor(env, matchId).fetch("https://room/", {

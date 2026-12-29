@@ -19,7 +19,7 @@ import {
   ServerFrame,
 } from "../game/protocol/match-protocol";
 import { LobbyViewer, NewMatchRequest, RequestBody } from "../game/protocol/match-http";
-import { invalidAction, matchNotFound, rateLimited } from "../shared/lib/errors/domain";
+import { appError } from "../game/logic/failure";
 import { reportEvents } from "./analytics";
 import type { Env } from "./env";
 import { isWithinLimit } from "./session-limits";
@@ -130,7 +130,7 @@ export class MatchRoom implements DurableObject {
     request: MatchRequest,
   ): Promise<MatchOutcome> {
     if (!(await this.#mayAttempt(sessionId, id, request))) {
-      return rejected(rateLimited());
+      return rejected(appError({ _tag: "RateLimited" }));
     }
     const room = await this.load();
     const { outcome, next } = this.decide(room, sessionId, id, request);
@@ -154,7 +154,9 @@ export class MatchRoom implements DurableObject {
     request: MatchRequest,
   ): { outcome: MatchOutcome; next?: StoredRoom } {
     if (!room) {
-      return { outcome: rejected(matchNotFound({ matchId: this.state.id.toString() })) };
+      return {
+        outcome: rejected(appError({ _tag: "MatchNotFound", matchId: this.state.id.toString() })),
+      };
     }
     return decideRequest(room, sessionId, request, {
       id,
@@ -202,7 +204,7 @@ export class MatchRoom implements DurableObject {
 
   async #create(newMatch: NewMatchRequest): Promise<MatchOutcome> {
     if (await this.load()) {
-      return rejected(invalidAction());
+      return rejected(appError({ _tag: "InvalidAction" }));
     }
     const result = Effect.runSync(Effect.result(createMatch(newMatch)));
     if (Result.isFailure(result)) {

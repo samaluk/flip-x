@@ -1,11 +1,10 @@
 import * as Effect from "effect/Effect";
 import * as Random from "effect/Random";
 import * as Schema from "effect/Schema";
-import { APP_ERROR_WIRE_CODE } from "../../shared/lib/errors/app-error-wire-code";
 import { AppErrorSchema, type AppError } from "../../shared/lib/errors/domain";
 import { callEngine } from "../logic/wasm-module";
 import { MatchState } from "../logic/match-state";
-import { MatchSnapshot, Rejection } from "../logic/match-snapshot";
+import { MatchSnapshot } from "../logic/match-snapshot";
 import { Lobby } from "../protocol/match-http";
 import type { MatchRequest, MatchOutcome } from "../protocol/match-protocol";
 
@@ -39,35 +38,19 @@ const decodeChange = Schema.decodeUnknownSync(
   Schema.Union([
     Schema.Struct({ changed: Schema.Struct({ state: MatchState, replies: Schema.Array(Reply) }) }),
     Schema.Struct({ replayed: Schema.Struct({ version: Schema.Number }) }),
-    Schema.Struct({
-      rejected: Schema.Struct({
-        reason: Rejection,
-        minPlayers: Schema.Number,
-        name: Schema.optionalKey(Schema.String),
-      }),
-    }),
+    Schema.Struct({ failure: Schema.Struct({ error: AppErrorSchema }) }),
   ]),
 );
 const decodeView = Schema.decodeUnknownSync(
   Schema.Struct({ view: Schema.Struct({ snapshot: MatchSnapshot }) }),
 );
-const decodeError = Schema.decodeUnknownSync(AppErrorSchema);
 const randomWord = Random.nextIntBetween(0, 0xffff_ffff);
 
-function change(input: unknown, details: Record<string, unknown>) {
+function change(input: unknown) {
   return Effect.gen(function* () {
     const result = decodeChange(callEngine(input));
-    if (!("rejected" in result)) return result;
-    const { reason, minPlayers, name } = result.rejected;
-    return yield* Effect.fail(
-      decodeError({
-        _tag: reason,
-        minPlayers,
-        name,
-        message: APP_ERROR_WIRE_CODE[reason],
-        ...details,
-      }),
-    );
+    if ("failure" in result) return yield* Effect.fail(result.failure.error);
+    return result;
   });
 }
 
@@ -88,9 +71,7 @@ export function hasReply(room: StoredRoom | null, session: string, id: string, n
 }
 
 export function createMatch(match: NewMatch): Effect.Effect<MatchState, AppError> {
-  return change({ create: { input: match } }, { colorId: match.hostColorId }).pipe(
-    Effect.map(changedState),
-  );
+  return change({ create: { input: match } }).pipe(Effect.map(changedState));
 }
 
 function attempt(
@@ -101,14 +82,7 @@ function attempt(
 ) {
   return Effect.gen(function* () {
     const seed = yield* Effect.all({ high: randomWord, low: randomWord });
-    const details =
-      request.type === "JOIN"
-        ? { colorId: request.playerColorId ?? "" }
-        : { expectedVersion: request.expectedVersion, actualVersion: state.version };
-    return yield* change(
-      { perform: { state, session, request, seed, delivery } },
-      { ...details, matchId: state.matchId },
-    );
+    return yield* change({ perform: { state, session, request, seed, delivery } });
   });
 }
 

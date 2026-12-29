@@ -8,7 +8,7 @@ import { useLobbyClipboard } from "@/game/hooks/use-lobby-clipboard";
 import { useMatchCommands } from "@/game/hooks/use-match-command";
 import { useTableDisplay } from "@/game/hooks/use-table-display";
 import { useViewMessages } from "@/game/ui/_generated/messages";
-import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
+import { useAppErrors } from "@/game/ui/use-app-errors";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { PlayerColorId } from "@/shared/lib/player-colors";
 export type GamePageContentProps = {

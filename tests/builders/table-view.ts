@@ -1,6 +1,6 @@
 import { snapshotFor } from "@/game/application/match-room";
 import type { PlayerRoundState, RoundRuntime } from "@/game/logic/round-state";
-import type { RoundEvent } from "@/game/logic/events";
+import type { RoundEvent } from "@/game/logic/latest-round-event";
 import type { GameSettings } from "@/game/logic/game-settings";
 import type { MatchSnapshot, RoundHistoryEntry } from "@/game/logic/match-snapshot";
 export function buildMatchSnapshot(args: {

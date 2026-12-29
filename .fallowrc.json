@@ -13,18 +13,6 @@
   "ignoreFindings": ["game/engine/_generated/**"],
   "ignoreExports": [
     {
-      "file": "shared/ui/alert.tsx",
-      "exports": ["AlertAction"]
-    },
-    {
-      "file": "shared/ui/avatar.tsx",
-      "exports": ["AvatarImage", "AvatarGroup", "AvatarGroupCount"]
-    },
-    {
-      "file": "shared/ui/card.tsx",
-      "exports": ["CardHeader", "CardFooter", "CardTitle", "CardAction", "CardDescription"]
-    },
-    {
       "file": "game/ui/flip-x-card.tsx",
       "exports": ["FlipXCardProps"]
     },

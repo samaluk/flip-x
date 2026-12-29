@@ -11,7 +11,7 @@ import { setupScreen, updateHome } from "@/game/client/setup";
 import { usePlayerLocalPrefs } from "@/game/hooks/use-player-local-prefs";
 
 import { isPlayerColorId } from "@/shared/lib/player-colors";
-import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
+import { useAppErrors } from "@/game/ui/use-app-errors";
 import { playerNameIssueMessage } from "@/shared/lib/player-name-issue-message";
 import { type TrimmedPlayerNameIssue } from "@/shared/lib/player-name-validation";
 

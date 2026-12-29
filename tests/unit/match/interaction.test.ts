@@ -3,7 +3,7 @@ import { expect, it } from "vite-plus/test";
 import { setupScreen, updateHome } from "@/game/client/setup";
 import { MatchTable } from "@/tests/builders/match-table";
 import { interact } from "@/game/client/screen";
-import { playerColorAlreadyTaken } from "@/shared/lib/errors/domain";
+import { appError } from "@/game/logic/failure";
 
 function submitJoin(home: ReturnType<typeof updateHome>, code: string, used: string[]) {
   const pending = updateHome(home, {
@@ -35,7 +35,7 @@ it("ignores a lobby lookup after cancellation, a code change or a color conflict
   const conflict = {
     kind: "finish",
     revision: joining.revision,
-    failure: playerColorAlreadyTaken({ colorId: "mint" }),
+    failure: appError({ _tag: "PlayerColorAlreadyTaken", colorId: "mint" }),
   } as const;
   const refreshed = updateHome(joining, conflict);
   expect(refreshed.used).toEqual(["cyan", "mint"]);
@@ -48,10 +48,10 @@ it("ignores a lobby lookup after cancellation, a code change or a color conflict
     updateHome(refreshed, { ...found, revision: refreshed.revision, used: ["mint"] }).used,
   ).toEqual(["mint"]);
   expect(updateHome(closed, conflict)).toEqual(closed);
-  const changed = updateHome(current, { kind: "code", code: "DCBA" });
+  const changed = updateHome(current, { kind: "context", session: "browser", code: "DCBA" });
   expect(updateHome(changed, conflict)).toEqual(changed);
   expect(updateHome(changed, found)).toEqual(changed);
-  const reopened = updateHome(changed, { kind: "code", code: "ABCD" });
+  const reopened = updateHome(changed, { kind: "context", session: "browser", code: "ABCD" });
   expect(updateHome(reopened, conflict)).toEqual(reopened);
   expect(updateHome(reopened, found)).toEqual(reopened);
 });
@@ -62,11 +62,11 @@ it("keeps a rejected color out of the next join before the refresh", () => {
   const rejected = updateHome(joining, {
     kind: "finish",
     revision: joining.revision,
-    failure: playerColorAlreadyTaken({ colorId: "cyan" }),
+    failure: appError({ _tag: "PlayerColorAlreadyTaken", colorId: "cyan" }),
   });
+  expect(rejected.lookup).toBe("C0DE");
   const input = { ...rejected, name: "Ada", session: "browser", color: "cyan" } as const;
   expect(setupScreen({ ...input, code: " C0DE " })).toMatchObject({
-    lookup: "C0DE",
     join: { lobbyCode: "C0DE", playerColorId: "mint" },
     disabled: false,
   });
@@ -86,7 +86,7 @@ it("emits no join or seat request after the last color is taken", () => {
   const full = updateHome(joining, {
     kind: "finish",
     revision: joining.revision,
-    failure: playerColorAlreadyTaken({ colorId: "cyan" }),
+    failure: appError({ _tag: "PlayerColorAlreadyTaken", colorId: "cyan" }),
   });
   const blocked = { disabled: true, selectedColorId: null, join: null, seat: null, create: null };
   expect(setupScreen({ ...full, ...player, code })).toMatchObject(blocked);
@@ -172,7 +172,7 @@ it("only authorizes effects for the current command, once", () => {
   const finished = updateHome(sending, accepted);
   expect(finished.effects.navigate).toBe("first");
   expect(updateHome(finished, accepted).effects).toEqual(initial.effects);
-  const changed = updateHome(sending, { kind: "session", session: "two" });
+  const changed = updateHome(sending, { kind: "context", session: "two", code: null });
   expect(updateHome(changed, submit)).toEqual(changed);
   const current = updateHome(changed, { ...submit, revision: changed.revision });
   expect(current.ready).toMatchObject({ create: { body: { sessionId: "two" } } });
@@ -181,7 +181,7 @@ it("only authorizes effects for the current command, once", () => {
     {
       kind: "finish",
       revision: sending.revision,
-      failure: playerColorAlreadyTaken({ colorId: "cyan" }),
+      failure: appError({ _tag: "PlayerColorAlreadyTaken", colorId: "cyan" }),
     } as const,
   ]) {
     expect(updateHome(current, stale)).toEqual({ ...current, effects: initial.effects });
@@ -202,7 +202,7 @@ it("keeps an editable seat draft through rejection and only clears it on accepta
   const joining = updateHome(draft, submit);
   expect(joining.seat).toEqual({ type: "JOIN", playerName: "🙂 Sam", playerColorId: "cyan" });
   expect(updateHome(joining, submit)).toEqual(joining);
-  const failure = playerColorAlreadyTaken({ colorId: "cyan" });
+  const failure = appError({ _tag: "PlayerColorAlreadyTaken", colorId: "cyan" });
   const rejected = updateHome(joining, { kind: "finish", revision: joining.revision, failure });
   expect(rejected).toMatchObject({
     draft: name,
@@ -253,4 +253,22 @@ it("restores only the same guest's draft at the same table, without reviving a p
     expect(fresh.draft).toBeNull();
     expect(updateHome(fresh, original).draft).toBeNull();
   }
+});
+
+it("submits the visible draft and distinguishes an absent lobby from a failed lookup", () => {
+  const initial = updateHome(undefined, { kind: "init", session: "s", code: "C0DE" });
+  const edited = updateHome(initial, { kind: "edit", name: "Kit" });
+  const pending = updateHome(edited, {
+    kind: "submit",
+    name: "saved",
+    color: "cyan",
+    revision: edited.revision,
+  });
+  expect(pending.pending?.playerName).toBe("Kit");
+  const found = { kind: "found", code: "C0DE", revision: pending.revision } as const;
+  expect(updateHome(pending, found).effects.toast).toBe("join");
+  expect(updateHome(pending, { ...found, missing: true }).effects.failure).toEqual({
+    _tag: "LobbyNotFound",
+    message: "LOBBY_NOT_FOUND",
+  });
 });

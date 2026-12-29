@@ -61,15 +61,12 @@ priv fn sidebar(p: PublicPlayer, small: bool, badges: Vec<str>, count: i64) -> N
     ])
 }
 
-priv fn card_stack(hand: HandView, small: bool, flat: Option<bool>, previous: Option<HandView>, scope: str) -> Node {
+priv fn card_stack(hand: HandView, small: bool, flat: Option<bool>, dealing: Vec<str>, scope: str) -> Node {
     let row: Vec<Node> = []
     for tile in hand.cards {
-        let added = if previous is .Some(h) {
-            h.cards.find_index({ old => old.card.id == tile.card.id }).is_none()
-        } else { false }
         let d = CardDisplay { gradient: "$scope-${row.len()}", compact: .Some(small), flat, face_down: .None, class_name: .None,
             state_animation: hand.pose.clone(), active: .Some(tile.active), variant: tile.variant.clone(),
-            dealing: .Some(tile.variant.is_none() && added) }
+            dealing: .Some(tile.variant.is_none() && dealing.contains(tile.card.id)) }
         row.push(card_view(tile.card,d).key(tile.card.id))
     }
     let gap = if small { "gap-1.5" } else { "gap-2.5 sm:gap-3" }
@@ -79,9 +76,9 @@ priv fn card_stack(hand: HandView, small: bool, flat: Option<bool>, previous: Op
 priv fn player_lane(t: BrowserTable, opts: Lane, display: TableDisplay) -> Node {
     let p = t.players[opts.index]
     let hand = hand_view(p,opts)
-    let previous: Option<HandView> = if display.previous.find_index({ old => old.player_id == p.player_id }) is .Some(i) {
-        .Some(hand_view(display.previous[i],opts))
-    } else { .None }
+    let dealing: Vec<str> = if display.hands.find_index({ h => h.player == p.player_id }) is .Some(i) {
+        [c.id.clone() for c in display.hands[i].cards if c.until.is_some()]
+    } else { [] }
     let small = opts.compact
     let target = opts.is_targetable
     let cls = "rounded-xl border text-card-foreground transition-shadow duration-300"
@@ -94,7 +91,7 @@ priv fn player_lane(t: BrowserTable, opts: Lane, display: TableDisplay) -> Node 
     let root = el("section",cls,[
         div("flex flex-col items-start gap-3 sm:flex-row $align",[
             sidebar(p,small,hand.badges,opts.remaining ?? 0),
-            card_stack(hand,small,display.flat,previous,"${display.scope}-${opts.index}")
+            card_stack(hand,small,display.flat,dealing,"${display.scope}-${opts.index}")
         ])
     ]).attr("data-slot","player-lane")
     if target {

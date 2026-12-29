@@ -185,6 +185,11 @@ describe("a healthy connection when the network returns", () => {
     await expect.poll(() => player.getView().snapshot?.version).toBe(1);
 
     const reply = player.request({ type: "TAKE_TURN", expectedVersion: 1, action: "hit" });
+    expect(player.getView().onScreen?.optimisticTurn).toEqual({
+      action: "hit",
+      playerId: player.getView().snapshot?.viewerPlayerId,
+    });
+    expect(player.getView().snapshot?.optimisticTurn).toBeUndefined();
     for (let count = 0; count < RETURNS; count += 1) {
       player.reconnect();
       await (pause
@@ -197,6 +202,7 @@ describe("a healthy connection when the network returns", () => {
     await expect.poll(() => player.getView().snapshot?.players[1]?.isOnline).toBe(true);
     await expect.poll(() => opponent.getView().snapshot?.players[0]?.isOnline).toBe(true);
     expect(player.getView()).toMatchObject({ isConnected: true, pending: [] });
+    expect(player.getView().onScreen).toBe(player.getView().snapshot);
     expect(versions).toEqual(versions.toSorted((left, right) => left - right));
     expect(path.connectionCount).toBeLessThanOrEqual(1 + RETURNS);
     const { match } = await server.room(matchId);

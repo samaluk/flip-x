@@ -289,6 +289,35 @@ function useEventsMessages(): Lookup {
     "Events.round_scored": ({ score }) => t("Round scored at {score} points.", { score }),
   };
 }
+export function useErrorsMessages(): Lookup {
+  const t = useExtracted("Errors");
+  return {
+    "Errors.MATCH_NOT_FOUND": () => t("Match not found."),
+    "Errors.INVALID_TURN": () => t("It is not your turn or the turn is invalid."),
+    "Errors.INVALID_ACTION": () => t("That action is not valid right now."),
+    "Errors.INVALID_TARGET": () => t("That target is not allowed."),
+    "Errors.DECK_EXHAUSTED": () =>
+      t("No cards are left to draw. Every card is in front of a player."),
+    "Errors.INVALID_HOST_NAME": () => t("Enter a valid host name."),
+    "Errors.INVALID_GAME_SETTINGS": () => t("Choose valid game settings."),
+    "Errors.LOBBY_CODE_UNAVAILABLE": () => t("Could not assign a lobby code. Try again."),
+    "Errors.LOBBY_NOT_FOUND": () => t("No lobby found for that code."),
+    "Errors.INVALID_PLAYER_NAME": () => t("Enter a valid player name."),
+    "Errors.NAME_ALREADY_TAKEN": () => t("That name is already taken at this table."),
+    "Errors.INVALID_PLAYER_COLOR": () => t("Choose a valid player color."),
+    "Errors.PLAYER_COLOR_ALREADY_TAKEN": () =>
+      t("That player color is already taken at this table."),
+    "Errors.NOT_HOST": () => t("Only the host can do that."),
+    "Errors.INSUFFICIENT_PLAYERS": () =>
+      t("At least two players need to join before the game can start."),
+    "Errors.PLAYER_NOT_JOINED": () => t("Join the game first."),
+    "Errors.RATE_LIMITED": () => t("Too many attempts. Please wait a moment and try again."),
+    "Errors.INVALID_MATCH_STATE": () => t("This action is not allowed in the current match state."),
+    "Errors.STALE_GAME_STATE": () => t("The game changed, so your table was updated."),
+    "Errors.INVALID_CONFIRMATION": () => t("Invalid confirmation."),
+    "Errors.actionFailed": () => t("Game action failed."),
+  };
+}
 export function useViewMessages(): Lookup {
   return {
     ...useMatchSetupMessages(),

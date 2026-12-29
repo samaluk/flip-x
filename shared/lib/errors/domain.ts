@@ -1,166 +1,30 @@
 import * as Schema from "effect/Schema";
 
-import { APP_ERROR_WIRE_CODE as W } from "./app-error-wire-code";
-
-class MatchNotFound extends Schema.TaggedError<MatchNotFound>()("MatchNotFound", {
-  matchId: Schema.String,
-  message: Schema.String,
-}) {}
-
-export const matchNotFound = (fields: { matchId: string }): AppError =>
-  new MatchNotFound({ ...fields, message: W.MatchNotFound });
-
-class InvalidTurn extends Schema.TaggedError<InvalidTurn>()("InvalidTurn", {
-  message: Schema.String,
-}) {}
-
-export const invalidTurn = (): AppError => new InvalidTurn({ message: W.InvalidTurn });
-
-class InvalidAction extends Schema.TaggedError<InvalidAction>()("InvalidAction", {
-  message: Schema.String,
-}) {}
-
-export const invalidAction = (): AppError => new InvalidAction({ message: W.InvalidAction });
-
-class InvalidTarget extends Schema.TaggedError<InvalidTarget>()("InvalidTarget", {
-  message: Schema.String,
-}) {}
-
-export const invalidTarget = (): AppError => new InvalidTarget({ message: W.InvalidTarget });
-
-class DeckExhausted extends Schema.TaggedError<DeckExhausted>()("DeckExhausted", {
-  message: Schema.String,
-}) {}
-
-export const deckExhausted = (): AppError => new DeckExhausted({ message: W.DeckExhausted });
-
-class InvalidHostName extends Schema.TaggedError<InvalidHostName>()("InvalidHostName", {
-  message: Schema.String,
-}) {}
-
-export const invalidHostName = (): AppError => new InvalidHostName({ message: W.InvalidHostName });
-
-class InvalidGameSettings extends Schema.TaggedError<InvalidGameSettings>()("InvalidGameSettings", {
-  message: Schema.String,
-}) {}
-
-class LobbyCodeUnavailable extends Schema.TaggedError<LobbyCodeUnavailable>()(
-  "LobbyCodeUnavailable",
-  { message: Schema.String },
-) {}
-
-export const lobbyCodeUnavailable = (): AppError =>
-  new LobbyCodeUnavailable({ message: W.LobbyCodeUnavailable });
-
-class LobbyNotFound extends Schema.TaggedError<LobbyNotFound>()("LobbyNotFound", {
-  message: Schema.String,
-}) {}
-
-export const lobbyNotFound = (): AppError => new LobbyNotFound({ message: W.LobbyNotFound });
-
-class InvalidPlayerName extends Schema.TaggedError<InvalidPlayerName>()("InvalidPlayerName", {
-  message: Schema.String,
-}) {}
-
-export const invalidPlayerName = (): AppError =>
-  new InvalidPlayerName({ message: W.InvalidPlayerName });
-
-class NameAlreadyTaken extends Schema.TaggedError<NameAlreadyTaken>()("NameAlreadyTaken", {
-  name: Schema.String,
-  message: Schema.String,
-}) {}
-
-export const nameAlreadyTaken = (fields: { name: string }): AppError =>
-  new NameAlreadyTaken({ ...fields, message: W.NameAlreadyTaken });
-
-class InvalidPlayerColor extends Schema.TaggedError<InvalidPlayerColor>()("InvalidPlayerColor", {
-  colorId: Schema.String,
-  message: Schema.String,
-}) {}
-
-export const invalidPlayerColor = (fields: { colorId: string }): AppError =>
-  new InvalidPlayerColor({ ...fields, message: W.InvalidPlayerColor });
-
-class PlayerColorAlreadyTaken extends Schema.TaggedError<PlayerColorAlreadyTaken>()(
-  "PlayerColorAlreadyTaken",
-  { colorId: Schema.String, message: Schema.String },
-) {}
-
-export const playerColorAlreadyTaken = (fields: { colorId: string }): AppError =>
-  new PlayerColorAlreadyTaken({ ...fields, message: W.PlayerColorAlreadyTaken });
-
-class NotHost extends Schema.TaggedError<NotHost>()("NotHost", { message: Schema.String }) {}
-
-export const notHost = (): AppError => new NotHost({ message: W.NotHost });
-
-class InsufficientPlayers extends Schema.TaggedError<InsufficientPlayers>()("InsufficientPlayers", {
-  minPlayers: Schema.Number,
-  message: Schema.String,
-}) {}
-
-export const insufficientPlayers = (fields: { minPlayers: number }): AppError =>
-  new InsufficientPlayers({ ...fields, message: W.InsufficientPlayers });
-
-class PlayerNotJoined extends Schema.TaggedError<PlayerNotJoined>()("PlayerNotJoined", {
-  message: Schema.String,
-}) {}
-
-export const playerNotJoined = (): AppError => new PlayerNotJoined({ message: W.PlayerNotJoined });
-
-class RateLimited extends Schema.TaggedError<RateLimited>()("RateLimited", {
-  message: Schema.String,
-}) {}
-
-export const rateLimited = (): AppError => new RateLimited({ message: W.RateLimited });
-
-class InvalidMatchState extends Schema.TaggedError<InvalidMatchState>()("InvalidMatchState", {
-  message: Schema.String,
-}) {}
-
-export const invalidMatchState = (): AppError =>
-  new InvalidMatchState({ message: W.InvalidMatchState });
-
-class StaleGameState extends Schema.TaggedError<StaleGameState>()("StaleGameState", {
-  expectedVersion: Schema.Number,
-  actualVersion: Schema.Number,
-  message: Schema.String,
-}) {}
-
-export const staleGameState = (fields: {
-  expectedVersion: number;
-  actualVersion: number;
-}): AppError => new StaleGameState({ ...fields, message: W.StaleGameState });
-
-export class InvalidConfirmation extends Schema.TaggedError<InvalidConfirmation>()(
-  "InvalidConfirmation",
-  { message: Schema.String },
-) {}
-
+const message = Schema.String;
 export const AppErrorSchema = Schema.Union([
-  MatchNotFound,
-  InvalidTurn,
-  InvalidAction,
-  InvalidTarget,
-  DeckExhausted,
-  InvalidHostName,
-  InvalidGameSettings,
-  LobbyCodeUnavailable,
-  LobbyNotFound,
-  InvalidPlayerName,
-  NameAlreadyTaken,
-  InvalidPlayerColor,
-  PlayerColorAlreadyTaken,
-  NotHost,
-  InsufficientPlayers,
-  PlayerNotJoined,
-  RateLimited,
-  InvalidMatchState,
-  StaleGameState,
-  InvalidConfirmation,
+  Schema.TaggedStruct("MatchNotFound", { message, matchId: Schema.String }),
+  Schema.TaggedStruct("InvalidTurn", { message }),
+  Schema.TaggedStruct("InvalidAction", { message }),
+  Schema.TaggedStruct("InvalidTarget", { message }),
+  Schema.TaggedStruct("DeckExhausted", { message }),
+  Schema.TaggedStruct("InvalidHostName", { message }),
+  Schema.TaggedStruct("InvalidGameSettings", { message }),
+  Schema.TaggedStruct("LobbyCodeUnavailable", { message }),
+  Schema.TaggedStruct("LobbyNotFound", { message }),
+  Schema.TaggedStruct("InvalidPlayerName", { message }),
+  Schema.TaggedStruct("NameAlreadyTaken", { message, name: Schema.String }),
+  Schema.TaggedStruct("InvalidPlayerColor", { message, colorId: Schema.String }),
+  Schema.TaggedStruct("PlayerColorAlreadyTaken", { message, colorId: Schema.String }),
+  Schema.TaggedStruct("NotHost", { message }),
+  Schema.TaggedStruct("InsufficientPlayers", { message, minPlayers: Schema.Number }),
+  Schema.TaggedStruct("PlayerNotJoined", { message }),
+  Schema.TaggedStruct("RateLimited", { message }),
+  Schema.TaggedStruct("InvalidMatchState", { message }),
+  Schema.TaggedStruct("StaleGameState", {
+    message,
+    expectedVersion: Schema.Number,
+    actualVersion: Schema.Number,
+  }),
+  Schema.TaggedStruct("InvalidConfirmation", { message }),
 ]);
-
-export type AppError = (typeof AppErrorSchema)["Type"];
-
-export function appErrorWireCode(error: AppError): string {
-  return error.message;
-}
+export type AppError = typeof AppErrorSchema.Type;

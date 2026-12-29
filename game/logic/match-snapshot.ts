@@ -1,30 +1,12 @@
 import * as Schema from "effect/Schema";
 
-import { ActionKind, ModifierCard, NumberCard } from "./card-types";
+import { ActionCard } from "./card-types";
+import { PlayerRoundState, RoundRuntime, ScoreBreakdown } from "./round-state";
 import { LatestRoundEvent } from "./latest-round-event";
 
-const PendingActionKind = Schema.Literals(["flip_three", "freeze"]);
-
-const ActionCardSummary = Schema.Struct({
-  label: Schema.String,
-  actionKind: ActionKind,
-});
-
-const ScoreBreakdown = Schema.Struct({
-  numberCardTotal: Schema.Number,
-  multiplierApplied: Schema.Boolean,
-  multipliedTotal: Schema.Number,
-  additiveModifierTotal: Schema.Number,
-  flip7Bonus: Schema.Number,
-  finalRoundScore: Schema.Number,
-});
-
-const PendingAction = Schema.Struct({
-  sourcePlayerId: Schema.String,
-  actionKind: PendingActionKind,
-  eligibleTargetIds: Schema.Array(Schema.String),
-  resume: Schema.Literals(["dealing", "turns"]),
-});
+const ActionCardSummary = ActionCard.mapFields(({ label, actionKind }) => ({ label, actionKind }));
+const { pendingAction, phase, endedBy } = RoundRuntime.fields;
+const { status, pointsAtRisk, numberCards, modifierCards, bustCard } = PlayerRoundState.fields;
 
 const PendingFlip3 = Schema.Struct({
   sourcePlayerId: Schema.String,
@@ -40,14 +22,14 @@ const PlayerSnapshot = Schema.Struct({
   seatIndex: Schema.Number,
   totalScore: Schema.Number,
   isOnline: Schema.Boolean,
-  roundStatus: Schema.Literals(["waiting", "active", "stayed", "busted", "frozen", "completed"]),
-  pointsAtRisk: Schema.Number,
-  numberCards: Schema.Array(NumberCard),
-  modifierCards: Schema.Array(ModifierCard),
+  roundStatus: status,
+  pointsAtRisk,
+  numberCards,
+  modifierCards,
   heldActionCards: Schema.Array(ActionCardSummary),
   receivedActionCards: Schema.Array(ActionCardSummary),
   scoreBreakdown: ScoreBreakdown,
-  bustCard: Schema.NullOr(NumberCard),
+  bustCard,
 });
 
 const RoundHistoryEntry = Schema.Struct({
@@ -124,12 +106,10 @@ export const MatchSnapshot = Schema.Struct({
   viewerPlayerId: Schema.NullOr(Schema.String),
   winnerPlayerId: Schema.optional(Schema.String),
   activePlayerId: Schema.NullOr(Schema.String),
-  pendingAction: Schema.NullOr(PendingAction),
+  pendingAction,
   pendingFlip3: Schema.NullOr(PendingFlip3),
-  roundStatus: Schema.NullOr(
-    Schema.Literals(["dealing", "player_turns", "resolving_action", "scoring", "completed"]),
-  ),
-  endedBy: Schema.NullOr(Schema.Literals(["all_inactive", "flip7", "unknown"])),
+  roundStatus: Schema.NullOr(phase),
+  endedBy: Schema.NullOr(endedBy),
   players: Schema.Array(PlayerSnapshot),
   latestEvent: Schema.NullOr(LatestRoundEvent),
   roundHistory: Schema.Array(RoundHistoryEntry),

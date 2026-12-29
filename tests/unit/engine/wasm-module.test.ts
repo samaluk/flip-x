@@ -36,7 +36,8 @@ describe("engine module", () => {
     }));
     const response = callEngine({
       execute: {
-        command: { startMatch: { stackedDeck: cards } },
+        command: { type: "START_MATCH" },
+        drawPile: cards,
         game: {
           status: "setup",
           hostPlayerId: "p1",

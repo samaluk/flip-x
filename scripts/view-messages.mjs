@@ -14,6 +14,7 @@ const lines = [
 
 for (const [namespace, messages] of namespaces) {
   if (!/^[A-Za-z]+$/.test(namespace)) throw new Error("Invalid namespace");
+  if (namespace === "Errors") lines.push("export");
   lines.push(`function use${namespace}Messages(): Lookup {
     const t = useExtracted(${JSON.stringify(namespace)});
     return {`);
@@ -26,7 +27,8 @@ for (const [namespace, messages] of namespaces) {
   lines.push("};}");
 }
 lines.push("export function useViewMessages(): Lookup {return {");
-for (const [namespace] of namespaces) lines.push(`...use${namespace}Messages(),`);
+for (const [namespace] of namespaces)
+  if (namespace !== "Errors") lines.push(`...use${namespace}Messages(),`);
 lines.push("};}");
 const { code, errors } = await format(target.pathname, lines.join("\n"));
 if (errors.length) throw new Error(JSON.stringify(errors));

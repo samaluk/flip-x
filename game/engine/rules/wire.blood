@@ -132,17 +132,10 @@ pub struct RoundWire {
 priv struct SeedWire { high: u32, low: u32 }
 
 @derive(std.Json)
-priv enum CommandWire {
-    @std.Json(rename_all: "camelCase") StartMatch { @std.Json(rename: "stackedDeck") stacked_deck: Option<Vec<flipx.Card>> },
-    StartNextRound { @std.Json(rename: "stackedDeck") stacked_deck: Option<Vec<flipx.Card>> },
-    TakeTurn { action: flipx.TurnAction },
-    ResolveAction { @std.Json(rename: "targetPlayerId") target_player_id: str },
-}
-
-@derive(std.Json)
 priv enum RequestWire {
     @std.Json(rename_all: "camelCase") Execute {
-        command: CommandWire,
+        command: Request,
+        @std.Json(rename: "drawPile") draw_pile: Option<Vec<flipx.Card>>,
         game: flipx.Match,
         players: Vec<PlayerWire>,
         @std.Json(rename: "viewerPlayerId") viewer_player_id: Option<str>,
@@ -151,6 +144,14 @@ priv enum RequestWire {
         seed: SeedWire,
     },
     Score { hands: Vec<HandWire> },
+    Failure {
+        @std.Json(rename: "_tag") reason: flipx.Rejection,
+        @std.Json(rename: "matchId") id: Option<str>,
+        name: Option<str>,
+        @std.Json(rename: "colorId") color: Option<str>,
+        @std.Json(rename: "expectedVersion") expected: Option<f64>,
+        @std.Json(rename: "actualVersion") actual: Option<i64>,
+    },
     Create { input: Create },
     Perform { state: State, session: str, request: Request, seed: SeedWire, delivery: Option<Delivery> },
     Presence { visitors: Vec<Visitor>, now: i64, event: str, index: Option<u64>, previous: Option<Visitor> },
@@ -165,11 +166,12 @@ priv enum RequestWire {
     Preferences { color: Option<str> },
     Session { observation: str, attempted: bool },
     SessionHelp,
-    HomePage { view: SetupView, name: str, code: str, ready: bool, blocked: Option<bool> },
+    HomePage { state: Home, saved: str, color: str, blocked: bool },
     MatchPage { snapshot: BrowserTable, fields: JoinFields, feedback: Option<Clipboard>, busy: bool, starting: bool, id: str, display: TableDisplay },
     Code { code: str, feedback: Option<Clipboard> },
     Copy { state: Option<Clipboard>, event: CopyEvent },
     Alert { title: str, body: str },
+    Observe { players: Vec<PublicPlayer>, hands: Vec<ObservedHand>, now: i64 },
     Table { snapshot: BrowserTable, busy: bool, id: str, display: TableDisplay },
     Event { event: Option<Latest> },
     Card { card: flipx.Card, display: CardDisplay },
@@ -178,7 +180,6 @@ priv enum RequestWire {
     Setup { input: SetupInput },
     Editor { count: u64, target: i64, max: i64 },
     Sections { previous: Option<flipx.Phase>, current: Option<flipx.Phase>, opened: Option<Vec<str>> },
-    Optimistic { snapshot: BrowserTable, pending: Vec<Request> },
     Interact { input: Interaction, busy: bool },
     Network { connection: Option<Connection>, event: NetworkEvent },
     Snapshot { state: State, session: str, online: Vec<str> },
@@ -219,6 +220,7 @@ priv enum ResponseWire {
         events: Vec<EventWire>,
         scores: Option<Vec<ScoreWire>>,
     },
+    Observed { hands: Vec<ObservedHand>, delay: Option<i64> },
     Changed { state: State, replies: Vec<Reply> },
     Replayed { version: i64 },
     Presence { plan: Presence },
@@ -237,11 +239,11 @@ priv enum ResponseWire {
     Setup { view: SetupView },
     Editor { view: Editor },
     Sections { opened: Vec<str> },
-    Preview { turn: Option<Optimistic> },
     Send { request: Option<Request> },
     Network { connection: Connection, effects: Effects },
     View { snapshot: Snapshot },
-    Rejected { reason: flipx.Rejection, @std.Json(rename: "minPlayers") min_players: u64, @std.Json(omit_empty: true) name: Option<str> },
+    Rejected { reason: flipx.Rejection },
+    Failure { error: Failure },
     Scored { scores: Vec<ScoreWire> },
     Malformed { offset: u64, expected: str },
 }
@@ -318,15 +320,6 @@ priv fn read_round(seats: Vec<flipx.Seat>, move r: RoundWire) -> flipx.Round fai
         pending,
         flip3,
         set_aside: r.set_aside,
-    }
-}
-
-priv fn read_command(seats: Vec<flipx.Seat>, move c: CommandWire) -> flipx.Command {
-    match move c {
-        .StartMatch { stacked_deck } => .StartMatch(stacked_deck)
-        .StartNextRound { stacked_deck } => .StartNextRound(stacked_deck)
-        .TakeTurn { action } => .TakeTurn(action)
-        .ResolveAction { target_player_id } => .ResolveAction(position(seats, target_player_id))
     }
 }
 
@@ -470,13 +463,9 @@ priv fn write_outcome(move o: flipx.Outcome) -> ResponseWire {
     }
 }
 
-priv fn reject(reason: flipx.Rejection) -> ResponseWire {
-    .Rejected { reason, min_players: flipx.MIN_PLAYERS, name: .None }
-}
-
 priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
     match move std.json.decode_bytes<RequestWire>(request)? {
-        .Execute { command, game, players, viewer_player_id, hands, round, seed } => {
+        .Execute { command, draw_pile, game, players, viewer_player_id, hands, round, seed } => {
             let seats = read_seats(move players)
             let at = flipx.Position {
                 game,
@@ -486,16 +475,21 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
                 seats: seats.clone(),
                 random: (seed.high.to_u64() << 32) | seed.low.to_u64(),
             }
-            match move (try flipx.execute(move at, read_command(seats, move command))) {
+            let play = try { read_command(seats,command,move draw_pile)? } catch {
+                std.json.Bad { at, expected, .. } => return .Malformed { offset: at, expected },
+                reason => return .Rejected { reason },
+            }
+            match move (try flipx.execute(move at, move play)) {
                 .Ok(outcome) => write_outcome(move outcome)
-                .Err(rejection) => reject(rejection)
+                .Err(rejection) => .Rejected { reason: rejection }
             }
         }
+        .Failure { reason, id, name, color, expected, actual } => .Failure { error: failure(reason,id,name,color,expected,actual) }
         .Create { input } => {
             input.host_name = trim_field(input.host_name)
             match move (try create(input)) {
                 .Ok(s) => .Changed { state: s, replies: [] }
-                .Err(reason) => .Rejected { reason, min_players: flipx.MIN_PLAYERS, name: .Some(input.host_name) }
+                .Err(reason) => .Failure { error: failure(reason,.Some(input.match_id),.Some(input.host_name),input.host_color_id,.None,.None) }
             }
         }
         .Presence { visitors, now, event, index, previous } => .Presence { plan: presence(visitors, now, event, index, previous) }
@@ -511,11 +505,12 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Preferences { color } => .Preferences { name: "", color: preferred_color(color.unwrap_or("")) }
         .Session { observation, attempted } => .Session { plan: session_plan(observation, attempted) }
         .SessionHelp => .Tree { root: div("mx-auto w-full max-w-md px-4 pbs-16 pbe-8",[session_help()]) }
-        .HomePage { view, name, code, ready, blocked } => .Tree { root: home_view(view, name, code, ready, blocked == .Some(true)) }
+        .HomePage { state, saved, color, blocked } => .Tree { root: home_page(state,saved,color,blocked) }
         .MatchPage { snapshot, fields, feedback, busy, starting, id, display } => .Tree { root: match_page(snapshot,fields,feedback,busy,starting,id,display) }
         .Code { code, feedback } => .Tree { root: lobby_code(code,copied(feedback,"code")) }
         .Copy { state, event } => .Copy { plan: clipboard(move state, move event) }
         .Alert { title, body } => .Tree { root: alert_view(title,body) }
+        .Observe { players, hands, now } => observe(players,hands,now)
         .Table { snapshot, busy, id, display } => .Tree { root: table_view(snapshot,render(snapshot,busy),id,display) }
         .Event { event } => .Tree { root: event_text(event) }
         .Card { card, display } => .Tree { root: card_view(card,display) }
@@ -524,10 +519,9 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Setup { input } => .Setup { view: setup(input) }
         .Editor { count, target, max } => .Editor { view: editor(count, target, max) }
         .Sections { previous, current, opened } => .Sections { opened: sections(previous, current, opened) }
-        .Optimistic { snapshot, pending } => .Preview { turn: optimistic(snapshot, pending) }
         .Interact { input, busy } => .Send { request: if busy { .None } else { command_for(move input) } }
         .Network { connection, event } => {
-            let c = connection.unwrap_or(Connection { connected: false, opening: false, waiting: false, delay: 500, heard: 0, generation: 0, queue: [] })
+            let c = connection.unwrap_or(Connection { connected: false, opening: false, waiting: false, delay: 500, heard: 0, generation: 0, queue: [], table: .None })
             let effects = update(mut c, event)
             .Network { connection: c, effects }
         }
@@ -535,13 +529,13 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Claim { owner, id } => .Claim { claimed: owner.is_none() || owner == .Some(id), write: owner.is_none() }
         .Perform { state, session, request, seed, delivery } => {
             if delivery is .Some(d) {
-                if !d.allow_stacked && request.deterministic_start.is_some() { return reject(.InvalidAction) }
+                if !d.allow_stacked && request.deterministic_start.is_some() { return .Failure { error: failure(.InvalidAction,.None,.None,.None,.None,.None) } }
                 if earlier(d.replies, session, d.id, d.now) is .Some(version) { return .Replayed { version } }
             }
             if request.kind == "JOIN" { request.player_name = .Some(trim_field(request.player_name ?? "")) }
             try { perform(mut state, session, request, seed)? } catch {
                 std.json.Bad { at, expected, .. } => return .Malformed { offset: at, expected },
-                reason => return .Rejected { reason, min_players: flipx.MIN_PLAYERS, name: request.player_name },
+                reason => return .Failure { error: failure(reason,.Some(state.match_id),request.player_name,request.player_color_id,request.expected_version,.Some(state.version)) },
             }
             let replies: Vec<Reply> = if delivery is .Some(d) { remember(d, session, state.version) } else { [] }
             .Changed { state, replies }

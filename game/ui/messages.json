@@ -213,5 +213,28 @@
     "stay": "Stayed and banked points.",
     "hit": "Hit and revealed {card}.",
     "round_scored": "Round scored at {score} points."
+  },
+  "Errors": {
+    "MATCH_NOT_FOUND": "Match not found.",
+    "INVALID_TURN": "It is not your turn or the turn is invalid.",
+    "INVALID_ACTION": "That action is not valid right now.",
+    "INVALID_TARGET": "That target is not allowed.",
+    "DECK_EXHAUSTED": "No cards are left to draw. Every card is in front of a player.",
+    "INVALID_HOST_NAME": "Enter a valid host name.",
+    "INVALID_GAME_SETTINGS": "Choose valid game settings.",
+    "LOBBY_CODE_UNAVAILABLE": "Could not assign a lobby code. Try again.",
+    "LOBBY_NOT_FOUND": "No lobby found for that code.",
+    "INVALID_PLAYER_NAME": "Enter a valid player name.",
+    "NAME_ALREADY_TAKEN": "That name is already taken at this table.",
+    "INVALID_PLAYER_COLOR": "Choose a valid player color.",
+    "PLAYER_COLOR_ALREADY_TAKEN": "That player color is already taken at this table.",
+    "NOT_HOST": "Only the host can do that.",
+    "INSUFFICIENT_PLAYERS": "At least two players need to join before the game can start.",
+    "PLAYER_NOT_JOINED": "Join the game first.",
+    "RATE_LIMITED": "Too many attempts. Please wait a moment and try again.",
+    "INVALID_MATCH_STATE": "This action is not allowed in the current match state.",
+    "STALE_GAME_STATE": "The game changed, so your table was updated.",
+    "INVALID_CONFIRMATION": "Invalid confirmation.",
+    "actionFailed": "Game action failed."
   }
 }

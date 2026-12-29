@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { decodeRoundEvent, encodeRoundEvent, type RoundEvent } from "@/game/logic/events";
+import * as Schema from "effect/Schema";
+import { RoundEvent, LatestRoundEvent } from "@/game/logic/latest-round-event";
+
+const decodeRoundEvent = Schema.decodeUnknownSync(RoundEvent);
+const encodeRoundEvent = Schema.encodeSync(RoundEvent);
 
 const roundEvents: RoundEvent[] = [
   {
@@ -117,6 +121,11 @@ describe("round event persistence", () => {
   it("round-trips every event type through the persisted shape", () => {
     for (const event of roundEvents) {
       expect(decodeRoundEvent(encodeRoundEvent(event))).toEqual(event);
+      const { eventType: type, ...fields } = event;
+      expect(Schema.decodeUnknownSync(LatestRoundEvent)({ type, ...fields })).toEqual({
+        type,
+        ...fields,
+      });
     }
   });
 
@@ -128,7 +137,7 @@ describe("round event persistence", () => {
         targetPlayerId: null,
         payload: {},
       }),
-    ).toThrow("Unknown round event type");
+    ).toThrow("eventType");
   });
 
   it("rejects invalid payloads", () => {

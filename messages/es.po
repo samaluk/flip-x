@@ -16,6 +16,36 @@ msgctxt "BuildFooter.Nrj5Uh"
 msgid "Build unavailable"
 msgstr "Compilación no disponible"
 
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.e_6mlg"
+msgid "Please enter your name."
+msgstr "Escribe tu nombre."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.aURH8N"
+msgid "Name must be 20 characters or less."
+msgstr "El nombre debe tener 20 caracteres o menos."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.AbM0BV"
+msgid "Session not available."
+msgstr "Sesión no disponible."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.QFyPhb"
+msgid "Please enter a 4-character code."
+msgstr "Introduce un código de 4 caracteres."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.pQvtX8"
+msgid "Could not join the game."
+msgstr "No se pudo unir a la partida."
+
+#: app/[locale]/home-client.tsx
+msgctxt "MatchSetup.c1GqDU"
+msgid "Could not create the match."
+msgstr "No se pudo crear la partida."
+
 #: app/[locale]/layout.tsx
 msgctxt "Metadata.a05Y4b"
 msgid "flip-x"
@@ -25,36 +55,6 @@ msgstr "flip-x"
 msgctxt "Metadata.UynQpB"
 msgid "Shared-table web app for playing flip-x with live scoring."
 msgstr "Aplicación web de mesa compartida para jugar a flip-x con puntuación en vivo."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.e_6mlg"
-msgid "Please enter your name."
-msgstr "Escribe tu nombre."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.aURH8N"
-msgid "Name must be 20 characters or less."
-msgstr "El nombre debe tener 20 caracteres o menos."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.AbM0BV"
-msgid "Session not available."
-msgstr "Sesión no disponible."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.QFyPhb"
-msgid "Please enter a 4-character code."
-msgstr "Introduce un código de 4 caracteres."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.pQvtX8"
-msgid "Could not join the game."
-msgstr "No se pudo unir a la partida."
-
-#: app/[locale]/use-home-match-setup.ts
-msgctxt "MatchSetup.c1GqDU"
-msgid "Could not create the match."
-msgstr "No se pudo crear la partida."
 
 #: app/global-not-found.tsx
 msgctxt "NotFoundPage.ggGfHP"
@@ -1041,6 +1041,111 @@ msgctxt "Events.1rq-xO"
 msgid "Round scored at {score} points."
 msgstr "Ronda puntuada con {score} puntos."
 
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.9dWNPy"
+msgid "Match not found."
+msgstr "Partida no encontrada."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.Fvxzoz"
+msgid "It is not your turn or the turn is invalid."
+msgstr "No es tu turno o el turno no es válido."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.wJ0Yml"
+msgid "That action is not valid right now."
+msgstr "Esa acción no es válida ahora."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.Mv-3D4"
+msgid "That target is not allowed."
+msgstr "Ese objetivo no está permitido."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.IqCrTE"
+msgid "No cards are left to draw. Every card is in front of a player."
+msgstr "No quedan cartas para robar. Todas están delante de los jugadores."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.pGqwhk"
+msgid "Enter a valid host name."
+msgstr "Introduce un nombre de anfitrión válido."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.E6zsGk"
+msgid "Choose valid game settings."
+msgstr "Elige una configuración de partida válida."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.oOGuVP"
+msgid "Could not assign a lobby code. Try again."
+msgstr "No se pudo asignar un código de lobby. Inténtalo de nuevo."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.CtWb7v"
+msgid "No lobby found for that code."
+msgstr "No hay lobby con ese código."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.lrSs1M"
+msgid "Enter a valid player name."
+msgstr "Introduce un nombre de jugador válido."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.H06hB4"
+msgid "That name is already taken at this table."
+msgstr "Ese nombre ya está cogido en esta mesa."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.VjKEMs"
+msgid "Choose a valid player color."
+msgstr "Elige un color de jugador válido."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.APS6id"
+msgid "That player color is already taken at this table."
+msgstr "Ese color ya está cogido en esta mesa."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.YbrPvm"
+msgid "Only the host can do that."
+msgstr "Solo el anfitrión puede hacer eso."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.pgu2Sq"
+msgid "At least two players need to join before the game can start."
+msgstr "Al menos dos jugadores deben unirse antes de empezar."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.tNaxmV"
+msgid "Join the game first."
+msgstr "Primero únete a la partida."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.0Io_Ea"
+msgid "Too many attempts. Please wait a moment and try again."
+msgstr "Demasiados intentos. Espera un momento y vuelve a intentarlo."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.xzMfga"
+msgid "This action is not allowed in the current match state."
+msgstr "Esta acción no está permitida en el estado actual de la partida."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.vQlGum"
+msgid "The game changed, so your table was updated."
+msgstr "La partida cambió, así que tu mesa se actualizó."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.Wk0ALV"
+msgid "Invalid confirmation."
+msgstr "Confirmación no válida."
+
+#: game/ui/_generated/messages.ts
+msgctxt "Errors.chhyZl"
+msgid "Game action failed."
+msgstr "La acción de juego falló."
+
 #: shared/connectivity/offline-feedback.tsx
 msgctxt "Connectivity.xEhFzj"
 msgid "You're offline. Pending requests will retry when you're back online."
@@ -1065,108 +1170,3 @@ msgstr "English"
 msgctxt "LanguageSwitcher.dX8jTq"
 msgid "Español"
 msgstr "Español"
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.9dWNPy"
-msgid "Match not found."
-msgstr "Partida no encontrada."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.Fvxzoz"
-msgid "It is not your turn or the turn is invalid."
-msgstr "No es tu turno o el turno no es válido."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.wJ0Yml"
-msgid "That action is not valid right now."
-msgstr "Esa acción no es válida ahora."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.Mv-3D4"
-msgid "That target is not allowed."
-msgstr "Ese objetivo no está permitido."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.IqCrTE"
-msgid "No cards are left to draw. Every card is in front of a player."
-msgstr "No quedan cartas para robar. Todas están delante de los jugadores."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.pGqwhk"
-msgid "Enter a valid host name."
-msgstr "Introduce un nombre de anfitrión válido."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.E6zsGk"
-msgid "Choose valid game settings."
-msgstr "Elige una configuración de partida válida."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.oOGuVP"
-msgid "Could not assign a lobby code. Try again."
-msgstr "No se pudo asignar un código de lobby. Inténtalo de nuevo."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.CtWb7v"
-msgid "No lobby found for that code."
-msgstr "No hay lobby con ese código."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.lrSs1M"
-msgid "Enter a valid player name."
-msgstr "Introduce un nombre de jugador válido."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.H06hB4"
-msgid "That name is already taken at this table."
-msgstr "Ese nombre ya está cogido en esta mesa."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.VjKEMs"
-msgid "Choose a valid player color."
-msgstr "Elige un color de jugador válido."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.APS6id"
-msgid "That player color is already taken at this table."
-msgstr "Ese color ya está cogido en esta mesa."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.YbrPvm"
-msgid "Only the host can do that."
-msgstr "Solo el anfitrión puede hacer eso."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.pgu2Sq"
-msgid "At least two players need to join before the game can start."
-msgstr "Al menos dos jugadores deben unirse antes de empezar."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.tNaxmV"
-msgid "Join the game first."
-msgstr "Primero únete a la partida."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.0Io_Ea"
-msgid "Too many attempts. Please wait a moment and try again."
-msgstr "Demasiados intentos. Espera un momento y vuelve a intentarlo."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.xzMfga"
-msgid "This action is not allowed in the current match state."
-msgstr "Esta acción no está permitida en el estado actual de la partida."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.vQlGum"
-msgid "The game changed, so your table was updated."
-msgstr "La partida cambió, así que tu mesa se actualizó."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.Wk0ALV"
-msgid "Invalid confirmation."
-msgstr "Confirmación no válida."
-
-#: shared/lib/errors/use-app-errors.ts
-msgctxt "Errors.chhyZl"
-msgid "Game action failed."
-msgstr "La acción de juego falló."
