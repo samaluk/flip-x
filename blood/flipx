@@ -71,7 +71,8 @@ case $1 in
   build|verify) build_native server flip-x --release --opt 2; build_browser ;;
   loopback) build_native server flip-x --release --opt 2 ;;
 esac
-if [[ $1 == loopback || $1 == verify ]]; then
-  build_native checks checks --dev
-  scripts/loopback.sh
-fi
+case $1 in
+  test|loopback|verify) build_native checks checks --dev ;;
+esac
+if [[ $1 == test || $1 == verify ]]; then CHECK_PHASE=shuffles dist/checks; fi
+if [[ $1 == loopback || $1 == verify ]]; then scripts/loopback.sh; fi

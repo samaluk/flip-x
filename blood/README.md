@@ -9,6 +9,7 @@ Use `PORT=0` to pick a free loopback port.
 
 Run `./blood/flipx verify` from the repository root with mise, Clang 16+ and LLD installed.
 Use `./blood/flipx check` for type checking and lint or `./blood/flipx test` for native tests.
+The tests replay the recorded shuffle for each deck size and check every card ID in order.
 Run `./blood/flipx loopback` for the two-client transport and restart checks alone.
 Verification includes the release server and browser WebAssembly builds.
 The loopback suite uses two ephemeral ports and deletes its private directory on exit.
