@@ -133,6 +133,7 @@ const elements: Record<string, ElementType> = {
 };
 
 export type Bindings = {
+  dispatch?: (event: string, value: string) => void;
   selection?: Record<string, { value: string[]; onValueChange: (value: string[]) => void }>;
   slots?: Record<string, (data: string) => ReactNode>;
   click?: Record<string, (value: string) => void>;
@@ -274,7 +275,8 @@ function eventProperty(
       props.onClick = () => bindings.click?.[value](data);
       return;
     case "click":
-      props.onClick = () => bindings.click?.[value](data);
+      props.onClick = () =>
+        bindings.dispatch ? bindings.dispatch(value, data) : bindings.click?.[value](data);
       return;
     case "submit":
       props.onSubmit = (event: SyntheticEvent) => {
@@ -287,7 +289,9 @@ function eventProperty(
       return;
     case "change":
       props.onChange = (event: SyntheticEvent<HTMLInputElement>) =>
-        bindings.change?.[value](event.currentTarget.value);
+        bindings.dispatch
+          ? bindings.dispatch(value, event.currentTarget.value)
+          : bindings.change?.[value](event.currentTarget.value);
       return;
     default:
       throw new Error(`Unexpected view property ${key}`);

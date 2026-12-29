@@ -5,4 +5,5 @@ Package {
     caps: []
     test_deps: [Dep { name: "verify", source: .Blood }]
     ffi: Ffi { symbols: ["flipx_*"] }
+    deps: [Dep { name: "web", source: .Git { url: "https://github.com/anomalyco/blood-web.git", branch: "dev", path: "pkg/web" } }]
 }

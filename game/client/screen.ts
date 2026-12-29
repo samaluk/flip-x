@@ -23,8 +23,8 @@ const decodeCommand = Schema.decodeUnknownSync(
 
 export type Interaction =
   | { kind: "start" | "next" | "hit" | "stay"; version: number }
-  | { kind: "target" | "preset"; version: number; target: string }
-  | { kind: "points" | "maximum"; version: number; value: number };
+  | { kind: "target"; version: number; target: string }
+  | { kind: "setting"; version: number; target: string; value: string };
 
 export function interact(input: Interaction, busy: boolean) {
   return decodeCommand(callEngine({ interact: { input, busy } })).send.request;
