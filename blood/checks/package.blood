@@ -1,0 +1,9 @@
+Package {
+    name: "checks"
+    entry: "checks.main"
+    caps: [.Env, .Stdio, .Fs, .Clock, .Net, .Random, .Process, .Scheduler]
+    deps: [
+        Dep { name: "flipx", source: .Path { path: "../domain" } }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+}

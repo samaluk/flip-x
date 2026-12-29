@@ -2,6 +2,9 @@
 
 Run `./blood/flipx verify` from the repository root with mise, Clang 16+ and LLD installed.
 Use `./blood/flipx check` for type checking and lint or `./blood/flipx test` for native tests.
+Run `./blood/flipx loopback` for the two-client transport and restart checks alone.
+Verification runs these steps in sequence. The loopback suite builds the release
+server, uses two ephemeral ports and deletes its private test directory on exit.
 The runner installs the locked Blood compiler and verifies the dependency lock.
 Set `BLOOD_CC` to the host Clang executable if it is outside your PATH.
 

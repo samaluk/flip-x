@@ -7,8 +7,8 @@ export BLOOD_JOBS=${BLOOD_JOBS:-2}
 
 case ${1:-} in
   serve) exec dist/flip-x ;;
-  check|test|build|dev|verify) ;;
-  *) echo 'Usage: ./blood/flipx check|test|build|dev|serve|verify' >&2; exit 2 ;;
+  check|test|build|dev|loopback|verify) ;;
+  *) echo 'Usage: ./blood/flipx check|test|build|dev|serve|loopback|verify' >&2; exit 2 ;;
 esac
 
 tools() (
@@ -55,5 +55,9 @@ if [[ $1 == test || $1 == verify ]]; then
 fi
 case $1 in
   dev) compile server flip-x --dev; exec dist/flip-x ;;
-  build|verify) compile server flip-x --release --opt 2 ;;
+  build|loopback|verify) compile server flip-x --release --opt 2 ;;
 esac
+if [[ $1 == loopback || $1 == verify ]]; then
+  compile checks checks --dev
+  scripts/loopback.sh
+fi

@@ -1,0 +1,64 @@
+namespace checks
+
+@derive(Show)
+priv struct Failed { detail: str }
+
+priv fn check(ok: bool, detail: str) fails { Failed } {
+    if !ok { fail Failed { detail: detail.clone() } }
+}
+
+priv fn deadline() -> u64 needs { std.sys.Clock } { std.sys.Clock.now() + 10_000_000_000 }
+
+priv fn message(mut socket: http.WsConn) -> str
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { http.WsConnError, Failed } {
+    let until = deadline()
+    while socket.next_event(until)? is .Some(event) {
+        if event is .Message(.Text(value)) { return value.clone() }
+        if event is .Closed(_) { break }
+    }
+    fail Failed { detail: "Socket closed before the next message" }
+}
+
+priv fn run()
+    needs { http.Client, http.HostLookup, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll,
+        std.sys.Clock, std.sys.Random, std.sys.Stdio, std.sys.TlsRoots }
+    fails { Failed, http.ClientError, http.WsConnError, std.sys.IoError, std.Malformed, std.Overflow, std.json.Bad, http.InvalidHeader } {
+    let port = std.num.parse_u64(std.sys.Env.var("PORT") ?? fail Failed { detail: "Missing test port" })?
+    check(port > 0 && port <= 65535, "invalid test port")?
+    let origin = "127.0.0.1:$port"
+    let mara = Session { origin: origin.clone(), token: "91cfa9203afdfc35664c0730ebaaf647" }
+    let luz = Session { origin, token: "0bb3a81a-b679-434b-8fed-bfeca8eb6dc8" }
+    let phase = std.sys.Env.var("CHECK_PHASE") ?? "play"
+    let path = std.sys.Env.var("CHECK_STATE") ?? fail Failed { detail: "Missing restart path" }
+    let directory = std.sys.Env.var("FLIPX_DATA") ?? fail Failed { detail: "Missing room directory" }
+    if std.sys.Fs.try_lock_path(std.path.join(directory, "owner.lock"))? is .Some(lock) {
+        lock.release()
+        fail Failed { detail: "Room storage allowed a second writer" }
+    }
+    match phase {
+        "play" => play(mara, luz, path, directory)?
+        "restart" => restart(mara, luz, path)?
+        _ => fail Failed { detail: "Unknown check $phase" }
+    }
+}
+
+pub fn main() -> u8 {
+    let config = http.ClientReactorConfig { allow_http: true, allow_private_ips: true }
+    provide { std.sys.Host, std.tasks.Tasks.Deterministic, http.LiteralLookup, http.Client.Reactor(config) } {
+        run() catch {
+            Failed { detail } => { std.sys.Stdio.eprintln(detail); return 1 }
+            std.json.Bad { at, expected, field, .. } => {
+                std.sys.Stdio.eprintln("JSON at $at, expected $expected in ${field ?? "response"}")
+                return 1
+            }
+            std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("$path · ${std.text.show(kind)}"); return 1 }
+            std.Malformed { at } => { std.sys.Stdio.eprintln("Malformed data at $at"); return 1 }
+            http.WsConnError.Protocol(error) => { std.sys.Stdio.eprintln(std.text.show(error)); return 1 }
+            http.WsConnError.Transport(error) => { std.sys.Stdio.eprintln(std.text.show(error)); return 1 }
+            http.ClientError.Request { kind, .. } => { std.sys.Stdio.eprintln(std.text.show(kind)); return 1 }
+            http.ClientError.Response { status, kind, .. } => { std.sys.Stdio.eprintln("HTTP $status · ${std.text.show(kind)}"); return 1 }
+            _ => { std.sys.Stdio.eprintln("Invalid header or test port"); return 1 }
+        }
+    }
+    0
+}
