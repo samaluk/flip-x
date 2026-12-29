@@ -1,0 +1,9 @@
+namespace flipx
+
+@derive(std.Json, Eq, Show)
+pub struct Bootstrap {
+    pub token: str
+    pub origin: str
+    pub spanish: bool
+    pub revision: str
+}

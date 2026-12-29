@@ -1,0 +1,214 @@
+namespace checks
+
+priv fn blocked(origin: str) needs { DevTools, std.sys.Clock, std.sys.Stdio }
+    fails { Failed, std.json.Bad } {
+    let page = Tab.open()?
+    page.visit("http://$origin/")?
+    let _ = page.await_node("[data-session-ready=false] #retry")?
+    page.type_text("#playerName", "Iris")?
+    page.click("#retry")?
+    let _ = page.await_node("#submit:disabled")?
+    check(page.value("#playerName")? == "Iris", "draft lost on storage retry")?
+    std.sys.Stdio.eprintln("ok  Chromium · storage blocked · no submit · preserved draft")
+}
+
+priv fn screens(origin: str) needs { DevTools, std.sys.Fs, std.sys.Clock, std.sys.Stdio }
+    fails { Failed, std.sys.IoError, std.json.Bad, std.Malformed } {
+    let page = Tab.open()?
+    page.size(390, 844)?
+    page.visit("http://$origin/")?
+    let _ = page.await_node("[data-session-ready=true] #playerName")?
+    page.capture("home")?
+    page.click("#spanish")?
+    let _ = page.await_node("html[lang=es] #spanish[aria-pressed=true]")?
+    page.type_text("#playerName", "ABCDEFGHIJKLMNOPQRSTU")?
+    page.press("Enter", 13)?
+    let _ = page.await_node("#issue")?
+    check(page.html("#issue")?.contains("20"), "long name message")?
+    page.type_text("#playerName", "  Inés  ")?
+    page.press("Tab", 9)?
+    let _ = page.await_node("#color-cyan:focus")?
+    page.press("ArrowRight", 39)?
+    let _ = page.await_node("#color-mint:checked:focus")?
+    page.capture("home-es")?
+    page.click("#submit:enabled")?
+    let _ = page.await_node("main[data-viewer='0']")?
+    page.capture("lobby-es")?
+    std.sys.Stdio.eprintln("ok  Chromium · Spanish · name validation · keyboard color · create")
+    let code = element_text(page.html("#code")?)?
+    check(flipx.valid_code(code), "room code")?
+    page.clipboard(origin, false)?
+    page.click("#invite")?
+    check(page.value("#manual-copy")? == "http://$origin?code=$code", "manual invitation URL")?
+    page.clipboard(origin, true)?
+    page.enter("#invite")?
+    let _ = page.await_node(".copy-feedback[role=status]")?
+    check(page.find("#manual-copy")? == 0, "clipboard failure persisted")?
+    page.history(false)?
+    let _ = page.await_node("#playerName")?
+    check(page.value("#playerName")? == "Inés" && page.find(".copy-feedback")? == 0, "navigation lost preferences")?
+    page.history(true)?
+    let _ = page.await_node("main[data-viewer='0']")?
+    check(element_text(page.html("#code")?)? == code, "history opened the wrong room")?
+    std.sys.Stdio.eprintln("ok  Chromium · clipboard denial · automatic retry · browser history")
+    page.clipboard(origin, false)?
+    page.enter("#copy-code")?
+    check(page.value("#manual-copy")? == code, "manual code")?
+    page.clipboard(origin, true)?
+    page.enter("#copy-code")?
+    let _ = page.await_node(".copy-feedback[role=status]")?
+    std.sys.Stdio.eprintln("ok  Chromium · manual room code · keyboard retry")
+    page.click("#preset-1")?
+    let _ = page.await_node("main[data-version='1'] #preset-1[aria-pressed=true]")?
+    page.click("#advanced")?
+    page.focus("#target-score")?
+    page.press("ArrowUp", 38)?
+    let _ = page.await_node("main[data-version='2'] #max-number:enabled")?
+    page.focus("#max-number")?
+    page.press("ArrowUp", 38)?
+    let _ = page.await_node("main[data-version='3'] #preset-0[aria-pressed=true]")?
+    page.capture("settings")?
+    let guest = Tab.open()?
+    guest.size(1280, 800)?
+    guest.visit("http://$origin/?code=A%21BC")?
+    let _ = guest.await_node("#joinCode[aria-invalid=true]")?
+    guest.focus("#joinCode")?
+    guest.press("Escape", 27)?
+    let _ = guest.await_node("#playerName:focus")?
+    guest.click("#join")?
+    let _ = guest.await_node("#joinCode:focus")?
+    guest.type_text("#joinCode", "  ${std.text.ascii_lower_str(code)} ")?
+    let _ = guest.await_node("#color-mint:disabled")?
+    check(guest.value("#joinCode")? == code, "normalized code")?
+    guest.revisit("http://$origin/?code=%20$code%20")?
+    let _ = guest.await_node("#color-mint:disabled")?
+    check(guest.value("#joinCode")? == code, "padded invitation")?
+    guest.type_text("#playerName", "INÉS")?
+    guest.press("Enter", 13)?
+    let _ = guest.await_node("#issue[role=alert]")?
+    guest.type_text("#playerName", "Luz")?
+    guest.click("#submit:enabled")?
+    let _ = guest.await_node("main[data-viewer='1'] .roster")?
+    check(guest.find("#start, #advanced, .presets")? == 0, "guest can edit settings")?
+    let _ = page.await_node("#start:enabled")?
+    let _ = page.await_node("main:not(:has(.copy-feedback)) #copy-code[aria-label='Copiar']")?
+    page.click("#preset-2")?
+    let _ = guest.await_node("main[data-version='4']")?
+    check(guest.html(".settings")?.contains("300"), "settings missing on guest")?
+    page.click("#preset-0:enabled")?
+    let _ = guest.await_node("main[data-version='5']")?
+    guest.capture("lobby")?
+    std.sys.Stdio.eprintln("ok  Chromium · settings · join validation · duplicate names · roles · live roster")
+    page.click("#start:enabled")?
+    let _ = guest.await_node("main[data-version='6'] #actions")?
+    let _ = page.await_node("main[data-version='6'] #actions")?
+    page.capture("table-es")?
+    guest.capture("table")?
+    page.size(320, 812)?
+    page.capture("small")?
+    page.size(390, 844)?
+    let address = "http://$origin/game/$code"
+    let key = guest.session_id(origin)?
+    guest.set_session(origin, "invalid")?
+    let _ = guest.await_node(".loading #retry")?
+    check(guest.find(".dashboard")? == 0, "old session kept the game visible")?
+    guest.set_session(origin, key)?
+    guest.enter("#retry")?
+    let _ = guest.await_node("main[data-viewer='1']")?
+    std.sys.Stdio.eprintln("ok  Chromium · back and forward · padded invite · corrupted storage · keyboard seat restore")
+    guest.revisit(address)?
+    let _ = guest.await_node("main[data-viewer='1'][data-version='6'] .own")?
+    check(guest.html(".own h3")?.contains("Luz"), "guest did not return to the same seat")?
+    guest.enter("#toggle-history")?
+    let _ = guest.await_node("#history[hidden]")?
+    guest.enter("#toggle-history")?
+    let _ = guest.await_node("#history [data-live=true]")?
+    match_to_end(page, guest, address, 6)?
+}
+
+priv fn element_text(markup: str) -> str fails { Failed } {
+    let parts = markup.split(">")
+    if parts.len() < 2 { fail Failed { detail: "Expected element text in $markup" } }
+    parts[1].split("<")[0].clone()
+}
+
+priv fn action(tab: Tab) -> str needs { DevTools } fails { Failed, std.json.Bad } {
+    if tab.find("#next:enabled")? != 0 { return "#next" }
+    if tab.find(".target:enabled")? != 0 { return ".target" }
+    if tab.find("#hit:enabled")? != 0 {
+        let risk = element_text(tab.html(".own .risk strong")?)?
+        let n = std.num.parse_u64(risk) ?? fail Failed { detail: "Unknown risk $risk" }
+        if n < 21 || tab.find("#stay:enabled")? == 0 { return "#hit" }
+    }
+    if tab.find("#stay:enabled")? != 0 { return "#stay" }
+    ""
+}
+
+priv fn match_to_end(host: Tab, guest: Tab, url: str, initial: u64)
+    needs { DevTools, std.sys.Fs, std.sys.Clock, std.sys.Stdio }
+    fails { Failed, std.sys.IoError, std.json.Bad, std.Malformed } {
+    let version = initial
+    let targeted = false
+    let rounds = 1u64
+    while version < initial + 600 {
+        let current = "main[data-version='$version']"
+        let _ = host.await_node(current)?
+        let _ = guest.await_node(current)?
+        if host.find("[data-slot=match-winner]")? != 0 { break }
+        let choice = action(host)?
+        let actor = host
+        if choice.is_empty() || (choice == "#next" && rounds % 2 == 1) {
+            actor = guest
+            choice = action(guest)?
+        }
+        check(!choice.is_empty(), "no action at version $version")?
+        if choice == ".target" && !targeted {
+            actor.capture("target")?
+            targeted = true
+        }
+        if choice == "#next" {
+            if rounds == 1 {
+                let _ = guest.await_node("#breakdown table")?
+                guest.capture("round")?
+            }
+            rounds += 1
+        }
+        if version == initial { actor.offline(true)? }
+        actor.enter("$choice:enabled")?
+        if version == initial {
+            let _ = actor.await_node(".reconnecting[role=status]")?
+            actor.offline(false)?
+            std.sys.Stdio.eprintln("ok  Chromium · reload · history · offline move · reconnect")
+        }
+        version += 1
+    }
+    let _ = guest.await_node("[data-slot=match-winner]")?
+    let _ = host.await_node("[data-slot=match-winner]")?
+    let final = guest.html("#history")?
+    check(guest.find("#actions, #history [data-live=true]")? == 0, "finished match still live")?
+    check(guest.find("#history .winner")? != 0, "history missing winner")?
+    let winner = if guest.html("[data-slot=match-winner]")?.contains("Luz") { "Luz" } else { "Inés" }
+    check(host.html("[data-slot=match-winner]")?.contains(winner), "browsers disagree on winner")?
+    guest.capture("winner")?
+    guest.revisit(url)?
+    let _ = guest.await_node("main[data-viewer='1'] [data-slot=match-winner]")?
+    check(guest.html("#history")? == final, "history changed on reload")?
+    std.sys.Stdio.eprintln("ok  Chromium · ${version - initial} moves · $rounds rounds · same winner · exact history after reload")
+}
+
+priv fn browser(origin: str) needs {
+    std.sys.Env, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Fs,
+    http.HostLookup, std.sys.TlsRoots, std.sys.Stdio,
+} fails { Failed, http.WsConnError, std.sys.IoError, std.json.Bad, std.Malformed } {
+    let socket = std.sys.Env.var("CHROME_SOCKET") ?? fail Failed { detail: "Missing Chrome socket" }
+    check(socket.starts_with("ws://127.0.0.1:"), "Use isolated loopback Chromium")?
+    let config = http.WsDialConfig { allow_insecure: true, allow_private_ips: true }
+    std.sys.Fs.make_dir_all("dist/screens")?
+    let connection = http.WsConn.connect(socket, [], .None, config)?
+    let state = std.sync.Mutex.new<Browser>(Browser { socket: connection })
+    provide { Chromium(move state) } {
+        if std.sys.Env.var("CHECK_PHASE") == .Some("visual") { visual(origin)? }
+        else if std.sys.Env.var("CHECK_STORAGE") == .Some("blocked") { blocked(origin)? }
+        else { screens(origin)? }
+    }
+}

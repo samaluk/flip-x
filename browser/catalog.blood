@@ -1,0 +1,1104 @@
+namespace browser
+
+@derive(Copy, Eq, Show)
+pub enum Locale { En, Es }
+
+pub fn Locale.setup_title(l: Locale) -> str {
+    if l == .Es { "flip-x" } else { "flip-x" }
+}
+
+pub fn Locale.setup_join_subtitle(l: Locale) -> str {
+    if l == .Es { "Escribe tu nombre y únete a la partida" } else { "Enter your name and join the game" }
+}
+
+pub fn Locale.setup_create_subtitle(l: Locale) -> str {
+    if l == .Es { "Crea una partida o únete a una existente" } else { "Create a game or join an existing one" }
+}
+
+pub fn Locale.setup_name(l: Locale) -> str {
+    if l == .Es { "Tu nombre" } else { "Your name" }
+}
+
+pub fn Locale.setup_placeholder(l: Locale) -> str {
+    if l == .Es { "Escribe tu nombre" } else { "Enter your name" }
+}
+
+pub fn Locale.setup_color(l: Locale) -> str {
+    if l == .Es { "Color del jugador" } else { "Player color" }
+}
+
+pub fn Locale.setup_full(l: Locale) -> str {
+    if l == .Es { "Todos los colores están ocupados. La partida está llena." } else { "All player colors are taken. This game is full." }
+}
+
+pub fn Locale.setup_create(l: Locale) -> str {
+    if l == .Es { "Crear nueva partida" } else { "Create New Game" }
+}
+
+pub fn Locale.setup_or(l: Locale) -> str {
+    if l == .Es { "o" } else { "or" }
+}
+
+pub fn Locale.setup_open(l: Locale) -> str {
+    if l == .Es { "Unirse a una partida existente" } else { "Join Existing Game" }
+}
+
+pub fn Locale.setup_cancel(l: Locale) -> str {
+    if l == .Es { "Cancelar" } else { "Cancel" }
+}
+
+pub fn Locale.setup_join(l: Locale) -> str {
+    if l == .Es { "Entrar" } else { "Join Game" }
+}
+
+pub fn Locale.lobby_code(l: Locale) -> str {
+    if l == .Es { "Codigo de la sala" } else { "Lobby code" }
+}
+
+pub fn Locale.lobby_format(l: Locale) -> str {
+    if l == .Es { "Escribe 4 caracteres usando A–Z o 0–9." } else { "Enter 4 characters using A–Z or 0–9." }
+}
+
+pub fn Locale.lobby_example(l: Locale) -> str {
+    if l == .Es { "ABCD" } else { "ABCD" }
+}
+
+pub fn Locale.game_load_failure(l: Locale) -> str {
+    if l == .Es { "No se pudo cargar la partida" } else { "Could not load the match" }
+}
+
+pub fn Locale.game_retry(l: Locale) -> str {
+    if l == .Es { "Reintentar" } else { "Try again" }
+}
+
+pub fn Locale.game_storage_title(l: Locale) -> str {
+    if l == .Es { "Tu sesión de jugador no está disponible" } else { "Your player session is unavailable" }
+}
+
+pub fn Locale.game_storage_help(l: Locale) -> str {
+    if l == .Es { "Permite el almacenamiento de datos del sitio en tu navegador y vuelve a intentarlo para conservar tu lugar." } else { "Allow site storage in your browser, then try again to keep your seat." }
+}
+
+pub fn Locale.game_invite(l: Locale) -> str {
+    if l == .Es { "Copiar enlace de invitación" } else { "Copy invite link" }
+}
+
+pub fn Locale.game_invited(l: Locale) -> str {
+    if l == .Es { "Enlace copiado." } else { "Invite link copied." }
+}
+
+pub fn Locale.game_copy_failed(l: Locale) -> str {
+    if l == .Es { "No se pudo copiar el enlace." } else { "Could not copy the invite link." }
+}
+
+pub fn Locale.game_manual(l: Locale) -> str {
+    if l == .Es { "Selecciona y copia este enlace" } else { "Select and copy this link" }
+}
+
+pub fn Locale.game_join_title(l: Locale) -> str {
+    if l == .Es { "Unirse a la partida" } else { "Join the game" }
+}
+
+pub fn Locale.game_join_tip(l: Locale) -> str {
+    if l == .Es { "Escribe tu nombre para ocupar un sitio en la mesa." } else { "Enter your name to claim a seat at the table." }
+}
+
+pub fn Locale.game_name(l: Locale) -> str {
+    if l == .Es { "Tu nombre" } else { "Your name" }
+}
+
+pub fn Locale.game_join(l: Locale) -> str {
+    if l == .Es { "Entrar" } else { "Join Game" }
+}
+
+pub fn Locale.game_color(l: Locale) -> str {
+    if l == .Es { "Color del jugador" } else { "Player color" }
+}
+
+pub fn Locale.card_play(l: Locale) -> str {
+    if l == .Es { "JUEGA SOBRE UN JUGADOR ACTIVO" } else { "PLAY ON AN ACTIVE PLAYER" }
+}
+
+pub fn Locale.card_save(l: Locale) -> str {
+    if l == .Es { "GUARDA ESTA CARTA HASTA QUE LA NECESITES" } else { "SAVE THIS CARD UNTIL NEEDED" }
+}
+
+pub fn Locale.card_second(l: Locale) -> str {
+    if l == .Es { "SEGUNDA" } else { "SECOND" }
+}
+
+pub fn Locale.card_chance(l: Locale) -> str {
+    if l == .Es { "OPORTUNIDAD" } else { "CHANCE" }
+}
+
+pub fn Locale.card_instant(l: Locale) -> str {
+    if l == .Es { "INSTANTÁNEA" } else { "INSTANT" }
+}
+
+pub fn Locale.card_action(l: Locale) -> str {
+    if l == .Es { "ACCIÓN" } else { "ACTION" }
+}
+
+pub fn Locale.card_flip(l: Locale) -> str {
+    if l == .Es { "VOLTEA" } else { "FLIP" }
+}
+
+pub fn Locale.card_3(l: Locale) -> str {
+    if l == .Es { "TRES" } else { "THREE" }
+}
+
+pub fn Locale.card_freeze(l: Locale) -> str {
+    if l == .Es { "CONGELAR" } else { "FREEZE" }
+}
+
+pub fn Locale.card_double(l: Locale) -> str {
+    if l == .Es { "×2" } else { "×2" }
+}
+
+pub fn Locale.card_plus(l: Locale, value: str) -> str {
+    if l == .Es { "+${value}" } else { "+${value}" }
+}
+
+pub fn Locale.card_double_tip(l: Locale) -> str {
+    if l == .Es { "×2 LA SUMA DE TUS CARTAS NUMÉRICAS" } else { "×2 THE SUM OF YOUR NUMBER CARDS" }
+}
+
+pub fn Locale.card_plus_tip(l: Locale, value: str) -> str {
+    if l == .Es { "+${value} LA SUMA DE TUS CARTAS NUMÉRICAS" } else { "+${value} THE SUM OF YOUR NUMBER CARDS" }
+}
+
+pub fn Locale.card_0(l: Locale) -> str {
+    if l == .Es { "CERO" } else { "ZERO" }
+}
+
+pub fn Locale.card_1(l: Locale) -> str {
+    if l == .Es { "UNO" } else { "ONE" }
+}
+
+pub fn Locale.card_2(l: Locale) -> str {
+    if l == .Es { "DOS" } else { "TWO" }
+}
+
+pub fn Locale.card_4(l: Locale) -> str {
+    if l == .Es { "CUATRO" } else { "FOUR" }
+}
+
+pub fn Locale.card_5(l: Locale) -> str {
+    if l == .Es { "CINCO" } else { "FIVE" }
+}
+
+pub fn Locale.card_6(l: Locale) -> str {
+    if l == .Es { "SEIS" } else { "SIX" }
+}
+
+pub fn Locale.card_7(l: Locale) -> str {
+    if l == .Es { "SIETE" } else { "SEVEN" }
+}
+
+pub fn Locale.card_8(l: Locale) -> str {
+    if l == .Es { "OCHO" } else { "EIGHT" }
+}
+
+pub fn Locale.card_9(l: Locale) -> str {
+    if l == .Es { "NUEVE" } else { "NINE" }
+}
+
+pub fn Locale.card_10(l: Locale) -> str {
+    if l == .Es { "DIEZ" } else { "TEN" }
+}
+
+pub fn Locale.card_11(l: Locale) -> str {
+    if l == .Es { "ONCE" } else { "ELEVEN" }
+}
+
+pub fn Locale.card_12(l: Locale) -> str {
+    if l == .Es { "DOCE" } else { "TWELVE" }
+}
+
+pub fn Locale.card_13(l: Locale) -> str {
+    if l == .Es { "TRECE" } else { "THIRTEEN" }
+}
+
+pub fn Locale.card_14(l: Locale) -> str {
+    if l == .Es { "CATORCE" } else { "FOURTEEN" }
+}
+
+pub fn Locale.card_15(l: Locale) -> str {
+    if l == .Es { "QUINCE" } else { "FIFTEEN" }
+}
+
+pub fn Locale.card_16(l: Locale) -> str {
+    if l == .Es { "DIECISÉIS" } else { "SIXTEEN" }
+}
+
+pub fn Locale.card_17(l: Locale) -> str {
+    if l == .Es { "DIECISIETE" } else { "SEVENTEEN" }
+}
+
+pub fn Locale.card_18(l: Locale) -> str {
+    if l == .Es { "DIECIOCHO" } else { "EIGHTEEN" }
+}
+
+pub fn Locale.card_19(l: Locale) -> str {
+    if l == .Es { "DIECINUEVE" } else { "NINETEEN" }
+}
+
+pub fn Locale.card_20(l: Locale) -> str {
+    if l == .Es { "VEINTE" } else { "TWENTY" }
+}
+
+pub fn Locale.card_number_kind(l: Locale) -> str {
+    if l == .Es { "Número" } else { "Number" }
+}
+
+pub fn Locale.card_bonus_kind(l: Locale) -> str {
+    if l == .Es { "Bonus" } else { "Bonus" }
+}
+
+pub fn Locale.card_action_kind(l: Locale) -> str {
+    if l == .Es { "Acción" } else { "Action" }
+}
+
+pub fn Locale.card_flip_three(l: Locale) -> str {
+    if l == .Es { "Tres más" } else { "Flip Three" }
+}
+
+pub fn Locale.card_freeze_name(l: Locale) -> str {
+    if l == .Es { "Congelar" } else { "Freeze" }
+}
+
+pub fn Locale.card_second_chance(l: Locale) -> str {
+    if l == .Es { "Segunda oportunidad" } else { "Second Chance" }
+}
+
+pub fn Locale.card_label(l: Locale, label: str) -> str {
+    if l == .Es { "N.º ${label}" } else { "No. ${label}" }
+}
+
+pub fn Locale.settings_failure(l: Locale) -> str {
+    if l == .Es { "No se pudo actualizar la configuración." } else { "Could not update game settings." }
+}
+
+pub fn Locale.settings_classic(l: Locale) -> str {
+    if l == .Es { "Clásico" } else { "Classic" }
+}
+
+pub fn Locale.settings_extended(l: Locale) -> str {
+    if l == .Es { "Extendido" } else { "Extended" }
+}
+
+pub fn Locale.settings_big_table(l: Locale) -> str {
+    if l == .Es { "Mesa grande" } else { "Big Table" }
+}
+
+pub fn Locale.settings_classic_tip(l: Locale) -> str {
+    if l == .Es { "Base oficial. Mejor para 2-4 jugadores." } else { "Official baseline. Best for 2-4 players." }
+}
+
+pub fn Locale.settings_extended_tip(l: Locale) -> str {
+    if l == .Es { "Mejor para 4-5 jugadores. Más cartas y una partida un poco más larga." } else { "Better for 4-5 players. More cards and a slightly longer match." }
+}
+
+pub fn Locale.settings_big_table_tip(l: Locale) -> str {
+    if l == .Es { "Mejor para 6+ jugadores. Mazo más grande, techo más alto y partida más larga." } else { "Better for 6+ players. Larger deck, higher ceiling, longer match." }
+}
+
+pub fn Locale.settings_recommended_for(l: Locale, preset: str) -> str {
+    if l == .Es { "Recomendado para este lobby: ${preset}" } else { "Recommended for this lobby: ${preset}" }
+}
+
+pub fn Locale.settings_recommended(l: Locale) -> str {
+    if l == .Es { "Recomendado" } else { "Recommended" }
+}
+
+pub fn Locale.settings_advanced(l: Locale) -> str {
+    if l == .Es { "Avanzado" } else { "Advanced" }
+}
+
+pub fn Locale.settings_target(l: Locale) -> str {
+    if l == .Es { "Puntos para ganar" } else { "Points to win" }
+}
+
+pub fn Locale.settings_max(l: Locale) -> str {
+    if l == .Es { "Carta numérica máxima" } else { "Max number card" }
+}
+
+pub fn Locale.settings_deck(l: Locale, max_number_card_value: str, max_modifier_value: str) -> str {
+    if l == .Es { "Las cartas incluirán números 0-${max_number_card_value}. Los modificadores llegarán hasta +${max_modifier_value}, más x2." } else { "Cards will include numbers 0-${max_number_card_value}. Modifiers will go up to +${max_modifier_value}, plus x2." }
+}
+
+pub fn Locale.settings_title(l: Locale) -> str {
+    if l == .Es { "Configuración de partida" } else { "Game settings" }
+}
+
+pub fn Locale.settings_locked(l: Locale) -> str {
+    if l == .Es { "Bloqueada" } else { "Locked" }
+}
+
+pub fn Locale.settings_cards(l: Locale) -> str {
+    if l == .Es { "Cartas" } else { "Cards" }
+}
+
+pub fn Locale.settings_modifiers(l: Locale) -> str {
+    if l == .Es { "Modificadores" } else { "Modifiers" }
+}
+
+pub fn Locale.settings_mode(l: Locale) -> str {
+    if l == .Es { "Modo" } else { "Mode" }
+}
+
+pub fn Locale.start_failure(l: Locale) -> str {
+    if l == .Es { "No se pudo empezar la partida." } else { "Could not start the game." }
+}
+
+pub fn Locale.start_pending(l: Locale) -> str {
+    if l == .Es { "Iniciando..." } else { "Starting..." }
+}
+
+pub fn Locale.start_start(l: Locale) -> str {
+    if l == .Es { "Empezar partida" } else { "Start Game" }
+}
+
+pub fn Locale.copy_label(l: Locale) -> str {
+    if l == .Es { "Codigo de la sala" } else { "Lobby code" }
+}
+
+pub fn Locale.copy_copied(l: Locale) -> str {
+    if l == .Es { "Copiado" } else { "Copied" }
+}
+
+pub fn Locale.copy_success(l: Locale) -> str {
+    if l == .Es { "¡Código copiado!" } else { "Lobby code copied!" }
+}
+
+pub fn Locale.copy_failed(l: Locale) -> str {
+    if l == .Es { "No se pudo copiar el código." } else { "Could not copy the code." }
+}
+
+pub fn Locale.copy_manual(l: Locale) -> str {
+    if l == .Es { "Selecciona y copia este código" } else { "Select and copy this code" }
+}
+
+pub fn Locale.copy_copy(l: Locale) -> str {
+    if l == .Es { "Copiar" } else { "Copy" }
+}
+
+pub fn Locale.score_player(l: Locale) -> str {
+    if l == .Es { "Jugador" } else { "Player" }
+}
+
+pub fn Locale.score_numbers(l: Locale) -> str {
+    if l == .Es { "Números" } else { "Numbers" }
+}
+
+pub fn Locale.score_double(l: Locale) -> str {
+    if l == .Es { "×2" } else { "×2" }
+}
+
+pub fn Locale.score_bonus(l: Locale) -> str {
+    if l == .Es { "Bonus" } else { "Bonus" }
+}
+
+pub fn Locale.score_flip(l: Locale) -> str {
+    if l == .Es { "flip-x" } else { "flip-x" }
+}
+
+pub fn Locale.score_total(l: Locale) -> str {
+    if l == .Es { "Total ronda" } else { "Round total" }
+}
+
+pub fn Locale.score_yes(l: Locale) -> str {
+    if l == .Es { "Sí" } else { "Yes" }
+}
+
+pub fn Locale.score_no(l: Locale) -> str {
+    if l == .Es { "No" } else { "No" }
+}
+
+pub fn Locale.score_multiplied(l: Locale) -> str {
+    if l == .Es { "Multiplicador: ×2" } else { "Multiplier: ×2" }
+}
+
+pub fn Locale.score_plain(l: Locale) -> str {
+    if l == .Es { "Multiplicador: ninguno" } else { "Multiplier: none" }
+}
+
+pub fn Locale.score_final(l: Locale, score: str) -> str {
+    if l == .Es { "Puntuación final de la ronda: ${score}" } else { "Final round score: ${score}" }
+}
+
+pub fn Locale.history_title(l: Locale) -> str {
+    if l == .Es { "Puntuación por ronda" } else { "Score by round" }
+}
+
+pub fn Locale.history_breakdown(l: Locale) -> str {
+    if l == .Es { "Desglose de la ronda actual" } else { "Current round breakdown" }
+}
+
+pub fn Locale.history_help(l: Locale) -> str {
+    if l == .Es { "Puntuación detallada de la ronda activa o la más reciente que se completó." } else { "Detailed scoring for the active or most recently completed round." }
+}
+
+pub fn Locale.history_intro(l: Locale) -> str {
+    if l == .Es { "Sigue el total acumulado, lo que sumó cada ronda y quién se acerca a la meta." } else { "Track the running total, the gain from each round, and who is closing in on the target score." }
+}
+
+pub fn Locale.history_empty(l: Locale) -> str {
+    if l == .Es { "Todavía no hay rondas para mostrar. El historial en vivo aparece en cuanto empieza la primera ronda." } else { "No rounds to show yet. Live history appears as soon as the first round starts." }
+}
+
+pub fn Locale.history_player(l: Locale) -> str {
+    if l == .Es { "Jugador" } else { "Player" }
+}
+
+pub fn Locale.history_projected(l: Locale, round: str) -> str {
+    if l == .Es { "R${round}*" } else { "R${round}*" }
+}
+
+pub fn Locale.history_round(l: Locale, round: str) -> str {
+    if l == .Es { "R${round}" } else { "R${round}" }
+}
+
+pub fn Locale.history_live(l: Locale) -> str {
+    if l == .Es { "En vivo" } else { "Live" }
+}
+
+pub fn Locale.history_seat(l: Locale, seat: str) -> str {
+    if l == .Es { "Puesto ${seat}" } else { "Seat ${seat}" }
+}
+
+pub fn Locale.history_winner(l: Locale) -> str {
+    if l == .Es { "Ganador" } else { "Winner" }
+}
+
+pub fn Locale.history_reached(l: Locale) -> str {
+    if l == .Es { "Meta alcanzada" } else { "Target reached" }
+}
+
+pub fn Locale.history_remaining(l: Locale, points: str) -> str {
+    if l == .Es { "${points} para la meta" } else { "${points} to target" }
+}
+
+pub fn Locale.history_cell(l: Locale, player: str, round: str, total: str, gain: str, status: str) -> str {
+    if l == .Es { "${player}, ${round}. Total ${total}, ronda +${gain}. ${status}" } else { "${player}, ${round}. Total ${total}, round +${gain}. ${status}" }
+}
+
+pub fn Locale.history_gain(l: Locale, gain: str) -> str {
+    if l == .Es { "Ganancia ${gain}" } else { "Gain ${gain}" }
+}
+
+pub fn Locale.turn_hit(l: Locale, name: str) -> str {
+    if l == .Es { "Pedir carta para ${name}" } else { "Hit for ${name}" }
+}
+
+pub fn Locale.turn_stay(l: Locale, name: str) -> str {
+    if l == .Es { "Plantarse con ${name}" } else { "Stay for ${name}" }
+}
+
+pub fn Locale.turn_draw(l: Locale, count: str) -> str {
+    if l == .Es { "Robar (${count})" } else { "Draw (${count})" }
+}
+
+pub fn Locale.turn_drawing(l: Locale) -> str {
+    if l == .Es { "Robando..." } else { "Drawing..." }
+}
+
+pub fn Locale.turn_staying(l: Locale) -> str {
+    if l == .Es { "Plantándose..." } else { "Staying..." }
+}
+
+pub fn Locale.turn_next(l: Locale) -> str {
+    if l == .Es { "Empezar siguiente ronda" } else { "Start next round" }
+}
+
+pub fn Locale.turn_join(l: Locale) -> str {
+    if l == .Es { "Únete a la partida desde este dispositivo para jugar." } else { "Join the game from this device to play." }
+}
+
+pub fn Locale.turn_wait(l: Locale, name: str) -> str {
+    if l == .Es { "Esperando a ${name}." } else { "Waiting for ${name}." }
+}
+
+pub fn Locale.turn_choose(l: Locale) -> str {
+    if l == .Es { "Haz clic en un carril de jugador para elegir objetivo" } else { "Click a player lane to select target" }
+}
+
+pub fn Locale.turn_freeze(l: Locale) -> str {
+    if l == .Es { "Elige quién asegura sus puntos y queda fuera de la ronda." } else { "Choose who banks their points and freezes out of the round." }
+}
+
+pub fn Locale.turn_flip(l: Locale) -> str {
+    if l == .Es { "Elige quién debe seguir robando hasta resolver tres cartas." } else { "Choose who must keep drawing until three cards resolve." }
+}
+
+pub fn Locale.turn_freezing(l: Locale) -> str {
+    if l == .Es { "Resolviendo Congelar..." } else { "Freeze being resolved..." }
+}
+
+pub fn Locale.turn_flipping(l: Locale) -> str {
+    if l == .Es { "Resolviendo Tres más..." } else { "Flip 3 being resolved..." }
+}
+
+pub fn Locale.lane_busted(l: Locale) -> str {
+    if l == .Es { "Eliminado" } else { "Busted" }
+}
+
+pub fn Locale.lane_banked(l: Locale) -> str {
+    if l == .Es { "Asegurado" } else { "Banked" }
+}
+
+pub fn Locale.lane_frozen(l: Locale) -> str {
+    if l == .Es { "Congelado" } else { "Frozen" }
+}
+
+pub fn Locale.lane_scored(l: Locale) -> str {
+    if l == .Es { "Puntuado" } else { "Scored" }
+}
+
+pub fn Locale.lane_waiting(l: Locale) -> str {
+    if l == .Es { "Esperando" } else { "Waiting" }
+}
+
+pub fn Locale.lane_dealer(l: Locale) -> str {
+    if l == .Es { "Mano" } else { "Dealer" }
+}
+
+pub fn Locale.lane_you(l: Locale) -> str {
+    if l == .Es { "Tú" } else { "You" }
+}
+
+pub fn Locale.lane_online(l: Locale) -> str {
+    if l == .Es { "En línea" } else { "Online" }
+}
+
+pub fn Locale.lane_self(l: Locale) -> str {
+    if l == .Es { "Yo" } else { "Self" }
+}
+
+pub fn Locale.lane_incoming(l: Locale) -> str {
+    if l == .Es { "Entrante" } else { "Incoming" }
+}
+
+pub fn Locale.lane_draw(l: Locale, count: str) -> str {
+    if l == .Es { "${count} por robar" } else { "${count} to draw" }
+}
+
+pub fn Locale.lane_total(l: Locale, score: str) -> str {
+    if l == .Es { "Puntuación total ${score}" } else { "Total score ${score}" }
+}
+
+pub fn Locale.lane_risk(l: Locale) -> str {
+    if l == .Es { "Puntos en juego" } else { "Points at risk" }
+}
+
+pub fn Locale.lane_target(l: Locale, name: str) -> str {
+    if l == .Es { "Elegir a ${name} como objetivo" } else { "Select ${name} as target" }
+}
+
+pub fn Locale.table_hand(l: Locale) -> str {
+    if l == .Es { "Tu mano" } else { "Your hand" }
+}
+
+pub fn Locale.table_actions(l: Locale) -> str {
+    if l == .Es { "Acciones de turno" } else { "Turn actions" }
+}
+
+pub fn Locale.table_won(l: Locale, points: str) -> str {
+    if l == .Es { "¡Ganas la partida con ${points} puntos!" } else { "You win the match with ${points} points!" }
+}
+
+pub fn Locale.table_winner(l: Locale, name: str, points: str) -> str {
+    if l == .Es { "¡${name} gana la partida con ${points} puntos!" } else { "${name} wins the match with ${points} points!" }
+}
+
+pub fn Locale.table_over(l: Locale) -> str {
+    if l == .Es { "La partida ha terminado." } else { "The match is over." }
+}
+
+pub fn Locale.table_scored(l: Locale) -> str {
+    if l == .Es { "La ronda está puntuada y lista para la siguiente repartida." } else { "The round is scored and ready for the next deal." }
+}
+
+pub fn Locale.table_deciding(l: Locale, name: str) -> str {
+    if l == .Es { "${name} decide si arriesga o asegura puntos." } else { "${name} is deciding whether to push or bank points." }
+}
+
+pub fn Locale.table_waiting(l: Locale) -> str {
+    if l == .Es { "Esperando la siguiente resolución." } else { "Waiting for the next resolution." }
+}
+
+pub fn Locale.table_title(l: Locale, id: str) -> str {
+    if l == .Es { "Partida ${id}" } else { "Match ${id}" }
+}
+
+pub fn Locale.table_setup(l: Locale) -> str {
+    if l == .Es { "preparación" } else { "setup" }
+}
+
+pub fn Locale.table_in_progress(l: Locale) -> str {
+    if l == .Es { "en curso" } else { "in progress" }
+}
+
+pub fn Locale.table_completed(l: Locale) -> str {
+    if l == .Es { "terminada" } else { "completed" }
+}
+
+pub fn Locale.table_race(l: Locale, round: str, target: str) -> str {
+    if l == .Es { "Ronda ${round} de una carrera a ${target} puntos." } else { "Round ${round} of a race to ${target} points." }
+}
+
+pub fn Locale.table_dealer(l: Locale, n: str) -> str {
+    if l == .Es { "Posición de mano ${n}" } else { "Dealer position ${n}" }
+}
+
+pub fn Locale.table_winner_name(l: Locale, name: str) -> str {
+    if l == .Es { "Ganador: ${name}" } else { "Winner: ${name}" }
+}
+
+pub fn Locale.table_turn(l: Locale, name: str) -> str {
+    if l == .Es { "Turno: ${name}" } else { "Turn: ${name}" }
+}
+
+pub fn Locale.table_updating(l: Locale) -> str {
+    if l == .Es { "Actualizando" } else { "Updating" }
+}
+
+pub fn Locale.table_call(l: Locale) -> str {
+    if l == .Es { "Estado de la mesa" } else { "Table call" }
+}
+
+pub fn Locale.table_viewer(l: Locale, name: str) -> str {
+    if l == .Es { "Juegas como ${name}" } else { "You are playing as ${name}" }
+}
+
+pub fn Locale.table_observer(l: Locale) -> str {
+    if l == .Es { "Únete a esta partida en este dispositivo para jugar turnos." } else { "Join this game on this device to take turns." }
+}
+
+pub fn Locale.table_latest(l: Locale) -> str {
+    if l == .Es { "Última resolución" } else { "Latest resolution" }
+}
+
+pub fn Locale.table_opponents(l: Locale) -> str {
+    if l == .Es { "Rivales" } else { "Opponents" }
+}
+
+pub fn Locale.event_none(l: Locale) -> str {
+    if l == .Es { "Aún no hay eventos en la mesa." } else { "No table event has been logged yet." }
+}
+
+pub fn Locale.event_pending_action(l: Locale, action: str) -> str {
+    if l == .Es { "${action} espera un objetivo." } else { "${action} is waiting for a target." }
+}
+
+pub fn Locale.event_second_chance_used(l: Locale, duplicate: str) -> str {
+    if l == .Es { "Segunda oportunidad descartó el duplicado ${duplicate} en lugar de eliminar al jugador." } else { "Second Chance discarded duplicate ${duplicate} instead of busting the player." }
+}
+
+pub fn Locale.event_freeze_applied(l: Locale) -> str {
+    if l == .Es { "¡Congelado! Puntos asegurados y fuera de la ronda." } else { "Frozen! Points banked and out of round." }
+}
+
+pub fn Locale.event_flip_three_targeted(l: Locale, cards_remaining: str) -> str {
+    if l == .Es { "¡Tres más te afecta! Quedan ${cards_remaining} cartas por robar." } else { "Flip Three targeted! ${cards_remaining} cards to draw." }
+}
+
+pub fn Locale.event_flip3_hit(l: Locale) -> str {
+    if l == .Es { "Carta robada." } else { "Card drawn." }
+}
+
+pub fn Locale.event_flip3_completed(l: Locale) -> str {
+    if l == .Es { "¡Tres más completado!" } else { "Flip Three completed!" }
+}
+
+pub fn Locale.event_deferred_action(l: Locale, action: str) -> str {
+    if l == .Es { "${action} quedó en cola hasta terminar Tres más." } else { "${action} was queued until Flip Three finished." }
+}
+
+pub fn Locale.event_duplicate_bust(l: Locale, duplicate: str) -> str {
+    if l == .Es { "¡Duplicado ${duplicate} — eliminado!" } else { "Drew duplicate ${duplicate} — bust!" }
+}
+
+pub fn Locale.event_number_drawn(l: Locale, number_value: str) -> str {
+    if l == .Es { "Número revelado: ${number_value}." } else { "Revealed number ${number_value}." }
+}
+
+pub fn Locale.event_flip7(l: Locale) -> str {
+    if l == .Es { "¡flip-x activado!" } else { "Triggered flip-x!" }
+}
+
+pub fn Locale.event_modifier_drawn(l: Locale, modifier: str) -> str {
+    if l == .Es { "El jugador reveló el modificador ${modifier}." } else { "Player revealed modifier ${modifier}." }
+}
+
+pub fn Locale.event_second_chance_held(l: Locale) -> str {
+    if l == .Es { "El jugador guardó una carta Segunda oportunidad." } else { "Player stored a Second Chance card." }
+}
+
+pub fn Locale.event_second_chance_discarded(l: Locale) -> str {
+    if l == .Es { "La Segunda oportunidad extra se descartó porque no había receptor válido." } else { "Extra Second Chance was discarded because no eligible recipient existed." }
+}
+
+pub fn Locale.event_second_chance_passed(l: Locale) -> str {
+    if l == .Es { "La Segunda oportunidad extra pasó a otro jugador activo." } else { "Extra Second Chance was passed to another active player." }
+}
+
+pub fn Locale.event_initial_deal(l: Locale, card: str) -> str {
+    if l == .Es { "La repartida inicial mostró ${card} al jugador." } else { "Initial deal revealed ${card} for the player." }
+}
+
+pub fn Locale.event_stay(l: Locale) -> str {
+    if l == .Es { "Se plantó y aseguró los puntos." } else { "Stayed and banked points." }
+}
+
+pub fn Locale.event_hit(l: Locale, card: str) -> str {
+    if l == .Es { "Pidió carta y reveló ${card}." } else { "Hit and revealed ${card}." }
+}
+
+pub fn Locale.event_round_scored(l: Locale, score: str) -> str {
+    if l == .Es { "Ronda puntuada con ${score} puntos." } else { "Round scored at ${score} points." }
+}
+
+pub fn Locale.error_match_not_found(l: Locale) -> str {
+    if l == .Es { "Partida no encontrada." } else { "Match not found." }
+}
+
+pub fn Locale.error_invalid_turn(l: Locale) -> str {
+    if l == .Es { "No es tu turno o el turno no es válido." } else { "It is not your turn or the turn is invalid." }
+}
+
+pub fn Locale.error_invalid_action(l: Locale) -> str {
+    if l == .Es { "Esa acción no es válida ahora." } else { "That action is not valid right now." }
+}
+
+pub fn Locale.error_invalid_target(l: Locale) -> str {
+    if l == .Es { "Ese objetivo no está permitido." } else { "That target is not allowed." }
+}
+
+pub fn Locale.error_deck_exhausted(l: Locale) -> str {
+    if l == .Es { "No quedan cartas para robar. Todas están delante de los jugadores." } else { "No cards are left to draw. Every card is in front of a player." }
+}
+
+pub fn Locale.error_invalid_host_name(l: Locale) -> str {
+    if l == .Es { "Introduce un nombre de anfitrión válido." } else { "Enter a valid host name." }
+}
+
+pub fn Locale.error_invalid_game_settings(l: Locale) -> str {
+    if l == .Es { "Elige una configuración de partida válida." } else { "Choose valid game settings." }
+}
+
+pub fn Locale.error_lobby_code_unavailable(l: Locale) -> str {
+    if l == .Es { "No se pudo asignar un código de lobby. Inténtalo de nuevo." } else { "Could not assign a lobby code. Try again." }
+}
+
+pub fn Locale.error_lobby_not_found(l: Locale) -> str {
+    if l == .Es { "No hay lobby con ese código." } else { "No lobby found for that code." }
+}
+
+pub fn Locale.error_invalid_player_name(l: Locale) -> str {
+    if l == .Es { "Introduce un nombre de jugador válido." } else { "Enter a valid player name." }
+}
+
+pub fn Locale.error_name_already_taken(l: Locale) -> str {
+    if l == .Es { "Ese nombre ya está cogido en esta mesa." } else { "That name is already taken at this table." }
+}
+
+pub fn Locale.error_invalid_player_color(l: Locale) -> str {
+    if l == .Es { "Elige un color de jugador válido." } else { "Choose a valid player color." }
+}
+
+pub fn Locale.error_player_color_already_taken(l: Locale) -> str {
+    if l == .Es { "Ese color ya está cogido en esta mesa." } else { "That player color is already taken at this table." }
+}
+
+pub fn Locale.error_not_host(l: Locale) -> str {
+    if l == .Es { "Solo el anfitrión puede hacer eso." } else { "Only the host can do that." }
+}
+
+pub fn Locale.error_insufficient_players(l: Locale) -> str {
+    if l == .Es { "Al menos dos jugadores deben unirse antes de empezar." } else { "At least two players need to join before the game can start." }
+}
+
+pub fn Locale.error_player_not_joined(l: Locale) -> str {
+    if l == .Es { "Primero únete a la partida." } else { "Join the game first." }
+}
+
+pub fn Locale.error_rate_limited(l: Locale) -> str {
+    if l == .Es { "Demasiados intentos. Espera un momento y vuelve a intentarlo." } else { "Too many attempts. Please wait a moment and try again." }
+}
+
+pub fn Locale.error_invalid_match_state(l: Locale) -> str {
+    if l == .Es { "Esta acción no está permitida en el estado actual de la partida." } else { "This action is not allowed in the current match state." }
+}
+
+pub fn Locale.error_stale_game_state(l: Locale) -> str {
+    if l == .Es { "La partida cambió, así que tu mesa se actualizó." } else { "The game changed, so your table was updated." }
+}
+
+pub fn Locale.error_invalid_confirmation(l: Locale) -> str {
+    if l == .Es { "Confirmación no válida." } else { "Invalid confirmation." }
+}
+
+pub fn Locale.error_action_failed(l: Locale) -> str {
+    if l == .Es { "La acción de juego falló." } else { "Game action failed." }
+}
+
+pub fn Locale.enter_name(l: Locale) -> str {
+    if l == .Es { "Escribe tu nombre." } else { "Please enter your name." }
+}
+
+pub fn Locale.long_name(l: Locale) -> str {
+    if l == .Es { "El nombre debe tener 20 caracteres o menos." } else { "Name must be 20 characters or less." }
+}
+
+pub fn Locale.invalid_code(l: Locale) -> str {
+    if l == .Es { "Introduce un código de 4 caracteres." } else { "Please enter a 4-character code." }
+}
+
+pub fn Locale.offline(l: Locale) -> str {
+    if l == .Es { "Estás sin conexión. Las solicitudes pendientes se reintentarán cuando vuelvas a estar en línea." } else { "You're offline. Pending requests will retry when you're back online." }
+}
+
+pub fn Locale.connecting(l: Locale) -> str {
+    if l == .Es { "Esperando conexión…" } else { "Waiting for connection…" }
+}
+
+pub fn Locale.language(l: Locale) -> str {
+    if l == .Es { "Idioma" } else { "Language" }
+}
+
+pub fn Locale.english(l: Locale) -> str {
+    if l == .Es { "English" } else { "English" }
+}
+
+pub fn Locale.spanish(l: Locale) -> str {
+    if l == .Es { "Español" } else { "Español" }
+}
+
+pub fn Locale.go_home(l: Locale) -> str {
+    if l == .Es { "Volver al inicio" } else { "Go home" }
+}
+
+pub fn Locale.build_link(l: Locale, sha: str) -> str {
+    if l == .Es { "Ver la compilación ${sha} en GitHub" } else { "View build ${sha} on GitHub" }
+}
+
+pub fn Locale.missing(l: Locale) -> str {
+    if l == .Es { "La partida no está disponible o aún no se ha creado." } else { "The requested match is unavailable or has not been created yet." }
+}
+
+pub fn Locale.loading(l: Locale) -> str {
+    if l == .Es { "Cargando…" } else { "Loading…" }
+}
+
+pub fn Locale.preparing(l: Locale) -> str {
+    if l == .Es { "Creando…" } else { "Creating…" }
+}
+
+pub fn Locale.joining(l: Locale) -> str {
+    if l == .Es { "Entrando…" } else { "Joining…" }
+}
+
+pub fn Locale.guest(l: Locale) -> str {
+    if l == .Es { "Visitante" } else { "Guest" }
+}
+
+pub fn Locale.seats(l: Locale) -> str {
+    if l == .Es { "Jugadores" } else { "Players" }
+}
+
+pub fn Locale.host(l: Locale) -> str {
+    if l == .Es { "Anfitrión" } else { "Host" }
+}
+
+pub fn Locale.custom(l: Locale) -> str {
+    if l == .Es { "Personalizado" } else { "Custom" }
+}
+
+pub fn Locale.unavailable(l: Locale) -> str {
+    if l == .Es { "Sin conexión" } else { "Offline" }
+}
+
+pub fn Locale.range(l: Locale, maximum: str) -> str {
+    if l == .Es { "+2 a +${maximum}, x2" } else { "+2 to +${maximum}, x2" }
+}
+
+pub fn Locale.facedown(l: Locale) -> str {
+    if l == .Es { "Carta boca abajo" } else { "Face-down card" }
+}
+
+pub fn Locale.join_later(l: Locale) -> str {
+    if l == .Es { "Jugarás a partir de la próxima ronda." } else { "You’ll play from the next round." }
+}
+
+pub fn Locale.wait_start(l: Locale) -> str {
+    if l == .Es { "Esperando a que el anfitrión inicie la partida." } else { "Waiting for the host to start the game." }
+}
+
+pub fn Locale.live_scores(l: Locale) -> str {
+    if l == .Es { "Puntuación estimada de la ronda actual" } else { "Projected score for the current round" }
+}
+
+pub fn Locale.rules(l: Locale) -> str {
+    if l == .Es { "Cómo jugar" } else { "How to play" }
+}
+
+pub fn Locale.rules_draw(l: Locale) -> str {
+    if l == .Es { "Pide una carta o plántate para guardar tus puntos. Si repites un número, pierdes la ronda salvo que tengas una Segunda oportunidad." } else { "Hit to add a card or stay to keep your points. A repeated number costs you the round unless you have a Second Chance." }
+}
+
+pub fn Locale.rules_actions(l: Locale) -> str {
+    if l == .Es { "Congelar asegura los puntos de un jugador. Tres más le obliga a robar tres veces. Puedes elegirte a ti mismo en ambas acciones." } else { "Freeze banks a player’s points. Flip Three makes them draw three times. You may choose yourself for either action." }
+}
+
+pub fn Locale.rules_score(l: Locale) -> str {
+    if l == .Es { "El ×2 duplica las cartas numéricas. Después, suma los bonos. Siete números distintos terminan la ronda de inmediato y te dan 15 puntos extra." } else { "Double the number cards with ×2, then add bonuses. Seven different numbers end the round immediately and earn 15 extra points." }
+}
+
+pub fn Locale.rules_win(l: Locale) -> str {
+    if l == .Es { "Gana quien termine una ronda con la puntuación más alta y alcance la meta. Si hay empate, se juega otra ronda." } else { "Finish a round at or above the target with the highest score to win. A tie means another round." }
+}
+
+pub fn Locale.selected(l: Locale) -> str {
+    if l == .Es { "Seleccionado" } else { "Selected" }
+}
+
+pub fn Locale.deck_empty(l: Locale) -> str {
+    if l == .Es { "No quedan cartas. Plántate para asegurar tus puntos." } else { "No cards left. Stay to bank your points." }
+}
+
+pub fn Locale.session_changed(l: Locale) -> str {
+    if l == .Es { "Tu sesión de jugador cambió. Se actualizó la mesa." } else { "Your player session changed. The table was refreshed." }
+}
+
+pub fn Locale.skip_actions(l: Locale) -> str {
+    if l == .Es { "Ir a las acciones de turno" } else { "Skip to turn actions" }
+}
+
+pub fn Locale.table_players(l: Locale) -> str {
+    if l == .Es { "Jugadores de esta mesa" } else { "Players at this table" }
+}
+
+pub fn Locale.copy_pending(l: Locale) -> str {
+    if l == .Es { "Copiando…" } else { "Copying…" }
+}
+
+pub fn Locale.extra_draw(l: Locale) -> str {
+    if l == .Es { "Cartas por robar" } else { "Draws remaining" }
+}
+
+pub fn Locale.join_wait(l: Locale) -> str {
+    if l == .Es { "Buscando colores…" } else { "Checking colors…" }
+}
+
+pub fn Locale.round_number(l: Locale, round: str) -> str {
+    if l == .Es { "Ronda ${round}" } else { "Round ${round}" }
+}
+
+pub fn Locale.next_pending(l: Locale) -> str {
+    if l == .Es { "Repartiendo…" } else { "Dealing…" }
+}
+
+pub fn Locale.tie(l: Locale) -> str {
+    if l == .Es { "Empate en el primer lugar. Jueguen otra ronda." } else { "Tied at the top. Play another round." }
+}
+
+pub fn Locale.round_win(l: Locale) -> str {
+    if l == .Es { "¡Siete números distintos!" } else { "Seven different numbers!" }
+}
+
+pub fn Locale.player_full(l: Locale) -> str {
+    if l == .Es { "No quedan puestos en esta mesa." } else { "No seats left at this table." }
+}
+
+pub fn Locale.player_wait(l: Locale) -> str {
+    if l == .Es { "Esperando a otro jugador" } else { "Waiting for another player" }
+}
+
+pub fn Locale.reload(l: Locale) -> str {
+    if l == .Es { "Recargar" } else { "Reload" }
+}
+
+pub fn Locale.other_player(l: Locale, name: str) -> str {
+    if l == .Es { "${name} elige un objetivo." } else { "${name} chooses a target." }
+}
+
+pub fn Locale.color_cyan(l: Locale) -> str {
+    if l == .Es { "Cian" } else { "Cyan" }
+}
+
+pub fn Locale.color_mint(l: Locale) -> str {
+    if l == .Es { "Menta" } else { "Mint" }
+}
+
+pub fn Locale.color_emerald(l: Locale) -> str {
+    if l == .Es { "Esmeralda" } else { "Emerald" }
+}
+
+pub fn Locale.color_lime(l: Locale) -> str {
+    if l == .Es { "Lima" } else { "Lime" }
+}
+
+pub fn Locale.color_yellow(l: Locale) -> str {
+    if l == .Es { "Amarillo" } else { "Yellow" }
+}
+
+pub fn Locale.color_amber(l: Locale) -> str {
+    if l == .Es { "Ámbar" } else { "Amber" }
+}
+
+pub fn Locale.color_orange(l: Locale) -> str {
+    if l == .Es { "Naranja" } else { "Orange" }
+}
+
+pub fn Locale.color_coral(l: Locale) -> str {
+    if l == .Es { "Coral" } else { "Coral" }
+}
+
+pub fn Locale.color_rose(l: Locale) -> str {
+    if l == .Es { "Rosa" } else { "Rose" }
+}
+
+pub fn Locale.color_pink(l: Locale) -> str {
+    if l == .Es { "Rosado" } else { "Pink" }
+}
+
+pub fn Locale.color_fuchsia(l: Locale) -> str {
+    if l == .Es { "Fucsia" } else { "Fuchsia" }
+}
+
+pub fn Locale.color_purple(l: Locale) -> str {
+    if l == .Es { "Morado" } else { "Purple" }
+}
+
+pub fn Locale.color_violet(l: Locale) -> str {
+    if l == .Es { "Violeta" } else { "Violet" }
+}
+
+pub fn Locale.color_indigo(l: Locale) -> str {
+    if l == .Es { "Índigo" } else { "Indigo" }
+}
+
+pub fn Locale.color_blue(l: Locale) -> str {
+    if l == .Es { "Azul" } else { "Blue" }
+}
+
+pub fn Locale.color_sky(l: Locale) -> str {
+    if l == .Es { "Celeste" } else { "Sky" }
+}
+
+pub fn Locale.color_teal(l: Locale) -> str {
+    if l == .Es { "Turquesa" } else { "Teal" }
+}
+
+pub fn Locale.color_slate(l: Locale) -> str {
+    if l == .Es { "Pizarra" } else { "Slate" }
+}
+
+pub fn Locale.color_stone(l: Locale) -> str {
+    if l == .Es { "Piedra" } else { "Stone" }
+}
+
+pub fn Locale.color_red(l: Locale) -> str {
+    if l == .Es { "Rojo" } else { "Red" }
+}

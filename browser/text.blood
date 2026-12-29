@@ -1,0 +1,110 @@
+namespace browser
+
+priv fn rejection(l: Locale, error: flipx.Rejection) -> str {
+    match error {
+        .MatchNotFound => l.error_match_not_found()
+        .PlayerNotJoined => l.error_player_not_joined()
+        .NotHost => l.error_not_host()
+        .InsufficientPlayers => l.error_insufficient_players()
+        .InvalidMatchState => l.error_invalid_match_state()
+        .InvalidTurn => l.error_invalid_turn()
+        .InvalidAction => l.error_invalid_action()
+        .InvalidTarget => l.error_invalid_target()
+        .DeckExhausted => l.error_deck_exhausted()
+        .InvalidHostName => l.error_invalid_host_name()
+        .InvalidPlayerName => l.error_invalid_player_name()
+        .InvalidPlayerColor => l.error_invalid_player_color()
+        .PlayerColorAlreadyTaken => l.error_player_color_already_taken()
+        .NameAlreadyTaken => l.error_name_already_taken()
+        .InvalidGameSettings => l.error_invalid_game_settings()
+        .StaleGameState => l.error_stale_game_state()
+        .LobbyCodeUnavailable => l.error_lobby_code_unavailable()
+        .LobbyNotFound => l.error_lobby_not_found()
+        .RateLimited => l.error_rate_limited()
+        .InvalidConfirmation => l.error_invalid_confirmation()
+    }
+}
+
+priv fn describe(l: Locale, problem: Issue) -> str {
+    match problem {
+        .Refused(reason) => rejection(l, reason)
+        .Load => l.game_load_failure()
+        .Changed => l.session_changed()
+        .Field(.MissingName) => l.enter_name()
+        .Field(.LongName) => l.long_name()
+        .Field(.InvalidCode) => l.invalid_code()
+        .Field(.Full) => l.setup_full()
+    }
+}
+
+priv fn swatch_name(l: Locale, id: str) -> str {
+    match id {
+        "cyan" => l.color_cyan()
+        "mint" => l.color_mint()
+        "emerald" => l.color_emerald()
+        "lime" => l.color_lime()
+        "yellow" => l.color_yellow()
+        "amber" => l.color_amber()
+        "orange" => l.color_orange()
+        "coral" => l.color_coral()
+        "rose" => l.color_rose()
+        "pink" => l.color_pink()
+        "fuchsia" => l.color_fuchsia()
+        "purple" => l.color_purple()
+        "violet" => l.color_violet()
+        "indigo" => l.color_indigo()
+        "blue" => l.color_blue()
+        "sky" => l.color_sky()
+        "teal" => l.color_teal()
+        "slate" => l.color_slate()
+        "stone" => l.color_stone()
+        "red" => l.color_red()
+        _ => id.clone()
+    }
+}
+
+priv fn action_name(l: Locale, action: flipx.ActionKind) -> str {
+    match action {
+        .Freeze => l.card_freeze_name()
+        .FlipThree => l.card_flip_three()
+        .SecondChance => l.card_second_chance()
+    }
+}
+
+priv fn modifier_name(l: Locale, value: flipx.Modifier) -> str {
+    match value {
+        .Double => l.card_double()
+        .Plus(n) => l.card_plus("$n")
+    }
+}
+
+priv fn face_name(l: Locale, face: flipx.Face) -> str {
+    match face {
+        .Action(a) => action_name(l, a)
+        .Modifier(m) => modifier_name(l, m)
+        .Number(n) => "$n"
+    }
+}
+
+priv fn latest(l: Locale, what: flipx.Happening) -> str {
+    match what {
+        .InitialDeal(face) => l.event_initial_deal(face_name(l, face))
+        .Hit(face) => l.event_hit(face_name(l, face))
+        .Flip3Hit(_) => l.event_flip3_hit()
+        .NumberDrawn(n) => l.event_number_drawn("$n")
+        .ModifierDrawn(m) => l.event_modifier_drawn(modifier_name(l, m))
+        .SecondChanceHeld => l.event_second_chance_held()
+        .SecondChancePassed => l.event_second_chance_passed()
+        .SecondChanceDiscarded => l.event_second_chance_discarded()
+        .SecondChanceUsed(n) => l.event_second_chance_used("$n")
+        .DuplicateBust(n) => l.event_duplicate_bust("$n")
+        .Flip7 => l.event_flip7()
+        .FreezeApplied => l.event_freeze_applied()
+        .Stay => l.event_stay()
+        .FlipThreeTargeted(n) => l.event_flip_three_targeted("$n")
+        .Flip3Completed => l.event_flip3_completed()
+        .DeferredAction(kind) => l.event_deferred_action(action_name(l, kind))
+        .PendingAction(kind) => l.event_pending_action(action_name(l, kind))
+        .RoundScored(n) => l.event_round_scored("$n")
+    }
+}

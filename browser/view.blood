@@ -1,0 +1,139 @@
+namespace browser
+
+priv fn truth(value: bool) -> str { if value { "true" } else { "false" } }
+
+priv fn icon(mut v: web.View<Msg>, name: str) {
+    if name.is_empty() { return }
+    v.svg("0 0 24 24") { svg =>
+        svg.aria_hidden()
+        svg.class("icon")
+        svg.svg_use { path => path.href("/icons.svg#$name") }
+    }
+}
+
+priv fn control(mut v: web.View<Msg>, id: str, style: str, glyph: str, label: str, action: Msg, disabled: bool) {
+    v.button { b =>
+        b.id(id)
+        b.class(style)
+        b.type_attr("button")
+        b.disabled(disabled)
+        b.on_click(action)
+        icon(mut b, glyph)
+        b.text(label)
+    }
+}
+
+priv fn report(s: State, mut v: web.View<Msg>) {
+    let l = s.locale
+    if trying(s) {
+        v.div { notice =>
+            notice.class("notice reconnecting")
+            notice.role("status")
+            icon(mut notice, "wifi-off")
+            notice.text(l.offline())
+        }
+    } else if s.issue is .Some(problem) {
+        v.div { notice =>
+            notice.id("issue")
+            notice.class("notice error")
+            notice.role("alert")
+            notice.text(describe(l, problem))
+            if problem == .Load { control(mut notice, "retry", "outline", "rotate-ccw", l.game_retry(), .Retry, false) }
+        }
+    }
+}
+
+priv fn toolbar(s: State, mut v: web.View<Msg>) {
+    let l = s.locale
+    v.header { bar =>
+        bar.class("toolbar")
+        if s.snapshot is .Some(t) && t.live() {
+            bar.a("#actions") { skip =>
+                skip.class("skip")
+                skip.on_click(.Actions)
+                skip.text(l.skip_actions())
+            }
+        }
+        if !s.room.is_empty() {
+            bar.a("/") { back =>
+                back.class("brand")
+                back.aria_label(l.go_home())
+                back.on_click(.Home)
+                icon(mut back, "arrow-left")
+                back.text("flip-x")
+            }
+        }
+        if s.snapshot is .Some(t) && t.live() { copy_button(s, true, mut bar) }
+        bar.fieldset { picker =>
+            picker.class("languages")
+            picker.aria_label(l.language())
+            for lang in [Locale.En, Locale.Es] {
+                picker.button { b =>
+                    b.id(if lang == .En { "english" } else { "spanish" })
+                    b.type_attr("button")
+                    b.attr("lang", if lang == .En { "en" } else { "es" })
+                    b.aria("pressed", truth(l == lang))
+                    b.on_click(.Language(lang))
+                    b.text(if lang == .En { l.english() } else { l.spanish() })
+                }
+            }
+        }
+    }
+}
+
+priv fn footer(s: State, mut v: web.View<Msg>) {
+    let l = s.locale
+    v.footer { foot =>
+        foot.class("page-footer")
+        foot.details { info =>
+            info.summary { toggle =>
+                icon(mut toggle, "circle-help")
+                toggle.text(l.rules())
+                icon(mut toggle, "chevron-down")
+            }
+            info.div { rules =>
+                rules.class("instructions")
+                for tip in [l.rules_draw(), l.rules_actions(), l.rules_score(), l.rules_win()] {
+                    rules.p { p => p.text(tip) }
+                }
+            }
+        }
+        let sha = s.boot.revision
+        if sha.len() == 40 && std.enc.is_lower_hex(sha) {
+            foot.a("https://github.com/samaluk/flip-x/commit/$sha") { link =>
+                link.class("build")
+                link.aria_label(l.build_link(sha[0..7]))
+                link.text(sha[0..7].clone())
+            }
+        }
+    }
+}
+
+priv fn draw(s: State, mut v: web.View<Msg>) {
+    let l = s.locale
+    toolbar(s, mut v)
+    v.main_el { main =>
+        main.data("session-ready", truth(!s.session.is_empty()))
+        if s.snapshot is .Some(t) {
+            main.key(t.code)
+            main.class("game")
+            report(s, mut main)
+            table(s, t, mut main)
+        } else if s.room.is_empty() {
+            main.key("home")
+            main.class("landing")
+            home(s, mut main)
+        } else {
+            main.key("loading")
+            main.class("loading")
+            if s.blocked { storage_help(l, mut main) }
+            else if s.issue.is_some() || trying(s) { report(s, mut main) }
+            else {
+                main.aria("busy", "true")
+                main.strong { name => name.text("flip-x") }
+                main.p { p => p.role("status"); p.text(l.loading()) }
+            }
+        }
+    }
+    footer(s, mut v)
+}

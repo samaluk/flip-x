@@ -1,0 +1,79 @@
+namespace checks
+
+priv const HOST: str = "91cfa9203afdfc35664c0730ebaaf647"
+priv const GUEST: str = "0bb3a81a-b679-434b-8fed-bfeca8eb6dc8"
+
+priv fn post(origin: str, path: str, credential: str, body: str) -> http.ClientResponse
+    needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let req = http.ClientRequest.post("http://$origin/api/rooms$path").with_header("X-Flip-Session", credential)?
+    http.Client.execute(req.with_json_body(body))?
+}
+
+priv fn state(mut peer: http.WsConn, confirmation: Option<str>) -> flipx.Snapshot
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { http.WsConnError, Failed, std.json.Bad } {
+    let packet = std.json.decode<flipx.Notice>(message(mut peer)?)?
+    let .State { confirmed, snapshot } = packet else { fail Failed { detail: std.text.show(packet) } }
+    check(confirmed == confirmation, "incorrect command confirmation")?
+    snapshot.clone()
+}
+
+priv fn play(origin: str, path: str)
+    needs { http.Client, http.HostLookup, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Fs, std.sys.Stdio }
+    fails { http.ClientError, http.InvalidHeader, http.WsConnError, Failed, std.json.Bad, std.sys.IoError } {
+    let creation = flipx.Creation { id: "create", host: flipx.Profile { name: "Mara", color: "cyan" } }
+    let body = std.json.encode(creation)
+    let lobby = post(origin, "", HOST, body)?.filter_status_ok()?.json<flipx.Snapshot>()?
+    check(post(origin, "", HOST, body)?.json<flipx.Snapshot>()? == lobby, "duplicate create")?
+    let code = lobby.code
+    let base = "/$code"
+    let config = http.WsDialConfig { allow_insecure: true, allow_private_ips: true }
+    let host = http.WsConn.connect("ws://$origin/api/live", [], .None, config)?
+    defer host.close(http.WsClose.normal(), 500)
+    host.send_text(std.json.encode(flipx.Subscribe { code: code.clone(), session: HOST }), deadline())?
+    check(state(mut host, .None)? == lobby, "host subscription")?
+    let guest = http.WsConn.connect("ws://$origin/api/live", [], .None, config)?
+    defer guest.close(http.WsClose.normal(), 500)
+    guest.send_text(std.json.encode(flipx.Subscribe { code: code.clone(), session: GUEST }), deadline())?
+    let visitor = state(mut guest, .None)?
+    check(visitor.viewer.is_none() && visitor.access.start.is_some(), "visitor identity")?
+    let join = flipx.Submission { id: "join", version: 0, order: .Join(flipx.Profile { name: "Luz", color: "pink" }) }
+    guest.send_text(std.json.encode(join), deadline())?
+    let joined = state(mut guest, .Some("join"))?
+    let seen = state(mut host, .None)?
+    check(joined.viewer == .Some(1) && seen.viewer == .Some(0), "seat ownership")?
+    check(joined.cursor == seen.cursor && seen.cursor.online == 3, "roster and presence")?
+    let start = flipx.Submission { id: "start", version: 0, order: .Start }
+    guest.send_text(std.json.encode(start), deadline())?
+    let refusal = std.json.decode<flipx.Notice>(message(mut guest)?)?
+    check(refusal == .Refused { id: .Some("start"), reason: .NotHost }, "permission check")?
+    let began = post(origin, "$base/move", HOST, std.json.encode(start))?.filter_status_ok()?.json<flipx.Snapshot>()?
+    check(state(mut host, .None)? == began, "HTTP move woke socket")?
+    let other = state(mut guest, .None)?
+    check(other.cursor == began.cursor && other.viewer == .Some(1), "private state")?
+    let actor = if began.pending is .Some(p) { p.source } else { began.active ?? 0 }
+    let order: flipx.Order = if began.pending is .Some(p) { .Target(p.eligible[0]) } else { .Take(.Hit) }
+    let move_body = std.json.encode(flipx.Submission { id: "play", version: began.cursor.version, order })
+    if actor == 0 { host.send_text(move_body, deadline())? }
+    else { guest.send_text(move_body, deadline())? }
+    let played = state(mut host, if actor == 0 { .Some("play") } else { .None })?
+    let watched = state(mut guest, if actor == 1 { .Some("play") } else { .None })?
+    check(played.cursor.version == began.cursor.version + 1 && watched.cursor == played.cursor, "one action, one revision")?
+    let replay = post(origin, "$base/move", if actor == 0 { HOST } else { GUEST }, move_body)?.json<flipx.Snapshot>()?
+    check(replay.cursor == played.cursor, "lost acknowledgement replayed twice")?
+    let fresh = post(origin, "$base/watch", GUEST, std.json.encode(joined.cursor))?.json<flipx.Snapshot>()?
+    check(watched == fresh, "HTTP and WebSocket disagree")?
+    let encoded = std.json.encode(fresh)
+    check(!encoded.contains(HOST) && !encoded.contains(GUEST) && !encoded.contains("discard"), "private state disclosed")?
+    std.sys.Fs.write_atomic(path, encoded)?
+    std.sys.Stdio.eprintln("ok  create · subscribe ×2 · join · refuse guest start · HTTP start · WebSocket turn · retry · watch")
+}
+
+priv fn restart(origin: str, path: str) needs { http.Client, std.sys.Fs, std.sys.Stdio }
+    fails { http.ClientError, http.InvalidHeader, Failed, std.json.Bad, std.sys.IoError } {
+    let expected = std.json.decode_bytes<flipx.Snapshot>(std.sys.Fs.read(path)?)?
+    let response = post(origin, "/${expected.code}/watch", GUEST, "null")?.filter_status_ok()?
+    let rejoined = response.json<flipx.Snapshot>()?
+    expected.cursor.online = 2
+    check(rejoined == expected, "restart failed to preserve the room or reset presence")?
+    std.sys.Stdio.eprintln("ok  restart · durable hands, turn, score and seat · presence reset")
+}

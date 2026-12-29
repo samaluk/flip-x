@@ -1,0 +1,110 @@
+namespace catalog
+
+@derive(Eq, Show)
+priv enum Invalid {
+    Entry(str)
+    Duplicate(str)
+    Parameters(str)
+    Drift(str)
+}
+
+priv struct Line {
+    source: str
+    text: str
+}
+
+priv fn field(line: str, prefix: str) -> str fails { Invalid } {
+    if !line.starts_with(prefix) { fail .Entry(line.clone()) }
+    std.json.decode<str>(line[prefix.len()..line.len()]) ?? fail .Entry(line.clone())
+}
+
+priv fn identifier(name: str) -> bool {
+    if name.is_empty() { return false }
+    for c in name.chars() {
+        if !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '_' { return false }
+    }
+    name.byte(0) >= 97
+}
+
+priv fn read_catalog(source: str) -> Map<str, Line> fails { Invalid } {
+    let result: Map<str, Line> = Map.new()
+    let sections = source.trim().split("\n\n")
+    if sections.len() < 2 || !sections[0].starts_with("msgid \"\"") { fail .Entry("PO header") }
+    for i in 1..sections.len() {
+        let lines = sections[i].split("\n")
+        if lines.len() != 3 { fail .Entry(sections[i].clone()) }
+        let key = field(lines[0], "msgctxt ")?
+        let id = field(lines[1], "msgid ")?
+        let text = field(lines[2], "msgstr ")?
+        if !identifier(key) || id.is_empty() || text.is_empty() { fail .Entry(key.clone()) }
+        if result.get_view(key).is_some() { fail .Duplicate(key.clone()) }
+        result.insert(key, Line { source: id, text })
+    }
+    result
+}
+
+priv fn format(text: str, mut names: Vec<str>) -> str fails { Invalid } {
+    let code: str = ""
+    let current: str = ""
+    let inside = false
+    for c in text.chars() {
+        if c == 36 { fail .Entry(text.clone()) }
+        if c == '{' {
+            if inside { fail .Parameters(text.clone()) }
+            inside = true
+            code.push_char(std.text.Char(36u32))
+        } else if c == '}' {
+            if !inside || !identifier(current) { fail .Parameters(text.clone()) }
+            if !names.contains(current) { names.push(current.clone()) }
+            current = ""
+            inside = false
+        } else if inside { current.push_char(c) }
+        code.push_char(c)
+    }
+    if inside { fail .Parameters(text.clone()) }
+    std.json.encode(code)
+}
+
+priv fn generate(en: str, es: str) -> str fails { Invalid } {
+    let english = read_catalog(en)?
+    let spanish = read_catalog(es)?
+    if english.len() != spanish.len() { fail .Drift("different catalog sizes") }
+    let code = "namespace browser\n\n@derive(Copy, Eq, Show)\npub enum Locale { En, Es }\n"
+    for name in english.keys_view() {
+        let .Some(a) = english.get_view(name) else { fail .Drift(name.clone()) }
+        let .Some(b) = spanish.get_view(name) else { fail .Drift(name.clone()) }
+        if a.source != b.source || a.text != a.source { fail .Drift(name.clone()) }
+        let params: Vec<str> = []
+        let translated: Vec<str> = []
+        let base = format(a.text, mut params)?
+        let value = format(b.text, mut translated)?
+        if params.len() != translated.len() { fail .Parameters(name.clone()) }
+        code.push("\npub fn Locale.$name(l: Locale")
+        for p in params {
+            if !translated.contains(p) { fail .Parameters(name.clone()) }
+            code.push(", $p: str")
+        }
+        code.push(") -> str {\n    if l == .Es { $value } else { $base }\n}\n")
+    }
+    code
+}
+
+pub fn main() fails { Invalid, std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let code = generate(std.sys.Fs.read_text("messages/en.po")?, std.sys.Fs.read_text("messages/es.po")?)?
+        let path = "browser/catalog.blood"
+        if std.sys.Env.var("UPDATE_MESSAGES") == .Some("1") {
+            std.sys.Fs.write_atomic(path, code)?
+        } else if std.sys.Fs.read_text(path)? != code {
+            fail Invalid.Drift("run ./flipx messages")
+        }
+        std.sys.Stdio.eprintln("ok  English and Spanish catalogs")
+    }
+}
+
+test "a missing or renamed interpolation cannot reach the browser" {
+    let po = "msgid \"\"\nmsgstr \"\"\n\nmsgctxt \"turn\"\nmsgid \"Turn {name}\"\nmsgstr \"Turn {name}\""
+    let es = po.replace("msgstr \"Turn {name}\"", "msgstr \"Turno {nombre}\"")
+    assert (try generate(po, es)) is .Err(.Parameters("turn"))
+    assert (try generate(po, po.replace("msgctxt \"turn\"", "msgctxt \"elsewhere\""))) is .Err(.Drift("turn"))
+}

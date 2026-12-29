@@ -1,0 +1,232 @@
+namespace browser
+
+priv fn stop(mut s: State, mut c: web.Cmds<Msg>) {
+    if s.request is .Some(r) && r.id != 0 { c.fetch_abort(r.id) }
+    s.request = .None
+}
+
+priv fn transmit(mut s: State, move job: Request, mut c: web.Cmds<Msg>) {
+    if s.session.is_empty() { return }
+    let req = web.FetchReq.new("POST", job.path)
+    req.body = job.body.clone()
+    req.header("Content-Type", "application/json")
+    req.header("X-Flip-Session", s.session)
+    job.id = next_id(mut s)
+    job.retry = 0
+    c.fetch(job.id, req)
+    c.timeout(job.id, 16000)
+    s.request = .Some(move job)
+}
+
+priv fn start_request(mut s: State, purpose: Purpose, path: str, move body: str, mut c: web.Cmds<Msg>) {
+    stop(mut s, mut c)
+    transmit(mut s, Request { purpose, path: path.clone(), body }, mut c)
+}
+
+priv fn watch(mut s: State, mut c: web.Cmds<Msg>) {
+    if s.room.is_empty() { return }
+    let cursor = if s.snapshot is .Some(t) { std.json.encode(t.cursor) } else { "null" }
+    start_request(mut s, .Watch, "/api/rooms/${s.room}/watch", move cursor, mut c)
+}
+
+priv fn lookup(mut s: State, purpose: Purpose, mut c: web.Cmds<Msg>) {
+    if flipx.valid_code(s.code) && s.room.is_empty() && s.joining {
+        start_request(mut s, purpose, "/api/rooms/${s.code}/colors", "null", mut c)
+    }
+}
+
+priv fn reconnect(mut s: State, mut c: web.Cmds<Msg>) {
+    let .Some(r) = std.mem.take(mut s.request) else { return }
+    if r.id != 0 { c.fetch_abort(r.id) }
+    r.id = 0
+    r.retry = next_id(mut s)
+    c.timeout(r.retry, r.delay)
+    r.delay = std.num.min(16000u32, r.delay * 2)
+    s.request = .Some(move r)
+}
+
+priv fn navigate(mut s: State, path: str, mut c: web.Cmds<Msg>) {
+    if s.request is .Some(r) && r.purpose == .Create {
+        s.hidden_create = std.mem.take(mut s.request)
+    }
+    stop(mut s, mut c)
+    s.room = ""
+    s.code = ""
+    s.taken = []
+    s.issue = .None
+    s.snapshot = .None
+    s.copied = .None
+    s.history = true
+    s.breakdown = false
+    let parts = path.split("#")[0].split("?")
+    if parts[0].starts_with("/game/") {
+        let code = flipx.normalize_code(parts[0][6..parts[0].len()])
+        if flipx.valid_code(code) { s.room = code }
+        else { s.issue = .Some(.Refused(.LobbyNotFound)) }
+    } else if parts.len() > 1 {
+        for field in parts[1].split("&") {
+            if field.starts_with("code=") {
+                let raw: str = ""
+                std.enc.push_percent_decode_form_lossy(mut raw, field[5..field.len()])
+                s.code = flipx.normalize_code(raw)
+                break
+            }
+        }
+    }
+    s.joining = !s.code.is_empty()
+    c.set_title(if s.room.is_empty() { "flip-x" } else { "${s.room} · flip-x" })
+    c.storage_get(1, SESSION)
+    c.scroll_to_y(0)
+}
+
+priv fn update_table(mut s: State, move t: flipx.Snapshot, mut c: web.Cmds<Msg>) {
+    let before: Option<flipx.Phase> = if s.snapshot is .Some(old) { old.phase } else { .None }
+    if t.phase == .Some(.Completed) && before != t.phase { s.breakdown = true }
+    if before == .Some(.Completed) && t.phase != before { s.breakdown = false }
+    s.taken = [p.profile.color.clone() for p in t.players]
+    s.snapshot = .Some(move t)
+    watch(mut s, mut c)
+}
+
+priv fn accept(mut s: State, reply: web.FetchReply, mut c: web.Cmds<Msg>) -> bool {
+    if reply.status == 0 || reply.status >= 500 { reconnect(mut s, mut c); return true }
+    let .Some(r) = std.mem.take(mut s.request) else { return false }
+    if reply.status >= 400 {
+        let reason = std.json.decode<flipx.Rejection>(reply.body) ?? flipx.Rejection.InvalidAction
+        s.issue = .Some(.Refused(reason))
+        if r.purpose is .Move(_) { watch(mut s, mut c) }
+        if r.purpose == .Enter && reason == .PlayerColorAlreadyTaken { lookup(mut s, .Preview, mut c) }
+        return true
+    }
+    if r.purpose is .Preview | .Confirm {
+        let .Ok(used) = try std.json.decode<Vec<str>>(reply.body) else { s.issue = .Some(.Load); return true }
+        s.taken = move used
+        if r.purpose == .Confirm { submit(mut s, true, mut c) }
+        return true
+    }
+    if reply.body == "null" && r.purpose == .Watch {
+        watch(mut s, mut c)
+        return r.delay > 500
+    }
+    let .Ok(t) = try std.json.decode<flipx.Snapshot>(reply.body) else { s.issue = .Some(.Load); return true }
+    if !t.valid() { s.issue = .Some(.Load); return true }
+    if r.purpose is .Enter | .Create {
+        s.room = t.code.clone()
+        s.joining = false
+        s.code = ""
+        c.push_state("/game/${s.room}")
+        c.set_title("${s.room} · flip-x")
+        c.scroll_to_y(0)
+    } else if t.code != s.room { s.issue = .Some(.Load); return true }
+    if r.purpose is .Enter | .Create | .Move(.Submit) { save_player(mut s, t, mut c) }
+    update_table(mut s, move t, mut c)
+    true
+}
+
+priv fn stored(mut s: State, id: u32, value: str, mut c: web.Cmds<Msg>) -> bool {
+    match id {
+        3 => {
+            let name = std.json.decode<str>(value) ?? value.clone()
+            if flipx.valid_name(name) { s.name = name }
+            return true
+        }
+        4 => { s.preferred = std.json.decode<str>(value) ?? value.clone(); return true }
+        5 => {
+            if value == "en" || value == "es" {
+                language(mut s, if value == "es" { .Es } else { .En }, mut c)
+            }
+            return true
+        }
+        _ => {}
+    }
+    if (id == 6 || id == 8) && s.blocked { return false }
+    if id == 6 && s.session == value { return false }
+    let valid_boot = s.boot.token.len() == 64 && std.enc.is_lower_hex(s.boot.token)
+    if id == 1 && value.is_empty() && valid_boot {
+        c.storage_set(SESSION, s.boot.token[0..32])
+        c.storage_get(2, SESSION)
+        return false
+    }
+    let changed = !s.owner.is_empty() && s.owner != value
+    s.blocked = !valid_boot || !flipx.valid_session(value)
+    if changed || s.blocked {
+        stop(mut s, mut c)
+        if changed && !s.blocked && !s.room.is_empty() && s.hidden_create.is_none() {
+            s.name = ""
+            s.preferred = ""
+        }
+        if s.hidden_create is .Some(job) { c.fetch_abort(job.id) }
+        s.hidden_create = .None
+        s.hidden_result = .None
+        s.snapshot = .None
+        s.session = ""
+        s.taken = []
+        if s.blocked { return true }
+        s.issue = .Some(.Changed)
+    }
+    s.session = value.clone()
+    s.owner = value.clone()
+    if s.room.is_empty() && !s.joining {
+        if s.hidden_create.is_some() {
+            s.request = std.mem.take(mut s.hidden_create)
+            if std.mem.take(mut s.hidden_result) is .Some(reply) { return accept(mut s, reply, mut c) }
+            if s.request is .Some(job) && (job.id == 0 || job.retry != 0) { reconnect(mut s, mut c) }
+        }
+    } else if !busy(s) {
+        if s.room.is_empty() { lookup(mut s, .Preview, mut c) }
+        else { watch(mut s, mut c) }
+    }
+    true
+}
+
+priv fn receive(mut s: State, move event: web.HostEvent, mut c: web.Cmds<Msg>) -> bool {
+    match event {
+        .Storage(id, value) => return stored(mut s, id, value, mut c)
+        .PopState(path) => navigate(mut s, path, mut c)
+        .Visibility(true) => c.storage_get(8, SESSION)
+        .FetchOk(id, reply) => {
+            if s.request is .Some(r) && id == r.id { return accept(mut s, reply, mut c) }
+            if s.hidden_create is .Some(r) && id == r.id { s.hidden_result = .Some(reply.clone()) }
+            return false
+        }
+        .FetchErr(id, _) => {
+            if s.request is .Some(r) && r.id == id { reconnect(mut s, mut c); return true }
+            if s.hidden_create is .Some(r) && r.id == id { s.hidden_result = .Some(web.FetchReply { status: 0, body: "" }) }
+            return false
+        }
+        .Timeout(id) => {
+            if id == 7 {
+                if !s.session.is_empty() { c.storage_get(6, SESSION) }
+                c.timeout(7, 1000)
+                return false
+            }
+            if s.copied is .Some(copy) && copy.id == id {
+                if copy.feedback == .Copied { s.copied = .None; return true }
+                let sel = if copy.link { "#invite" } else { "#copy-code" }
+                c.measure(id, "$sel[data-copied=true]")
+                return false
+            }
+            if s.hidden_create is .Some(r) && id == r.id && s.hidden_result.is_none() {
+                c.fetch_abort(id)
+                s.hidden_result = .Some(web.FetchReply { status: 0, body: "" })
+            }
+            if s.request is .Some(r) {
+                if id == r.id { reconnect(mut s, mut c); return true }
+                if id == r.retry {
+                    if std.mem.take(mut s.request) is .Some(job) { transmit(mut s, move job, mut c) }
+                    return true
+                }
+            }
+            return false
+        }
+        .Measure(id, rect) => {
+            let .Some(copy) = s.copied else { return false }
+            if copy.id != id { return false }
+            let success = rect.width > 0.0
+            s.copied = .Some(Copy { id, link: copy.link, feedback: if success { .Copied } else { .Manual } })
+            if success { c.timeout(id, 1250) }
+        }
+        _ => return false
+    }
+    true
+}

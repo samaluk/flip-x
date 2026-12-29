@@ -1,200 +1,116 @@
-namespace flipx.wire
+namespace flipx
 
-@derive(std.Json)
-priv struct Score {
-    @std.Json(rename_all: "camelCase") player_id: str,
-    round_score: i64,
-    total_score: i64,
-    points_to_target: i64,
-    reached_target: bool,
+@derive(std.Json, Copy, Eq, Show)
+pub struct Cursor {
+    pub version: u64
+    pub revision: u64
+    pub online: u64
 }
 
-@derive(std.Json)
-priv struct History {
-    @std.Json(rename_all: "camelCase") round_number: i64,
-    phase: str,
-    is_current_round: bool,
-    scores: Vec<Score>,
+@derive(std.Json, Eq, Show)
+pub struct Access {
+    pub join: Option<Rejection>
+    pub settings: Option<Rejection>
+    pub start: Option<Rejection>
+    pub next: Option<Rejection>
+    pub hit: Option<Rejection>
+    pub stay: Option<Rejection>
+    pub targets: Vec<u64>
 }
 
-priv fn score(id: str, points: i64, total: i64, target: i64) -> Score {
-    Score { player_id: id.clone(), round_score: points, total_score: total,
-        points_to_target: std.num.max(target - total, 0), reached_target: total >= target }
+@derive(std.Json, Eq, Show)
+pub struct Player {
+    pub profile: Profile
+    pub total: i64
+    pub hand: Hand
 }
 
-priv fn history(s: State, players: Vec<PublicPlayer>) -> Vec<History> {
-    let rows: Vec<History> = []
-    let totals = Vec.filled<i64>(players.len(), 0)
-    let completed = s.completed_rounds.clone()
-    completed.sort_by { a, b => a.round_number.cmp(b.round_number) }
-    for r in completed {
-        let scores: Vec<Score> = []
-        for i in 0..players.len() {
-            let id = players[i].player_id.clone()
-            let points = r.scores.lookup(id) ?? 0
-            totals[i] += points
-            scores.push(score(id, points, totals[i], s.target_score))
-        }
-        rows.push(History { round_number: r.round_number, phase: "completed", is_current_round: false, scores })
+@derive(std.Json, Eq, Show)
+pub struct Snapshot {
+    pub code: str
+    pub cursor: Cursor
+    pub game: Match
+    pub viewer: Option<u64>
+    pub players: Vec<Player>
+    pub phase: Option<Phase>
+    pub pending: Option<Pending>
+    pub active: Option<u64>
+    pub draws: i64
+    pub latest: Option<Event>
+    pub scores: Vec<Vec<i64>>
+    pub access: Access
+}
+
+priv fn permit_turn(at: Position, turn: TurnAction) fails { Rejection } {
+    let .Some(r) = at.round else { fail .MatchNotFound }
+    let .Some(p) = at.viewer else { fail .PlayerNotJoined }
+    check_turn(r, at.hands, p, turn)?
+}
+
+priv fn access(at: Position) -> Access {
+    let targets: Vec<u64> = []
+    if at.round is .Some(r) && at.viewer is .Some(player) {
+        if (try check_source(r, player)) is .Ok(pending) { targets = pending.eligible.clone() }
     }
-    if s.status != .Completed && (s.round is .Some(r) && r.phase != .Completed) {
-        rows.push(History { round_number: s.current_round_number, phase: "projected", is_current_round: true,
-            scores: [score(p.player_id, p.points_at_risk, p.total_score + p.points_at_risk, s.target_score) for p in players] })
-    }
-    rows
-}
-
-@derive(std.Json)
-priv struct Action {
-    @std.Json(rename_all: "camelCase") label: str,
-    action_kind: flipx.ActionKind,
-}
-
-priv fn actions(cards: Vec<flipx.Card>) -> Vec<Action> {
-    let result: Vec<Action> = []
-    for card in cards {
-        if card.face is .Action(kind) { result.push(Action { label: card.label.clone(), action_kind: kind }) }
-    }
-    result
-}
-
-@derive(std.Json)
-priv struct PublicPlayer {
-    @std.Json(rename_all: "camelCase") player_id: str,
-    display_name: str,
-    @std.Json(omit_empty: true) color_id: Option<str>,
-    seat_index: i64,
-    total_score: i64,
-    is_online: bool,
-    round_status: flipx.Status,
-    points_at_risk: i64,
-    number_cards: Vec<flipx.Card>,
-    modifier_cards: Vec<flipx.Card>,
-    held_action_cards: Vec<Action>,
-    received_action_cards: Vec<Action>,
-    score_breakdown: flipx.Breakdown,
-    bust_card: Option<flipx.Card>,
-}
-
-priv fn public_player(p: Player, hands: Vec<HandWire>, online: Vec<str>) -> PublicPlayer {
-    let hand = if hands.find_index({ h => h.player_id == p.player_id }) is .Some(i) {
-        read_hand(hands[i].clone())
-    } else { flipx.Hand.empty(.Waiting) }
-    PublicPlayer {
-        player_id: p.player_id.clone(), display_name: p.display_name.clone(), color_id: p.color_id.clone(),
-        seat_index: p.seat_index, total_score: p.total_score, is_online: online.contains(p.session_id),
-        round_status: hand.status, points_at_risk: hand.points_at_risk, score_breakdown: hand.breakdown(),
-        held_action_cards: actions(hand.held), received_action_cards: actions(hand.received),
-        number_cards: hand.numbers, modifier_cards: hand.modifiers, bust_card: hand.bust_card,
+    Access {
+        join: if at.game.status == .Completed { .Some(.MatchNotFound) }
+            else if at.seats.len() >= COLORS.len() && at.viewer.is_none() { .Some(.PlayerColorAlreadyTaken) }
+            else { .None },
+        settings: (try check_settings(at.game, at.viewer)).err(),
+        start: (try check_start(at)).err(),
+        next: (try check_next(at)).err(),
+        hit: (try permit_turn(at, .Hit)).err(),
+        stay: (try permit_turn(at, .Stay)).err(),
+        targets,
     }
 }
 
-@derive(std.Json)
-priv struct PublicFlip {
-    @std.Json(rename_all: "camelCase") source_player_id: str,
-    target_player_id: str,
-    cards_remaining: i64,
-    deferred_action_cards: Vec<Action>,
-}
-
-@derive(std.Json)
-priv struct Latest {
-    @std.Json(rename_all: "camelCase", rename: "type") kind: str,
-    actor_player_id: Option<str>,
-    target_player_id: Option<str>,
-    @std.Json(omit_empty: true) player_names: Option<str>,
-    payload: PayloadWire,
-}
-
-priv fn display(s: State, id: Option<str>) -> Option<str> {
-    let .Some(key) = id else { return .None }
-    for p in s.players {
-        if p.player_id == key { return .Some(p.display_name.clone()) }
+pub fn Room.snapshot(r: Room, session: str, online: u64) -> Snapshot {
+    let at = r.position.clone()
+    at.viewer = r.player(session)
+    let players: Vec<Player> = []
+    for i in 0..r.profiles.len() {
+        players.push(Player {
+            profile: r.profiles[i].clone(), total: at.seats[i].total_score,
+            hand: at.hands.get_cloned(i) ?? Hand.empty(.Waiting),
+        })
     }
-    .None
-}
-
-priv fn latest(s: State) -> Option<Latest> {
-    let .Some(e) = s.latest_event else { return .None }
-    let actor = display(s, e.actor_player_id)
-    let target = display(s, e.target_player_id)
-    let names: Option<str> = if actor is .Some(a) && target is .Some(b) && a != b {
-        .Some("$a → $b")
-    } else { actor.clone() }
-    .Some(Latest { kind: e.event_type.clone(), actor_player_id: e.actor_player_id.clone(),
-        target_player_id: e.target_player_id.clone(), player_names: names, payload: e.payload.clone() })
-}
-
-@derive(std.Json)
-priv struct Range { min: i64, max: i64 }
-
-@derive(std.Json)
-priv struct Modifiers { min: i64, max: i64, @std.Json(rename: "includesX2") double: bool }
-
-@derive(std.Json)
-priv struct Settings {
-    @std.Json(rename_all: "camelCase") target_score: i64,
-    max_number_card_value: i64,
-    number_card_range: Range,
-    modifier_range: Modifiers,
-    mode_label: str,
-}
-
-priv fn settings(target: i64, max: i64) -> Settings {
-    let label = if max == 12 { "Classic Game" } else if max == 14 { "Extended Game" }
-        else if max >= 16 { "Big Table" } else { "Custom Game" }
-    Settings { target_score: target, max_number_card_value: max,
-        number_card_range: Range { min: 0, max }, modifier_range: Modifiers { min: 2, max: max - 2, double: true },
-        mode_label: label }
-}
-
-@derive(std.Json)
-priv struct Snapshot {
-    @std.Json(rename_all: "camelCase") match_id: str,
-    lobby_code: str,
-    @std.Json(omit_empty: true) is_host: Option<bool>,
-    status: flipx.MatchStatus,
-    version: i64,
-    target_score: i64,
-    settings: Settings,
-    current_round_number: i64,
-    dealer_seat: i64,
-    viewer_player_id: Option<str>,
-    @std.Json(omit_empty: true) winner_player_id: Option<str>,
-    active_player_id: Option<str>,
-    pending_action: Option<PendingWire>,
-    @std.Json(rename: "pendingFlip3") pending_flip3: Option<PublicFlip>,
-    round_status: Option<flipx.Phase>,
-    ended_by: Option<flipx.EndedBy>,
-    players: Vec<PublicPlayer>,
-    latest_event: Option<Latest>,
-    round_history: Vec<History>,
-    permissions: Permissions,
-}
-
-priv fn snapshot(s: State, session: str, online: Vec<str>) -> Snapshot fails { std.json.Bad } {
-    let players: Vec<PublicPlayer> = [public_player(p, s.hands, online) for p in s.players]
-    players.sort_by { a, b => a.seat_index.cmp(b.seat_index) }
-    let id: Option<str> = if viewer(s, session) is .Some(i) { .Some(s.players[i].player_id.clone()) } else { .None }
-    let result = Snapshot {
-        match_id: s.match_id.clone(), lobby_code: s.lobby_code.clone(),
-        is_host: if id.is_some() && s.host_player_id.is_some() { .Some(id == s.host_player_id) } else { .None },
-        status: s.status, version: s.version, target_score: s.target_score,
-        settings: settings(s.target_score, s.max_number_card_value), current_round_number: s.current_round_number,
-        dealer_seat: s.dealer_seat, viewer_player_id: id, winner_player_id: s.winner_player_id.clone(),
-        active_player_id: .None, pending_action: .None, pending_flip3: .None, round_status: .None, ended_by: .None,
-        round_history: history(s, players), players, latest_event: latest(s), permissions: permissions(s, session)?,
+    let s = Snapshot {
+        code: r.code.clone(), cursor: Cursor { version: r.version, revision: r.revision, online }, game: at.game.clone(),
+        viewer: at.viewer, players, phase: .None, pending: .None, active: .None, draws: 0,
+        latest: r.latest, scores: r.scores.clone(), access: access(at),
     }
-    if s.round is .Some(r) {
-        if r.phase != .Completed { result.active_player_id = r.active_player_id.clone() }
-        result.pending_action = r.pending_action.clone()
-        result.round_status = .Some(r.phase)
-        result.ended_by = .Some(r.ended_by)
-        if r.pending_flip3 is .Some(f) {
-            result.pending_flip3 = .Some(PublicFlip { source_player_id: f.source_player_id.clone(),
-                target_player_id: f.target_player_id.clone(), cards_remaining: f.cards_remaining,
-                deferred_action_cards: actions(f.deferred_action_cards) })
-        }
+    if at.round is .Some(round) {
+        s.phase = .Some(round.phase)
+        s.pending = round.pending.clone()
+        if round.phase != .Completed { s.active = round.active }
+        if round.flip3 is .Some(f) { s.draws = f.remaining }
     }
-    result
+    s
+}
+
+pub fn Snapshot.valid(s: Snapshot) -> bool {
+    let count = s.players.len()
+    if !valid_code(s.code) || count == 0 || count > COLORS.len() { return false }
+    if s.viewer is .Some(i) && i >= count { return false }
+    if s.active is .Some(i) && i >= count { return false }
+    if s.game.dealer_seat < 0 || s.game.dealer_seat >= count.to_i64() { return false }
+    if (try s.game.settings().validate()).is_err() { return false }
+    if s.game.current_round_number < 0 || s.game.current_round_number.to_u64() != s.scores.len() + (if s.live() { 1 } else { 0 }) { return false }
+    if s.pending is .Some(p) {
+        if p.source >= count { return false }
+        for i in p.eligible { if i >= count { return false } }
+    }
+    if s.latest is .Some(e) {
+        if e.actor >= count || (e.target is .Some(i) && i >= count) { return false }
+    }
+    for row in s.scores {
+        if row.len() > count { return false }
+        for score in row { if score < 0 || score > 385 { return false } }
+    }
+    for player in s.players {
+        if player.total < 0 || player.hand.points_at_risk < 0 || player.hand.points_at_risk > 385 { return false }
+        if !valid_name(player.profile.name) || !std.slice.any(COLORS, { c => c == player.profile.color }) { return false }
+    }
+    true
 }

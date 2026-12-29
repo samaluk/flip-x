@@ -1,0 +1,156 @@
+namespace flipx
+
+priv fn stacked(players: u64, faces: [Face]) -> Table fails { Rejection } {
+    let draw = [Card { id: "trial-$i", label: "", face: faces[i] } for i in 0..faces.len()]
+    deal_round(seats(players), 1, 0, Decks { draw, discard: [] }, 1)?
+}
+
+test "a Freeze and Flip Three can both target the same active player before either resolves" {
+    let t = stacked(3, [
+        .Number(4), .Number(5), .Number(6), .Action(.FlipThree),
+        .Action(.Freeze), .Action(.FlipThree), .Number(2), .Number(9),
+    ])?
+    t.take_turn(0, .Hit)?
+    t.resolve_action(0, .Some(1))?
+    for _ in 0..3 { t.take_turn(1, .Hit)? }
+    assert t.round.pending.clone().get()?.kind == .Freeze
+    t.resolve_action(1, .Some(1))?
+    assert t.hands[1].status == .Active
+    let second = t.round.pending.clone().get()?
+    assert second.kind == .FlipThree && second.eligible.contains(1)
+    t.resolve_action(1, .Some(1))?
+    assert t.hands[1].status == .Frozen && t.hands[1].points_at_risk == 7
+    assert t.round.flip3.is_none() && t.round.active == .Some(2)
+    assert t.round.draw.len() == 1
+    assert t.round.discard.len() == 1
+}
+
+test "two assigned Flip Threes take six manual draws then resume after the original actor" {
+    let t = stacked(3, [
+        .Number(4), .Number(5), .Number(6), .Action(.FlipThree),
+        .Action(.FlipThree), .Action(.FlipThree), .Number(2),
+        .Number(3), .Number(7), .Number(9), .Number(11), .Number(0), .Modifier(.Double),
+    ])?
+    t.take_turn(0, .Hit)?
+    t.resolve_action(0, .Some(1))?
+    for _ in 0..3 { t.take_turn(1, .Hit)? }
+    t.resolve_action(1, .Some(2))?
+    assert t.round.pending.is_some() && t.round.flip3.is_none()
+    t.resolve_action(1, .Some(2))?
+    for i in 0..6 {
+        assert t.round.active == .Some(2)
+        assert t.round.flip3.get()?.remaining == 3 - (i % 3).to_i64()
+        assert (try t.take_turn(2, .Stay)) is .Err(.InvalidTurn)
+        t.take_turn(2, .Hit)?
+    }
+    assert t.round.flip3.is_none() && t.round.active == .Some(1)
+    assert t.hands[2].points_at_risk == 72
+}
+
+test "opening actions skip frozen seats and a Flip Three recipient starts with the three cards" {
+    let t = stacked(4, [
+        .Action(.Freeze), .Action(.FlipThree), .Number(1), .Number(3), .Number(4), .Number(9),
+    ])?
+    assert t.round.pending.clone().get()?.eligible == [0, 1, 2, 3]
+    t.resolve_action(0, .Some(2))?
+    assert t.hands[2].status == .Frozen && t.hands[2].numbers.is_empty()
+    assert (try t.resolve_action(0, .Some(1))) is .Err(.InvalidAction)
+    assert (try t.resolve_action(1, .Some(2))) is .Err(.InvalidTarget)
+    t.resolve_action(1, .Some(3))?
+    for _ in 0..3 { t.take_turn(3, .Hit)? }
+    assert t.hands[3].numbers.len() == 3
+    assert t.round.draw.len() == 1 && t.round.active == .Some(0) && !t.round.dealing
+}
+
+test "a duplicate zero ends Flip Three and discards deferred cards without another draw" {
+    let t = stacked(2, [.Number(0), .Number(3), .Action(.FlipThree), .Action(.Freeze), .Number(0), .Number(9)])?
+    t.take_turn(0, .Hit)?
+    t.resolve_action(0, .Some(0))?
+    t.take_turn(0, .Hit)?
+    t.take_turn(0, .Hit)?
+    assert t.round.draw.len() == 1 && t.hands[0].held.is_empty()
+    assert t.hands[0].status == .Busted && t.hands[0].breakdown().final_round_score == 0
+    assert t.round.discard.len() == 2 && t.round.active == .Some(1)
+}
+
+test "Flip Seven ends a forced draw early and doubles only the number row" {
+    let t = stacked(2, [
+        .Number(0), .Number(9), .Number(1), .Number(2), .Number(3), .Number(4), .Number(5),
+        .Modifier(.Double), .Modifier(.Plus(4)), .Action(.FlipThree),
+        .Action(.Freeze), .Number(6), .Number(7),
+    ])?
+    t.take_turn(0, .Hit)?
+    t.take_turn(1, .Stay)?
+    for _ in 0..7 { t.take_turn(0, .Hit)? }
+    assert t.round.flip3.is_some() && t.round.pending.is_none()
+    t.take_turn(0, .Hit)?
+    t.take_turn(0, .Hit)?
+    assert t.round.phase == .Scoring && t.round.ended_by == .Flip7 && t.round.draw.len() == 1
+    assert t.hands[0].held.is_empty() && t.round.discard.len() == 1
+    let result = close_round(mut t)
+    assert result[0].multiplied_total == 42 && result[0].final_round_score == 61 && result[1].final_round_score == 9
+}
+
+test "Second Chance protects the very next forced draw and never blocks Freeze" {
+    let t = stacked(2, [
+        .Number(7), .Number(9), .Action(.FlipThree), .Action(.SecondChance),
+        .Number(7), .Action(.SecondChance), .Action(.SecondChance), .Action(.Freeze),
+    ])?
+    t.take_turn(0, .Hit)?
+    t.resolve_action(0, .Some(0))?
+    t.take_turn(0, .Hit)?
+    t.take_turn(0, .Hit)?
+    assert t.round.discard.len() == 2 && t.hands[0].held.is_empty()
+    assert t.round.flip3.get()?.remaining == 1
+    t.take_turn(0, .Hit)?
+    t.take_turn(1, .Hit)?
+    t.take_turn(0, .Hit)?
+    t.resolve_action(0, .Some(1))?
+    assert t.hands[1].status == .Frozen && t.hands[1].held.len() == 1
+}
+
+test "a second protection passes to an active player or goes into the discard" {
+    let t = stacked(2, [
+        .Action(.SecondChance), .Number(5), .Action(.SecondChance), .Action(.SecondChance), .Number(5),
+    ])?
+    t.take_turn(0, .Hit)?
+    assert t.hands[1].held.len() == 1 && t.hands[0].held.len() == 1
+    t.take_turn(1, .Hit)?
+    assert t.round.discard.len() == 1 && t.hands[1].held.len() == 1
+    t.take_turn(0, .Stay)?
+    t.take_turn(1, .Hit)?
+    assert t.hands[1].status == .Active && t.hands[1].held.is_empty() && t.round.discard.len() == 3
+}
+
+test "empty piles end forced draws and leave undealt seats able to stay" {
+    let t = stacked(3, [.Action(.FlipThree), .Modifier(.Plus(2)), .Modifier(.Double)])?
+    t.resolve_action(0, .Some(1))?
+    t.take_turn(1, .Hit)?
+    t.take_turn(1, .Hit)?
+    assert t.round.flip3.is_none() && t.round.active == .Some(0)
+    assert t.hands[2].status == .Active && t.hands[2].numbers.is_empty()
+    assert (try t.take_turn(0, .Hit)) is .Err(.DeckExhausted)
+    for i in 0..3 { t.take_turn(i, .Stay)? }
+    let scores = close_round(mut t)
+    assert scores[1].final_round_score == 2 && scores[1].multiplied_total == 0
+}
+
+test "unused draw cards carry over before discards and a tied top score extends the match" {
+    let t = stacked(2, [.Number(4), .Number(5), .Number(10)])?
+    t.seats[0].total_score = 196
+    t.seats[1].total_score = 195
+    t.take_turn(0, .Stay)?
+    t.take_turn(1, .Stay)?
+    let game = Match {
+        status: .InProgress, host_player_id: .Some("p0"), winner_player_id: .None, dealer_seat: 0,
+        current_round_number: 1, target_score: 200, max_number_card_value: 12,
+    }
+    let tied = conclude(game, move t)
+    assert tied.game.status == .InProgress && tied.game.winner_player_id.is_none()
+    let next = execute(position_after(tied, 1, 42), .StartNextRound(.None))?
+    assert next.game.dealer_seat == 1 && next.table.hands[1].numbers[0].face == .Number(10)
+    assert next.table.round.draw.len() == 1 && next.table.round.discard.is_empty()
+    let first = execute(position_after(next, 1, 42), .TakeTurn(.Stay))?
+    let done = execute(position_after(first, 0, 42), .TakeTurn(.Stay))?
+    assert done.game.winner_player_id == .Some("p1") && done.game.status == .Completed
+}

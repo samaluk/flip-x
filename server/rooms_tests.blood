@@ -1,0 +1,116 @@
+namespace server
+
+priv layer TestStorage(fail_on: Option<u64>): Storage {
+    let saved: std.sync.Mutex<Option<flipx.Room>> = std.sync.Mutex.new<Option<flipx.Room>>(.None)
+
+    fn load(code: str) -> Option<flipx.Room> {
+        std.sync.Mutex.with(saved) { data =>
+            if data is .Some(room) && room.code == code { return data.clone() }
+            .None
+        }
+    }
+
+    fn save(room: flipx.Room) fails { StorageError } {
+        if fail_on == .Some(room.revision) { fail StorageError {} }
+        std.sync.Mutex.with(saved) { mut data => data = .Some(room.clone()) }
+    }
+}
+
+priv fn create_request() -> flipx.Creation {
+    flipx.Creation { id: "page-1", host: flipx.Profile { name: "June", color: "red" } }
+}
+
+priv fn join_request() -> flipx.Submission {
+    flipx.Submission { id: "tab-1", version: 0, order: .Join(flipx.Profile { name: "Drew", color: "slate" }) }
+}
+
+test "a failed write cannot publish a ghost seat and the next read reloads storage" {
+    provide { TestStorage(.Some(1)), std.sys.Random.Fixed } {
+        let rooms = new_tables()
+        let lobby = rooms.create("a", create_request(), 0)?
+        let unavailable = false
+        let _ = rooms.submit(lobby.code, "b", join_request(), 1) catch {
+            StorageError {} => { unavailable = true; lobby.clone() }
+            reason => fail reason
+        }
+        assert unavailable
+        assert rooms.open.is_empty()
+        let i = rooms.visit(lobby.code, "a", 2)?
+        assert rooms.open.values_view()[i].snapshot("a", 2) == lobby
+    }
+}
+
+test "different tabs sharing a seat do not inflate the online count and silence never changes scores" {
+    provide { TestStorage(.None), std.sys.Random.Fixed } {
+        let rooms = new_tables()
+        let lobby = rooms.create("a", create_request(), 0)?
+        let first = rooms.submit(lobby.code, "b", join_request(), 1)?
+        let duplicate = rooms.submit(lobby.code, "b", join_request(), 2)?
+        assert first == duplicate && first.cursor.online == 3
+        let i = rooms.visit(lobby.code, "b", SILENCE - 1)?
+        let _ = rooms.visit(lobby.code, "spectator", SILENCE)?
+        assert rooms.open.values_view()[i].cursor(SILENCE).online == 2
+        let away = rooms.open.values_view()[i].snapshot("b", SILENCE * 2)
+        assert away.cursor.online == 0 && away.players == first.players
+        rooms.sweep(100000)
+        assert rooms.open.is_empty()
+        let loaded = rooms.visit(lobby.code, "b", 100001)?
+        let resumed = rooms.open.values_view()[loaded].snapshot("b", 100001)
+        assert resumed.viewer == .Some(1) && resumed.cursor.online == 2 && resumed.players == first.players
+        assert rooms.create("a", create_request(), 100002)?.cursor == first.cursor
+    }
+}
+
+test "two starts at the same version commit once across failure, retry and reconnect" {
+    provide { TestStorage(.None), std.sys.Random.Fixed } {
+        let rooms = new_tables()
+        let code = rooms.create("a", create_request(), 0)?.code
+        let _ = rooms.submit(code, "b", join_request(), 1)?
+        let one = flipx.Submission { id: "1", version: 0, order: .Start }
+        let two = flipx.Submission { id: "2", version: 0, order: .Start }
+        let accepted = rooms.submit(code, "a", one, 2)?
+        let stale = false
+        let _ = rooms.submit(code, "a", two, 2) catch {
+            flipx.Rejection.StaleGameState => { stale = true; accepted.clone() }
+            err => fail err
+        }
+        assert stale
+        rooms.sweep(100000)
+        let recovered = rooms.submit(code, "a", flipx.Submission { id: "1", version: 0, order: .Start }, 100001)?
+        assert recovered.cursor.version == 1 && recovered.game.current_round_number == 1
+        stale = false
+        let _ = rooms.submit(code, "a", one, 301000) catch {
+            flipx.Rejection.StaleGameState => { stale = true; accepted.clone() }
+            err => fail err
+        }
+        assert stale
+    }
+}
+
+test "join budgets refill over time and never charge a different session or action" {
+    let buckets: Map<str, Bucket> = Map.new()
+    for _ in 0..10 { spend(mut buckets, "player", .Join, 0)? }
+    assert (try spend(mut buckets, "player", .Join, 119999)) is .Err(.RateLimited)
+    spend(mut buckets, "other", .Join, 0)?
+    spend(mut buckets, "player", .Start, 1)?
+    spend(mut buckets, "player", .Join, 120000)?
+}
+
+test "the durable store rejects paths, mismatched codes, malformed data and forged scores" {
+    provide { std.sys.Host } {
+        let temp = std.test.TempDir.new()?
+        defer temp.close_quiet()
+        provide { Files(temp.path().clone()) } {
+            let r = flipx.Room.create("ABCD", "a", create_request().host)?
+            Storage.save(r)?
+            assert Storage.load("ABCD")? == .Some(r.clone())
+            assert (try Storage.load("../A")) is .Err(StorageError {})
+            std.sys.Fs.write_atomic(temp.join("ZZZZ.json")?, std.json.encode(r))?
+            assert (try Storage.load("ZZZZ")) is .Err(StorageError {})
+            std.sys.Fs.write_atomic(temp.join("ABCD.json")?, "{")?
+            assert (try Storage.load("ABCD")) is .Err(StorageError {})
+            r.position.seats[0].total_score = 201
+            assert (try Storage.save(r)) is .Err(StorageError {})
+        }
+    }
+}

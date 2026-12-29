@@ -1,0 +1,10 @@
+Package {
+    name: "browser"
+    entry: "browser.root"
+    caps: []
+    ffi: Ffi { symbols: ["bw_*"] }
+    deps: [
+        Dep { name: "flipx", source: .Path { path: "../game/engine/rules" } }
+        Dep { name: "web", source: .Git { url: "https://github.com/anomalyco/blood-web.git", rev: "49f7dca595840836a4edbdd2894113de9f5e3cd0", path: "pkg/web" } }
+    ]
+}

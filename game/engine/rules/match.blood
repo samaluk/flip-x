@@ -29,7 +29,7 @@ pub enum Command {
     ResolveAction(Option<u64>),
 }
 
-@derive(Eq, Show)
+@derive(std.Json, Eq, Show)
 pub struct Position {
     pub game: Match,
     pub seats: Vec<Seat>,
@@ -73,13 +73,13 @@ priv fn deal_round(move seats: Vec<Seat>, number: i64, dealer: i64, move decks: 
             dealer_seat: dealer,
             draw: decks.draw,
             discard: decks.discard,
-            opening_seat: first_seat,
+            dealing: true,
             turn_seat: first_seat,
             active: .Some(first),
             ended_by: .Unknown,
             pending: .None,
             flip3: .None,
-            set_aside: [],
+            assigned: [],
         },
         events: [],
         random,
@@ -91,8 +91,9 @@ priv fn deal_round(move seats: Vec<Seat>, number: i64, dealer: i64, move decks: 
 priv fn close_round(mut t: Table) -> Vec<Breakdown> {
     t.round.pending = .None
     t.round.flip3 = .None
-    t.round.set_aside = []
+    for action in move std.mem.take(mut t.round.assigned) { t.round.discard.push(action.card) }
     t.round.phase = .Completed
+    t.round.dealing = false
     let breakdowns: Vec<Breakdown> = []
     for player in 0..t.hands.len() {
         let breakdown = t.hands[player].breakdown()

@@ -1,0 +1,148 @@
+namespace browser
+
+priv fn progress_label(l: Locale, progress: flipx.Progress) -> str {
+    match progress {
+        .Winner => l.history_winner()
+        .Reached => l.history_reached()
+        .Remaining(n) => l.history_remaining("$n")
+    }
+}
+
+priv fn column(l: Locale, n: u64, live: bool) -> str {
+    if live { l.history_projected("$n") } else { l.history_round("$n") }
+}
+
+priv fn history(l: Locale, t: flipx.Snapshot, mut v: web.View<Msg>) {
+    v.p { intro => intro.class("hint"); intro.text(l.history_intro()) }
+    let rounds = t.game.current_round_number.to_u64()
+    if rounds == 0 { v.p { empty => empty.text(l.history_empty()) }; return }
+    v.div { scroll =>
+        scroll.class("scroll-table")
+        scroll.attr("tabindex", "0")
+        scroll.aria_label(l.history_title())
+        scroll.role("region")
+        scroll.table { table =>
+            table.aria_label(l.history_title())
+            table.thead { head =>
+                head.tr { row =>
+                    row.th { th => th.attr("scope", "col"); th.text(l.history_player()) }
+                    for n in 1..=rounds {
+                        let live = n == rounds && t.live()
+                        row.th { th =>
+                            th.attr("scope", "col")
+                            th.data("live", truth(live))
+                            th.text(column(l, n, live))
+                            if live { badge(mut th, "soft", l.history_live()) }
+                        }
+                    }
+                }
+            }
+            table.tbody { body =>
+                for i in 0..t.players.len() {
+                    let name = t.players[i].profile.name
+                    let cells = t.history(i)
+                    body.tr { row =>
+                        row.key("history-$i")
+                        row.th { who =>
+                            who.attr("scope", "row")
+                            who.strong { label => label.text(name) }
+                            who.span { seat => seat.class("caption"); seat.text(l.history_seat("${i + 1}")) }
+                        }
+                        for j in 0..cells.len() {
+                            let live = j + 1 == rounds && t.live()
+                            row.td { cell =>
+                                cell.data("live", truth(live))
+                                if cells[j] is .Some(score) {
+                                    let progress = progress_label(l, score.progress)
+                                    cell.aria_label(l.history_cell(name, column(l, j + 1, live), "${score.total}", "${score.gain}", progress))
+                                    cell.strong { value => value.text("${score.total}") }
+                                    cell.span { gain => gain.class("gain"); gain.text("+${score.gain}") }
+                                    cell.span { status =>
+                                        status.class(if score.progress == .Winner { "caption winner" } else { "caption" })
+                                        status.text(progress)
+                                    }
+                                } else { cell.text("—") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn breakdown(l: Locale, t: flipx.Snapshot, mut v: web.View<Msg>) {
+    v.p { help => help.class("hint"); help.text(l.history_help()) }
+    v.div { scroll =>
+        scroll.class("scroll-table breakdown")
+        scroll.attr("tabindex", "0")
+        scroll.aria_label(l.history_breakdown())
+        scroll.role("region")
+        scroll.table { table =>
+            table.aria_label(l.history_breakdown())
+            table.thead { header =>
+                header.tr { row =>
+                    for label in [l.score_player(), l.score_numbers(), l.score_double(), l.score_bonus(), l.score_flip(), l.score_total()] {
+                        row.th { th => th.attr("scope", "col"); th.text(label) }
+                    }
+                }
+            }
+            table.tbody { body =>
+                for player in t.players {
+                    if player.hand.status == .Absent { continue }
+                    let b = player.hand.breakdown()
+                    body.tr { row =>
+                        row.th { label => label.attr("scope", "row"); label.text(player.profile.name) }
+                        row.td { value => value.text("${b.number_card_total}") }
+                        row.td { value =>
+                            value.aria_label(if b.multiplier_applied { l.score_multiplied() } else { l.score_plain() })
+                            value.text(if b.multiplier_applied { l.score_yes() } else { l.score_no() })
+                        }
+                        row.td { value => value.text("+${b.additive_modifier_total}") }
+                        row.td { value => value.text("+${b.flip7_bonus}") }
+                        row.td { value =>
+                            value.aria_label(l.score_final("${b.final_round_score}"))
+                            value.strong { total => total.text("${b.final_round_score}") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn scores(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
+    let l = s.locale
+    v.div { panel =>
+        panel.key("scores")
+        panel.class("scores elevated")
+        for show_history in [true, false] {
+            let title = if show_history { l.history_title() } else { l.history_breakdown() }
+            let id = if show_history { "history" } else { "breakdown" }
+            let open = if show_history { s.history } else { s.breakdown }
+            panel.section { section =>
+                section.key(id)
+                section.h2 { heading =>
+                    heading.button { b =>
+                        b.id("toggle-$id")
+                        b.type_attr("button")
+                        b.aria("controls", id)
+                        b.aria("expanded", truth(open))
+                        b.on_click(if show_history { .History } else { .Breakdown })
+                        b.text(title)
+                        icon(mut b, "chevron-down")
+                    }
+                }
+                section.div { body =>
+                    body.id(id)
+                    body.hidden(!open)
+                    body.class("score-content")
+                    if open {
+                        if show_history { history(l, t, mut body) }
+                        else { breakdown(l, t, mut body) }
+                    }
+                }
+            }
+        }
+    }
+}

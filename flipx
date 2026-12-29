@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+root=$PWD
+export BLOOD_JOBS=${BLOOD_JOBS:-2}
+
+usage() {
+  echo 'Usage: ./flipx check|messages|test|build|dev|serve|e2e|visual|verify' >&2
+  exit 2
+}
+case ${1:-} in
+  serve) exec dist/flip-x ;;
+  check|messages|test|build|dev|e2e|visual|verify) ;;
+  *) usage ;;
+esac
+
+tools() (
+  cd "$root/toolchain"
+  export MISE_DATA_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/flip-x/engine-toolchain"
+  export MISE_CONFIG_DIR="$MISE_DATA_DIR/config"
+  export MISE_SYSTEM_CONFIG_DIR="$MISE_CONFIG_DIR"
+  export MISE_IGNORED_CONFIG_PATHS="$HOME/.config/mise:$root/mise.toml"
+  export MISE_TRUSTED_CONFIG_PATHS="$root/toolchain"
+  export MISE_LOCKED=1
+  mise "$@"
+)
+
+tools install --quiet
+blood="$(tools where github:anomalyco/blood)/blood"
+wasi="$(tools where github:WebAssembly/wasi-sdk)/bin"
+if [[ -z ${BLOOD_CC:-} ]] && ! clang --version >/dev/null 2>&1; then
+  if [[ $(uname -s) == Linux ]] && clang_dir=$(mise where conda:clang@23.1.7 2>/dev/null) &&
+      lld_dir=$(mise where conda:lld@23.1.7 2>/dev/null); then
+    export FLIPX_NATIVE_CLANG="$clang_dir/bin/clang"
+    export PATH="$lld_dir/bin:$PATH"
+    export BLOOD_CC="$root/scripts/native-clang.sh"
+  else
+    echo 'Set BLOOD_CC to Clang 16+ or install Clang and LLD.' >&2
+    exit 1
+  fi
+fi
+mkdir -p dist
+"$blood" pkg fetch --frozen
+
+compile() (
+  cd "$1"
+  "$blood" build "$1.main" --frozen --lto off -o "$root/dist/$2" "${@:3}"
+)
+
+messages() {
+  compile catalog catalog --dev
+  UPDATE_MESSAGES="$1" dist/catalog
+}
+
+check() {
+  scripts/check-source.sh
+  "$blood" check --frozen
+  "$blood" lint --frozen
+  messages 0
+}
+
+test_native() {
+  "$blood" test --engine native --frozen
+  compile checks checks --dev
+  CHECK_PHASE=shuffles dist/checks
+}
+
+build() (
+  compile server flip-x --release --opt 2
+  cd browser
+  BLOOD_CC="$wasi/clang" BLOOD_WASM_LD="$wasi/wasm-ld" \
+    "$blood" build browser.root --frozen --release --emit cdylib --opt z \
+    --lto thin --target wasm32-unknown-unknown -o "$root/dist/browser.full.wasm"
+  "$wasi/llvm-strip" --strip-all "$root/dist/browser.full.wasm" -o "$root/dist/browser.wasm"
+)
+
+case $1 in
+  check) check ;;
+  messages) messages 1 ;;
+  test) test_native ;;
+  build) messages 0; build ;;
+  dev) messages 0; build; exec dist/flip-x ;;
+  e2e|visual) messages 0; build; compile checks checks --dev; scripts/e2e.sh "$1" ;;
+  verify) check; test_native; build; scripts/e2e.sh ;;
+esac

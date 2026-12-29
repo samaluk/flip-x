@@ -1,0 +1,120 @@
+namespace browser
+
+priv const ALICE: str = "0123456789abcdef0123456789abcdef"
+priv const BOB: str = "00000000-0000-0000-0000-000000000001"
+
+priv fn client() -> State {
+    let boot = flipx.Bootstrap { token: "$ALICE$ALICE", origin: "http://localhost", spanish: false, revision: "" }
+    State { boot, session: ALICE, owner: ALICE, name: "Mara", locale: .En }
+}
+
+priv fn okay(id: u32, body: str) -> web.HostEvent {
+    .FetchOk(id, web.FetchReply { status: 200, body: body.clone() })
+}
+
+priv fn created() -> flipx.Snapshot fails { flipx.Rejection } {
+    let host = flipx.Profile { name: "Mara", color: "mint" }
+    flipx.Room.create("HELO", ALICE, host)?.snapshot(ALICE, 1)
+}
+
+test "lost responses reuse exactly one submission with new request IDs and ignore delayed replies" {
+    let c = web.Cmds.new<Msg>()
+    let s = client()
+    submit(mut s, false, mut c)
+    let first = s.request.clone().get()?
+    assert busy(s) && first.purpose == .Create
+    assert receive(mut s, .FetchErr(first.id, "network"), mut c)
+    let retry = s.request.clone().get()?.retry
+    assert trying(s) && retry != 0
+    assert receive(mut s, .Timeout(retry), mut c)
+    let second = s.request.clone().get()?
+    assert second.body == first.body && second.id != first.id
+    let body = std.json.encode(created()?)
+    assert !receive(mut s, okay(first.id, body), mut c)
+    assert s.room.is_empty()
+    assert receive(mut s, okay(second.id, body), mut c)
+    assert s.room == "HELO" && s.preferred == "mint"
+    assert !busy(s) && !trying(s) && s.request.get()?.purpose == .Watch
+}
+
+test "navigating away and back adopts a pending create only for the original browser identity" {
+    for rotate in [false, true] {
+        let s = client()
+        let c = web.Cmds.new<Msg>()
+        submit(mut s, false, mut c)
+        let pending = s.request.clone().get()?.id
+        navigate(mut s, "/game/OLD1", mut c)
+        assert stored(mut s, 1, ALICE, mut c)
+        assert s.request.clone().get()?.purpose == .Watch
+        assert !receive(mut s, okay(pending, std.json.encode(created()?)), mut c)
+        assert s.room == "OLD1" && s.hidden_result.is_some()
+        navigate(mut s, "/", mut c)
+        assert stored(mut s, 1, if rotate { BOB } else { ALICE }, mut c)
+        assert s.hidden_result.is_none() && s.hidden_create.is_none()
+        assert s.name == "Mara"
+        if rotate {
+            assert s.session == BOB && s.snapshot.is_none() && s.room.is_empty() && !busy(s)
+        } else {
+            assert s.room == "HELO" && s.snapshot.get()?.viewer == .Some(0)
+        }
+    }
+}
+
+test "a canceled create, a stale color preview and a full lobby cannot steal a newer join" {
+    let c = web.Cmds.new<Msg>()
+    let s = client()
+    submit(mut s, false, mut c)
+    let canceled = s.request.clone().get()?.id
+    change_form(mut s, true, mut c)
+    assert on(mut s, .Code, web.Event.text(0, "ABC1"), mut c)
+    let preview = s.request.clone().get()?.id
+    assert on(mut s, .Code, web.Event.text(0, " abC2 "), mut c)
+    let current = s.request.clone().get()?.id
+    assert s.code == "ABC2"
+    assert !receive(mut s, .FetchOk(canceled, web.FetchReply { status: 409, body: "invalid_host_name" }), mut c)
+    assert !receive(mut s, okay(preview, "[\"cyan\"]"), mut c)
+    assert s.issue.is_none() && s.taken.is_empty()
+    assert receive(mut s, okay(current, "[\"mint\"]"), mut c)
+    assert select_color(s) == .Some("cyan")
+    submit(mut s, false, mut c)
+    let confirmation = s.request.clone().get()?
+    assert confirmation.purpose == .Confirm
+    let full = [color.clone() for color in flipx.COLORS]
+    assert receive(mut s, okay(confirmation.id, std.json.encode(full)), mut c)
+    assert s.request.is_none() && s.issue == .Some(.Field(.Full))
+}
+
+test "storage readback blocks all traffic on quota failure and only restores a draft for its owner" {
+    let c = web.Cmds.new<Msg>()
+    let s = client()
+    navigate(mut s, "/game/AB12", mut c)
+    assert !stored(mut s, 1, "", mut c)
+    assert stored(mut s, 2, "", mut c)
+    assert s.blocked && s.request.is_none() && s.session.is_empty()
+    submit(mut s, false, mut c)
+    assert s.request.is_none()
+    s.name = "  🙂 Val  "
+    assert stored(mut s, 1, ALICE, mut c)
+    assert s.name == "  🙂 Val  " && s.request.clone().get()?.purpose == .Watch
+    assert stored(mut s, 6, "bad", mut c)
+    assert s.blocked && s.request.is_none()
+    assert stored(mut s, 1, BOB, mut c)
+    assert s.name.is_empty() && s.issue == .Some(.Changed)
+}
+
+test "an older room reply cannot replace the visible table and an unchanged watch causes no redraw" {
+    let c = web.Cmds.new<Msg>()
+    let s = client()
+    navigate(mut s, "/game/HELO", mut c)
+    assert stored(mut s, 1, ALICE, mut c)
+    let first = s.request.clone().get()?.id
+    assert receive(mut s, okay(first, std.json.encode(created()?)), mut c)
+    let poll = s.request.clone().get()?.id
+    assert !receive(mut s, okay(poll, "null"), mut c)
+    assert s.request.clone().get()?.id != poll && s.snapshot.is_some()
+    navigate(mut s, "/game/WXYZ", mut c)
+    assert stored(mut s, 1, ALICE, mut c)
+    let other = s.request.clone().get()?.id
+    assert receive(mut s, okay(other, std.json.encode(created()?)), mut c)
+    assert s.snapshot.is_none() && s.issue == .Some(.Load) && s.room == "WXYZ"
+}

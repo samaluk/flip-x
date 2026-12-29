@@ -1,0 +1,177 @@
+namespace server
+
+priv const MAX_PEERS: u64 = 256
+priv const MAX_FRAME: u64 = 2048
+
+priv fn upgrade(req: http.Request, id: u64) -> http.Outcome {
+    let host = req.header("Host") ?? return malformed()
+    if req.header("Origin") is .Some(origin) {
+        if origin != "http://$host" && origin != "https://$host" { return .Reply(http.Response.status(403)) }
+    }
+    let key = http.websocket_accept_key(req.header("Sec-WebSocket-Key") ?? "")
+    let connection = std.text.ascii_lower_str(req.header("Connection") ?? "").split(",")
+    if key.is_empty() || !connection.any({ token => token.trim() == "upgrade" }) ||
+        std.text.ascii_lower_str(req.header("Upgrade") ?? "") != "websocket" ||
+        req.header("Sec-WebSocket-Version") != .Some("13") { return malformed() }
+    let head = http.ResponseHead.new(101)
+    head.headers.set("Connection", "Upgrade") ?? return unavailable()
+    head.headers.set("Upgrade", "websocket") ?? return unavailable()
+    head.headers.set("Sec-WebSocket-Accept", key) ?? return unavailable()
+    .Upgrade { head, flight: http.FlightId.new(id) }
+}
+
+priv linear struct Peer {
+    fd: std.os.Fd
+    rx: std.bytes.Bytes
+    tx: std.bytes.Bytes
+    message: std.bytes.Bytes
+    continued: bool = false
+    closing: bool = false
+    ping_at: i64
+    expires: i64
+    code: str = ""
+    session: str = ""
+    cursor: Option<flipx.Cursor> = .None
+}
+
+priv fn close_peer(move p: Peer) needs { std.sys.Net } {
+    let Peer { fd, .. } = move p
+    std.sys.Net.close_quiet(move fd)
+}
+
+priv fn close_all(move sockets: std.sync.Mutex<Vec<Peer>>) needs { std.sys.Net } {
+    let peers = std.sync.Mutex.into_inner(move sockets)
+    peers.drain_with(close_peer)
+}
+
+priv fn attach(mut peers: Vec<Peer>, mut waiting: Option<http.DetachedConn>, time: i64) needs { std.sys.Net } {
+    if peers.len_linear() >= MAX_PEERS { return }
+    let .Some(d) = std.mem.replace(mut waiting, .None) else { return }
+    let (fd, rx) = d.into_fd()
+    std.sys.Net.set_nonblocking(fd, true) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Net.close_quiet(move fd)
+            return
+        }
+    }
+    peers.push_linear(Peer {
+        fd, rx, tx: std.bytes.Bytes.new(), message: std.bytes.Bytes.new(),
+        ping_at: time + HEARTBEAT, expires: time + HEARTBEAT,
+    })
+}
+
+priv fn notify(mut p: Peer, move event: flipx.Notice) {
+    if event is .State { snapshot, .. } { p.cursor = .Some(snapshot.cursor) }
+    http.ws_encode_frame_into(mut p.tx, true, http.WS_OPCODE_TEXT, std.json.encode(event), .None)
+}
+
+priv fn incoming(mut p: Peer, mut tables: Tables, time: i64) -> bool needs { Storage, std.sys.Random } {
+    if p.session.is_empty() {
+        let input = std.json.decode_bytes<flipx.Subscribe>(p.message.view_of()) ?? return false
+        p.session = session_key(input.session) ?? return false
+        p.code = flipx.normalize_code(input.code)
+        let index = tables.visit(p.code, p.session, time) catch {
+            StorageError {} => return false
+            reason => {
+                notify(mut p, .Refused { id: .None, reason })
+                p.closing = true
+                return true
+            }
+        }
+        let snapshot = tables.open.values_view()[index].snapshot(p.session, time)
+        notify(mut p, .State { confirmed: .None, snapshot })
+    } else {
+        let input = std.json.decode_bytes<flipx.Submission>(p.message.view_of()) ?? return false
+        let snapshot = tables.submit(p.code, p.session, input, time) catch {
+            StorageError {} => return false
+            reason => {
+                notify(mut p, .Refused { id: .Some(input.id), reason })
+                return true
+            }
+        }
+        notify(mut p, .State { confirmed: .Some(input.id), snapshot })
+    }
+    true
+}
+
+priv fn process_frame(mut p: Peer, frame: http.WsFrame, mut tables: Tables, time: i64) -> bool
+    needs { Storage, std.sys.Random } {
+    if !frame.masked { return false }
+    p.expires = time + SILENCE
+    match frame.opcode {
+        http.WS_OPCODE_CLOSE => {
+            if frame.payload.len() == 1 { return false }
+            http.ws_encode_frame_into(mut p.tx, true, http.WS_OPCODE_CLOSE, frame.payload, .None)
+            p.closing = true
+        }
+        http.WS_OPCODE_PING => http.ws_encode_frame_into(mut p.tx, true, http.WS_OPCODE_PONG, frame.payload, .None)
+        http.WS_OPCODE_PONG => {}
+        http.WS_OPCODE_TEXT | http.WS_OPCODE_CONTINUATION => {
+            if p.continued != (frame.opcode == http.WS_OPCODE_CONTINUATION) { return false }
+            if p.message.len() + frame.payload.len() > MAX_FRAME { return false }
+            p.message.push_bytes(frame.payload)
+            p.continued = !frame.fin
+            if frame.fin {
+                if !incoming(mut p, mut tables, time) { return false }
+                p.message.clear()
+            }
+        }
+        _ => return false
+    }
+    if !p.session.is_empty() && !p.closing {
+        let .Some(i) = tables.open.index_of_opt(p.code) else { return false }
+        tables.open.with_value_mut(i, { mut t => t.touch(p.session, time) })
+    }
+    true
+}
+
+priv fn pump(mut p: Peer, mut tables: Tables, time: i64) -> bool needs { std.sys.Net, Storage, std.sys.Random } {
+    if time >= p.expires || p.rx.len() > MAX_FRAME * 4 { return false }
+    if !p.closing {
+        let read = std.sys.Net.recv_upto(p.fd, mut p.rx, MAX_FRAME * 2) catch {
+            std.sys.IoError { kind: .WouldBlock, .. } => 1u64
+            std.sys.IoError { .. } => return false
+        }
+        if read == 0 { return false }
+        for _ in 0..4 {
+            match http.ws_decode_frame(p.rx.view_of(), MAX_FRAME) {
+                .Incomplete => break
+                .Frame { frame, consumed } => {
+                    p.rx.consume(consumed)
+                    if !process_frame(mut p, frame, mut tables, time) { return false }
+                    if p.closing { break }
+                }
+                _ => return false
+            }
+        }
+    }
+    if !p.closing && !p.session.is_empty() {
+        let .Some(table) = tables.open.get_view(p.code) else { return false }
+        if p.cursor != .Some(table.cursor(time)) {
+            let snapshot = table.snapshot(p.session, time)
+            notify(mut p, .State { confirmed: .None, snapshot })
+        }
+        if p.ping_at <= time {
+            http.ws_encode_frame_into(mut p.tx, true, http.WS_OPCODE_PING, b"", .None)
+            p.ping_at = time + HEARTBEAT
+        }
+    }
+    if p.tx.len() > 262144 { return false }
+    if !p.tx.is_empty() {
+        let bytes = std.sys.Net.send_from(p.fd, p.tx, 0) catch {
+            std.sys.IoError { kind: .WouldBlock, .. } => return true
+            std.sys.IoError { .. } => return false
+        }
+        p.tx.consume(bytes)
+    }
+    !p.closing || !p.tx.is_empty()
+}
+
+priv fn tick_peers(mut peers: Vec<Peer>, mut tables: Tables, time: i64) needs { std.sys.Net, Storage, std.sys.Random } {
+    if peers.is_empty_linear() { return }
+    let batch = std.mem.replace(mut peers, Vec.new_linear<Peer>())
+    batch.drain_with { move p =>
+        if pump(mut p, mut tables, time) { peers.push_linear(move p) }
+        else { close_peer(move p) }
+    }
+}

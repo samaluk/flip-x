@@ -3,8 +3,7 @@
   "extends": [
     "config:recommended",
     ":disableRateLimiting",
-    "helpers:pinGitHubActionDigests",
-    "group:vitePlus"
+    "helpers:pinGitHubActionDigests"
   ],
   "rangeStrategy": "pin",
   "minimumReleaseAge": "1 day",
@@ -12,7 +11,9 @@
     {
       "customType": "regex",
       "description": "Keep every hk.pkl version reference aligned with the mise-managed hk version",
-      "managerFilePatterns": ["/^hk\\.pkl$/"],
+      "managerFilePatterns": [
+        "/^hk\\.pkl$/"
+      ],
       "matchStrings": [
         "github\\.com/jdx/hk/releases/download/v(?<currentValue>[^/]+)/hk@",
         "/hk@(?<currentValue>[^#]+)#/",
@@ -22,62 +23,25 @@
       "packageNameTemplate": "jdx/hk",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "semver-coerced"
-    },
-    {
-      "customType": "regex",
-      "description": "Keep devEngines.runtime.version in sync with engines.node (Vercel reads engines, pnpm/setup reads devEngines)",
-      "managerFilePatterns": ["(^|/)package\\.json$"],
-      "matchStrings": [
-        "\"devEngines\"\\s*:\\s*\\{\\s*\"runtime\"\\s*:\\s*\\{\\s*\"name\"\\s*:\\s*\"node\"\\s*,\\s*\"version\"\\s*:\\s*\"(?<currentValue>[^\"]+)\""
-      ],
-      "depNameTemplate": "node",
-      "packageNameTemplate": "node",
-      "datasourceTemplate": "node-version"
     }
   ],
   "packageRules": [
     {
-      "description": "Tear's packages must match, and Miniflare must match the version Wrangler runs",
-      "matchPackageNames": ["@anomaly/tear", "@anomaly/tear-cloudflare"],
-      "groupName": "Tear",
-      "groupSlug": "tear"
-    },
-    {
-      "description": "Test on the workerd that Wrangler runs",
-      "matchPackageNames": ["wrangler", "miniflare", "@cloudflare/workers-types"],
-      "groupName": "Cloudflare",
-      "groupSlug": "cloudflare"
-    },
-    {
-      "description": "Keep engines.node and devEngines.runtime.version together",
-      "matchPackageNames": ["node"],
-      "groupName": "Node",
-      "groupSlug": "node",
-      "groupSingleUpdates": true
-    },
-    {
-      "description": "Keep Node API types on runtime major 26; update this bound with the next runtime major upgrade",
-      "matchPackageNames": ["@types/node"],
-      "allowedVersions": ">=26 <27"
-    },
-    {
-      "description": "Group the Fallow CLI, type-aware companion, and GitHub Action by target version",
-      "matchPackageNames": ["fallow", "fallow-type-aware", "fallow-rs/fallow"],
-      "groupName": "Fallow",
-      "groupSlug": "fallow-{{{newMajor}}}.{{{newMinor}}}.{{{newPatch}}}",
-      "groupSingleUpdates": true,
-      "minimumGroupSize": 3
-    },
-    {
       "description": "Keep Pullfrog on major-version tags",
-      "matchDepTypes": ["action"],
-      "matchPackageNames": ["pullfrog/pullfrog"],
+      "matchDepTypes": [
+        "action"
+      ],
+      "matchPackageNames": [
+        "pullfrog/pullfrog"
+      ],
       "pinDigests": false,
       "rangeStrategy": "replace"
     },
     {
       "description": "Update the mise and hk.pkl references to hk together",
-      "matchPackageNames": ["jdx/hk"],
+      "matchPackageNames": [
+        "jdx/hk"
+      ],
       "groupName": "hk",
       "groupSlug": "hk",
       "groupSingleUpdates": true

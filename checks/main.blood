@@ -1,0 +1,59 @@
+namespace checks
+
+@derive(Show)
+priv struct Failed { detail: str }
+
+priv fn check(ok: bool, detail: str) fails { Failed } {
+    if !ok { fail Failed { detail: detail.clone() } }
+}
+
+priv fn deadline() -> u64 needs { std.sys.Clock } { std.sys.Clock.now() + 10_000_000_000 }
+
+priv fn message(mut socket: http.WsConn) -> str
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { http.WsConnError, Failed } {
+    let until = deadline()
+    while socket.next_event(until)? is .Some(event) {
+        if event is .Message(.Text(value)) { return value.clone() }
+        if event is .Closed(_) { break }
+    }
+    fail Failed { detail: "Socket closed before the next message" }
+}
+
+priv fn run() needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Stdio, std.sys.TlsRoots } fails { Failed, http.ClientError, http.WsConnError, std.sys.IoError, std.Malformed, std.Overflow, std.json.Bad, http.InvalidHeader } {
+    provide { http.LiteralLookup } {
+        let port = std.num.parse_u64(std.sys.Env.var("PORT") ?? "4318")?
+        check(port > 0 && port <= 65535, "invalid test port")?
+        let origin = "127.0.0.1:$port"
+        let phase = std.sys.Env.var("CHECK_PHASE") ?? "play"
+        let path = std.sys.Env.var("CHECK_STATE") ?? "dist/tmp/restart.json"
+        provide { http.ClientFetch(http.ClientFetchConfig { allow_http: true, allow_private_ips: true }) } {
+            match phase {
+                "shuffles" => shuffles()?
+                "fixtures" => fixtures()?
+                "play" => play(origin, path)?
+                "restart" => restart(origin, path)?
+                "browser" | "visual" => browser(origin)?
+                _ => fail Failed { detail: "Unknown check $phase" }
+            }
+        }
+    }
+}
+
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        run() catch {
+            Failed { detail } => { std.sys.Stdio.eprintln(detail); return 1 }
+            std.json.Bad { at, expected, field, .. } => {
+                std.sys.Stdio.eprintln("JSON at $at, expected $expected in ${field ?? "response"}")
+                return 1
+            }
+            std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("$path · ${std.text.show(kind)}"); return 1 }
+            std.Malformed { at } => { std.sys.Stdio.eprintln("Malformed data at $at"); return 1 }
+            http.WsConnError.Protocol(error) => { std.sys.Stdio.eprintln(std.text.show(error)); return 1 }
+            http.WsConnError.Transport(error) => { std.sys.Stdio.eprintln(std.text.show(error)); return 1 }
+            _ => { std.sys.Stdio.eprintln("Test environment or response decoding failed"); return 1 }
+        }
+    }
+    0
+}

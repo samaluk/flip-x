@@ -1,0 +1,9 @@
+Package {
+    name: "server"
+    entry: "server.main"
+    caps: [.Env, .Stdio, .Fs, .Clock, .Net, .Random, .Process, .Scheduler]
+    deps: [
+        Dep { name: "flipx", source: .Path { path: "../game/engine/rules" } }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+}

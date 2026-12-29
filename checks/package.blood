@@ -1,0 +1,10 @@
+Package {
+    name: "checks"
+    entry: "checks.main"
+    caps: [.Env, .Stdio, .Fs, .Clock, .Net, .Random, .Process, .Scheduler]
+    deps: [
+        Dep { name: "flipx", source: .Path { path: "../game/engine/rules" } }
+        Dep { name: "image", source: .Blood }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+}

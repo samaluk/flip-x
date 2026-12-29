@@ -1,0 +1,260 @@
+namespace browser
+
+priv const SESSION: str = "flip-x.anonymous-session-id"
+priv const NAME: str = "flip-x_player_name"
+priv const COLOR: str = "flip-x_player_color"
+priv const LANGUAGE: str = "flip-x_language"
+
+@derive(Copy, Eq, Show)
+priv enum Msg {
+    Name
+    Code
+    Color(u64)
+    Open
+    Cancel
+    Submit
+    Start
+    Next
+    Hit
+    Stay
+    Target(u64)
+    Retry
+    Preset(u64)
+    TargetScore
+    Maximum
+    Language(Locale)
+    History
+    Breakdown
+    Copy(bool)
+    Home
+    Actions
+    Escape
+}
+
+@derive(Copy, Eq, Show)
+priv enum Issue {
+    Field(flipx.EntryError)
+    Refused(flipx.Rejection)
+    Load
+    Changed
+}
+
+@derive(Copy, Eq, Show)
+priv enum Purpose {
+    Preview
+    Confirm
+    Create
+    Enter
+    Watch
+    Move(Msg)
+}
+
+priv struct Request {
+    purpose: Purpose
+    path: str
+    body: str
+    id: u32 = 0
+    retry: u32 = 0
+    delay: u32 = 500
+}
+
+@derive(Copy, Eq, Show)
+priv enum Feedback { Checking, Copied, Manual }
+
+@derive(Copy)
+priv struct Copy {
+    link: bool
+    id: u32
+    feedback: Feedback
+}
+
+priv struct State {
+    boot: flipx.Bootstrap
+    locale: Locale
+    session: str = ""
+    owner: str = ""
+    blocked: bool = false
+    name: str = ""
+    preferred: str = ""
+    joining: bool = false
+    code: str = ""
+    taken: Vec<str> = []
+    room: str = ""
+    snapshot: Option<flipx.Snapshot> = .None
+    issue: Option<Issue> = .None
+    sequence: u32 = 10
+    request: Option<Request> = .None
+    hidden_create: Option<Request> = .None
+    hidden_result: Option<web.FetchReply> = .None
+    history: bool = true
+    breakdown: bool = false
+    copied: Option<Copy> = .None
+}
+
+priv fn initial(raw: str) -> State {
+    let boot = std.json.decode<flipx.Bootstrap>(raw) ?? flipx.Bootstrap { token: "", origin: "", spanish: false, revision: "" }
+    let locale: Locale = if boot.spanish { .Es } else { .En }
+    State { boot, locale }
+}
+
+priv fn init(mut _s: State, mut c: web.Cmds<Msg>) {
+    c.subscribe(0, "popstate")
+    c.subscribe(0, "visibility")
+    c.storage_get(3, NAME)
+    c.storage_get(4, COLOR)
+    c.storage_get(5, LANGUAGE)
+    c.location(0)
+    // The browser runtime has no localStorage change event. Check visible sessions
+    // between heartbeats so a different tab can revoke or replace a seat.
+    c.timeout(7, 1000)
+}
+
+priv fn next_id(mut s: State) -> u32 {
+    s.sequence += 1
+    s.sequence
+}
+
+priv fn language(mut s: State, locale: Locale, mut c: web.Cmds<Msg>) {
+    let tag = if locale == .En { "en" } else { "es" }
+    s.locale = locale
+    c.set_doc_attr("lang", tag)
+    c.storage_set(LANGUAGE, tag)
+}
+
+priv fn busy(s: State) -> bool {
+    if s.request is .Some(r) { return !(r.purpose is .Preview | .Watch) }
+    false
+}
+
+priv fn trying(s: State) -> bool {
+    if s.request is .Some(r) { return r.retry != 0 || r.delay > 500 }
+    false
+}
+
+priv fn sending(s: State, action: Msg) -> bool {
+    if s.request is .Some(r) { return r.purpose == .Move(action) }
+    false
+}
+
+priv fn select_color(s: State) -> Option<str> { flipx.choose_color(s.preferred, s.taken) }
+
+priv fn save_player(mut s: State, t: flipx.Snapshot, mut c: web.Cmds<Msg>) {
+    let .Some(me) = t.viewer else { return }
+    let data = t.players[me].profile
+    s.name = data.name.clone()
+    s.preferred = data.color.clone()
+    c.storage_set(NAME, std.json.encode(s.name))
+    c.storage_set(COLOR, std.json.encode(s.preferred))
+}
+
+priv fn order(mut s: State, move action: flipx.Order, purpose: Purpose, mut c: web.Cmds<Msg>) {
+    let version = if s.snapshot is .Some(t) { t.cursor.version } else { 0 }
+    let code = if s.room.is_empty() { s.code.clone() } else { s.room.clone() }
+    let id = "${s.boot.token[32..64]}-${s.sequence}"
+    let submission = flipx.Submission { id, version, order: action }
+    start_request(mut s, purpose, "/api/rooms/$code/move", std.json.encode(submission), mut c)
+}
+
+priv fn submit(mut s: State, checked: bool, mut c: web.Cmds<Msg>) {
+    if s.session.is_empty() || busy(s) { return }
+    let by_code = s.room.is_empty() && s.joining
+    let code: Option<str> = if by_code { .Some(s.code.clone()) } else { Option.None }
+    let profile = flipx.entry(s.name, s.preferred, s.taken, code) catch {
+        problem => {
+            s.issue = .Some(.Field(problem))
+            c.focus_sel(if problem == .InvalidCode { "#joinCode" } else { "#playerName" })
+            return
+        }
+    }
+    if !s.room.is_empty() {
+        order(mut s, .Join(profile), .Move(.Submit), mut c)
+    } else if by_code {
+        if checked { order(mut s, .Join(profile), .Enter, mut c) }
+        else { lookup(mut s, .Confirm, mut c) }
+    } else {
+        let input = flipx.Creation { id: "${s.boot.token[32..64]}-${s.sequence}", host: profile }
+        start_request(mut s, .Create, "/api/rooms", std.json.encode(input), mut c)
+    }
+}
+
+priv fn change_settings(mut s: State, m: Msg, value: str, mut c: web.Cmds<Msg>) {
+    let .Some(t) = s.snapshot else { return }
+    if t.access.settings.is_some() { return }
+    let settings = t.game.settings()
+    match m {
+        .Preset(i) => { settings = flipx.PRESETS[i] }
+        .TargetScore => { settings.target = std.num.parse_i64(value) ?? return }
+        .Maximum => { settings.maximum = std.num.parse_i64(value) ?? return }
+        _ => return
+    }
+    if settings != t.game.settings() { order(mut s, .Configure(settings), .Move(m), mut c) }
+}
+
+priv fn change_form(mut s: State, join: bool, mut c: web.Cmds<Msg>) {
+    stop(mut s, mut c)
+    s.joining = join
+    s.code = ""
+    s.taken = []
+    s.issue = .None
+    c.replace_state("/")
+    c.focus_sel(if join { "#joinCode" } else { "#playerName" })
+}
+
+priv fn on(mut s: State, move m: Msg, e: web.Event, mut c: web.Cmds<Msg>) -> bool {
+    if m == .Submit || m == .Home { c.prevent_default() }
+    match m {
+        .Language(locale) => { language(mut s, locale, mut c); return true }
+        .History => { s.history = !s.history; return true }
+        .Breakdown => { s.breakdown = !s.breakdown; return true }
+        .Copy(link) => {
+            let id = next_id(mut s)
+            s.copied = .Some(Copy { id, link, feedback: .Checking })
+            c.timeout(id, 350)
+            return true
+        }
+        .Home => {
+            c.push_state("/")
+            navigate(mut s, "/", mut c)
+            return true
+        }
+        .Actions => {
+            c.prevent_default()
+            c.focus_sel("#actions")
+            return false
+        }
+        .Open => { change_form(mut s, true, mut c); return true }
+        .Cancel => { change_form(mut s, false, mut c); return true }
+        .Escape => {
+            if web.KeyEvent.parse(e.value).key != "Escape" || !s.joining { return false }
+            change_form(mut s, false, mut c)
+            return true
+        }
+        .Retry => {
+            s.issue = .None
+            c.storage_get(1, SESSION)
+            return true
+        }
+        _ => {}
+    }
+    if busy(s) { return false }
+    s.issue = .None
+    match m {
+        .Name => { s.name = e.value.clone() }
+        .Color(i) => { s.preferred = flipx.COLORS[i].clone() }
+        .Code => {
+            s.code = flipx.normalize_code(e.value)
+            s.taken = []
+            stop(mut s, mut c)
+            lookup(mut s, .Preview, mut c)
+        }
+        .Submit => submit(mut s, false, mut c)
+        .Start => order(mut s, .Start, .Move(m), mut c)
+        .Next => order(mut s, .Next, .Move(m), mut c)
+        .Hit => order(mut s, .Take(.Hit), .Move(m), mut c)
+        .Stay => order(mut s, .Take(.Stay), .Move(m), mut c)
+        .Target(i) => order(mut s, .Target(i), .Move(m), mut c)
+        .Preset(_) | .TargetScore | .Maximum => change_settings(mut s, m, e.value, mut c)
+        _ => return false
+    }
+    true
+}

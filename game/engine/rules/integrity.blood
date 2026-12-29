@@ -1,0 +1,138 @@
+namespace flipx
+
+priv fn account(mut deck: Map<str, Card>, cards: Vec<Card>) -> bool {
+    for card in cards {
+        let .Some(expected) = deck.remove(card.id) else { return false }
+        if expected != card { return false }
+    }
+    true
+}
+
+priv fn sound_hand(hand: Hand, complete: bool, mut deck: Map<str, Card>) -> bool {
+    if hand.status == .Absent { return hand == Hand.empty(.Absent) }
+    if (hand.status == .Completed) != complete { return false }
+    if hand.status == .Waiting { return hand == Hand.empty(.Waiting) }
+    if !account(mut deck, hand.numbers) || !account(mut deck, hand.modifiers) { return false }
+    if !account(mut deck, hand.received) || !account(mut deck, hand.held) { return false }
+    let values: Set<i64> = Set.new()
+    for card in hand.numbers {
+        let .Number(value) = card.face else { return false }
+        if !values.insert(value) { return false }
+    }
+    for card in hand.modifiers { if !(card.face is .Modifier(_)) { return false } }
+    for card in hand.received {
+        if !(card.face is .Action(.Freeze) | .Action(.FlipThree)) { return false }
+    }
+    let protected = false
+    for card in hand.held {
+        if !(card.face is .Action(_)) { return false }
+        if card.face == SECOND_CHANCE {
+            if protected { return false }
+            protected = true
+        }
+    }
+    if hand.numbers.len() > FLIP7_CARDS || hand.has_flip7 != (hand.numbers.len() == FLIP7_CARDS) { return false }
+    if hand.has_flip7 && !complete { return false }
+    if !complete && (hand.status == .Busted) != hand.bust_card.is_some() { return false }
+    if hand.bust_card is .Some(card) {
+        let .Number(value) = card.face else { return false }
+        if !values.contains(value) { return false }
+    }
+    let points = hand.breakdown().final_round_score
+    if hand.points_at_risk != points { return false }
+    hand.round_score == (if complete || hand.status == .Stayed { points } else { 0 })
+}
+
+priv fn sound_round(r: Round, hands: Vec<Hand>, maximum: i64) -> bool {
+    let count = hands.len()
+    if r.active is .Some(i) && i >= count { return false }
+    if r.turn_seat < 0 || r.turn_seat >= count.to_i64() { return false }
+    let complete = r.phase == .Completed
+    let deck: Map<str, Card> = Map.new()
+    for card in move ordered_deck(maximum) { deck.insert(card.id.clone(), move card) }
+    if !account(mut deck, r.draw) || !account(mut deck, r.discard) { return false }
+    for assignment in r.assigned {
+        if assignment.source >= count || assignment.target >= count { return false }
+        if !(assignment.card.face is .Action(.Freeze) | .Action(.FlipThree)) { return false }
+        let .Some(expected) = deck.remove(assignment.card.id) else { return false }
+        if assignment.card != expected { return false }
+    }
+    for h in hands {
+        if !sound_hand(h, complete, mut deck) || (h.status == .Waiting && !r.dealing) { return false }
+    }
+    if !deck.is_empty() { return false }
+    if r.flip3 is .Some(f) {
+        if f.source >= count || f.target >= count || f.remaining < 1 || f.remaining > FLIP_THREE_DRAWS { return false }
+        if r.phase != .PlayerTurns || r.active != .Some(f.target) || (r.draw.is_empty() && r.discard.is_empty()) { return false }
+    }
+    if !complete && r.ended_by != .Unknown { return false }
+    match r.phase {
+        .PlayerTurns => {
+            let .Some(active) = r.active else { return false }
+            if r.flip3.is_none() && (r.dealing || !r.assigned.is_empty()) { return false }
+            hands[active].status == .Active && r.pending.is_none()
+        }
+        .ResolvingAction => {
+            let .Some(p) = r.pending else { return false }
+            if p.source >= count || p.kind == .SecondChance || p.eligible.len() < 2 { return false }
+            if hands[p.source].status != .Active || hands[p.source].held_position(p.kind).is_none() { return false }
+            p.eligible == [i for i in 0..count if hands[i].status is .Active | .Waiting]
+        }
+        .Completed => r.pending.is_none() && r.assigned.is_empty() && !r.dealing && r.ended_by != .Unknown
+        _ => false
+    }
+}
+
+pub fn Room.valid(r: Room) -> bool {
+    let count = r.sessions.len()
+    let at = r.position
+    let game = at.game
+    if !valid_code(r.code) || count == 0 || count > COLORS.len() { return false }
+    if count != r.profiles.len() || count != at.seats.len() || r.revision < r.version { return false }
+    if game.dealer_seat < 0 || game.dealer_seat >= count.to_i64() { return false }
+    if game.host_player_id != .Some("p0") || at.viewer.is_some() { return false }
+    let settings = Settings { target: game.target_score, maximum: game.max_number_card_value }
+    if (try settings.validate()).is_err() { return false }
+    let totals = [0i64 for _ in 0..count]
+    let width = MIN_PLAYERS
+    for row in r.scores {
+        if row.len() < width || row.len() > count { return false }
+        width = row.len()
+        for i in 0..width {
+            if row[i] < 0 || row[i] > 385 { return false }
+            totals[i] += row[i]
+        }
+    }
+    let names: Set<str> = Set.new()
+    for i in 0..count {
+        let seat = at.seats[i]
+        if seat.seat_index != i.to_i64() || seat.player_id != "p$i" || r.sessions[i].is_empty() { return false }
+        if seat.total_score != totals[i] || !valid_name(r.profiles[i].name) { return false }
+        if !names.insert(name_key(r.profiles[i].name)) { return false }
+        if !std.slice.any(COLORS, { c => c == r.profiles[i].color }) { return false }
+        for j in 0..i {
+            if r.sessions[i] == r.sessions[j] || r.profiles[i].color == r.profiles[j].color { return false }
+        }
+    }
+    if r.latest is .Some(e) {
+        if e.actor >= count || (e.target is .Some(target) && target >= count) { return false }
+    }
+    if game.status == .Setup {
+        return at.round.is_none() && at.hands.is_empty() && r.scores.is_empty() && game.current_round_number == 0 && game.winner_player_id.is_none()
+    }
+    let .Some(round) = at.round else { return false }
+    if count < MIN_PLAYERS || at.hands.len() != count || !sound_round(round, at.hands, settings.maximum) { return false }
+    if round.number != game.current_round_number || game.dealer_seat != round.dealer_seat { return false }
+    let completed = round.phase == .Completed
+    if round.number < 1 || round.number != r.scores.len().to_i64() + (if completed { 0 } else { 1 }) { return false }
+    if completed {
+        let last = r.scores[r.scores.len() - 1]
+        for i in 0..last.len() { if last[i] != at.hands[i].round_score { return false } }
+    }
+    let winner = unique_winner(at.seats, game.target_score)
+    if game.status == .Completed {
+        let .Some(w) = winner else { return false }
+        return completed && game.winner_player_id == .Some(at.seats[w].player_id.clone())
+    }
+    game.winner_player_id.is_none() && winner.is_none()
+}

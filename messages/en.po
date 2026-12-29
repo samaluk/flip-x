@@ -2,1171 +2,1103 @@ msgid ""
 msgstr ""
 "Language: en\n"
 "Content-Type: text/plain; charset=utf-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"X-Generator: next-intl\n"
-"X-Message-Key: msgctxt\n"
 
-#: app/[locale]/build-footer.tsx
-msgctxt "BuildFooter.qdX8JE"
-msgid "View build {sha} on GitHub"
-msgstr "View build {sha} on GitHub"
-
-#: app/[locale]/build-footer.tsx
-msgctxt "BuildFooter.Nrj5Uh"
-msgid "Build unavailable"
-msgstr "Build unavailable"
-
-#: app/[locale]/home-client.tsx
-msgctxt "MatchSetup.e_6mlg"
-msgid "Please enter your name."
-msgstr "Please enter your name."
-
-#: app/[locale]/home-client.tsx
-msgctxt "MatchSetup.aURH8N"
-msgid "Name must be 20 characters or less."
-msgstr "Name must be 20 characters or less."
-
-#: app/[locale]/home-client.tsx
-msgctxt "MatchSetup.AbM0BV"
-msgid "Session not available."
-msgstr "Session not available."
-
-#: app/[locale]/home-client.tsx
-msgctxt "MatchSetup.QFyPhb"
-msgid "Please enter a 4-character code."
-msgstr "Please enter a 4-character code."
-
-#: app/[locale]/home-client.tsx
-msgctxt "MatchSetup.pQvtX8"
-msgid "Could not join the game."
-msgstr "Could not join the game."
-
-#: app/[locale]/home-client.tsx
-msgctxt "MatchSetup.c1GqDU"
-msgid "Could not create the match."
-msgstr "Could not create the match."
-
-#: app/[locale]/layout.tsx
-msgctxt "Metadata.a05Y4b"
+msgctxt "setup_title"
 msgid "flip-x"
 msgstr "flip-x"
 
-#: app/[locale]/layout.tsx
-msgctxt "Metadata.UynQpB"
-msgid "Shared-table web app for playing flip-x with live scoring."
-msgstr "Shared-table web app for playing flip-x with live scoring."
-
-#: app/global-not-found.tsx
-msgctxt "NotFoundPage.ggGfHP"
-msgid "404 – Page not found"
-msgstr "404 – Page not found"
-
-#: app/global-not-found.tsx
-msgctxt "NotFoundPage.rUBRAG"
-msgid "The page you're looking for doesn't exist."
-msgstr "The page you're looking for doesn't exist."
-
-#: app/global-not-found.tsx
-msgctxt "NotFoundPage.SWMHO-"
-msgid "Go home"
-msgstr "Go home"
-
-#: game/hooks/use-game-page-join.ts
-msgctxt "Game.e_6mlg"
-msgid "Please enter your name."
-msgstr "Please enter your name."
-
-#: game/hooks/use-game-page-join.ts
-msgctxt "Game.aURH8N"
-msgid "Name must be 20 characters or less."
-msgstr "Name must be 20 characters or less."
-
-#: game/hooks/use-game-page-join.ts
-msgctxt "Game.AbM0BV"
-msgid "Session not available."
-msgstr "Session not available."
-
-#: game/hooks/use-game-page-join.ts
-msgctxt "Game.pQvtX8"
-msgid "Could not join the game."
-msgstr "Could not join the game."
-
-#: game/hooks/use-game-page-state.ts
-msgctxt "Game.OAc2rT"
-msgid "The requested match is unavailable or has not been created yet."
-msgstr "The requested match is unavailable or has not been created yet."
-
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.a05Y4b"
-msgid "flip-x"
-msgstr "flip-x"
-
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.DslkPE"
+msgctxt "setup_join_subtitle"
 msgid "Enter your name and join the game"
 msgstr "Enter your name and join the game"
 
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.XzIePt"
+msgctxt "setup_create_subtitle"
 msgid "Create a game or join an existing one"
 msgstr "Create a game or join an existing one"
 
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.vlKhIl"
+msgctxt "setup_name"
 msgid "Your name"
 msgstr "Your name"
 
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.DX9QSt"
+msgctxt "setup_placeholder"
 msgid "Enter your name"
 msgstr "Enter your name"
 
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.7rG3A8"
+msgctxt "setup_color"
 msgid "Player color"
 msgstr "Player color"
 
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.Q9xe5r"
+msgctxt "setup_full"
 msgid "All player colors are taken. This game is full."
 msgstr "All player colors are taken. This game is full."
 
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.oeFpdf"
+msgctxt "setup_create"
 msgid "Create New Game"
 msgstr "Create New Game"
 
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.Ntjkqd"
+msgctxt "setup_or"
 msgid "or"
 msgstr "or"
 
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.ANvEa8"
+msgctxt "setup_open"
 msgid "Join Existing Game"
 msgstr "Join Existing Game"
 
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.47FYwb"
+msgctxt "setup_cancel"
 msgid "Cancel"
 msgstr "Cancel"
 
-#: game/ui/_generated/messages.ts
-msgctxt "MatchSetup.7ERAwR"
+msgctxt "setup_join"
 msgid "Join Game"
 msgstr "Join Game"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Lobby.vaiSyy"
+msgctxt "lobby_code"
 msgid "Lobby code"
 msgstr "Lobby code"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Lobby.fwCEJr"
+msgctxt "lobby_format"
 msgid "Enter 4 characters using A–Z or 0–9."
 msgstr "Enter 4 characters using A–Z or 0–9."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Lobby.SexVvY"
+msgctxt "lobby_example"
 msgid "ABCD"
 msgstr "ABCD"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.M7q8Xk"
+msgctxt "game_load_failure"
 msgid "Could not load the match"
 msgstr "Could not load the match"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.FazwRl"
+msgctxt "game_retry"
 msgid "Try again"
 msgstr "Try again"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.9spWQa"
+msgctxt "game_storage_title"
 msgid "Your player session is unavailable"
 msgstr "Your player session is unavailable"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.9lQ8i6"
+msgctxt "game_storage_help"
 msgid "Allow site storage in your browser, then try again to keep your seat."
 msgstr "Allow site storage in your browser, then try again to keep your seat."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.rtACcE"
+msgctxt "game_invite"
 msgid "Copy invite link"
 msgstr "Copy invite link"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.3pP4Fg"
+msgctxt "game_invited"
 msgid "Invite link copied."
 msgstr "Invite link copied."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.A7txUi"
+msgctxt "game_copy_failed"
 msgid "Could not copy the invite link."
 msgstr "Could not copy the invite link."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.MK0L54"
+msgctxt "game_manual"
 msgid "Select and copy this link"
 msgstr "Select and copy this link"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.rGvOhK"
+msgctxt "game_join_title"
 msgid "Join the game"
 msgstr "Join the game"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.A7KXYH"
+msgctxt "game_join_tip"
 msgid "Enter your name to claim a seat at the table."
 msgstr "Enter your name to claim a seat at the table."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.vlKhIl"
+msgctxt "game_name"
 msgid "Your name"
 msgstr "Your name"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.7ERAwR"
+msgctxt "game_join"
 msgid "Join Game"
 msgstr "Join Game"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Game.7rG3A8"
+msgctxt "game_color"
 msgid "Player color"
 msgstr "Player color"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.terrkE"
-msgid "ZERO"
-msgstr "ZERO"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.yz4DcX"
-msgid "ONE"
-msgstr "ONE"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.8Npezj"
-msgid "TWO"
-msgstr "TWO"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.I9xDqF"
-msgid "THREE"
-msgstr "THREE"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.aa070x"
-msgid "FOUR"
-msgstr "FOUR"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.f_00qX"
-msgid "FIVE"
-msgstr "FIVE"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.rbxTcM"
-msgid "SIX"
-msgstr "SIX"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.g-1zxC"
-msgid "SEVEN"
-msgstr "SEVEN"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.WhHFG-"
-msgid "EIGHT"
-msgstr "EIGHT"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.FQyBHt"
-msgid "NINE"
-msgstr "NINE"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.D0Tdbd"
-msgid "TEN"
-msgstr "TEN"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.2VfxJt"
-msgid "ELEVEN"
-msgstr "ELEVEN"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.acgVM-"
-msgid "TWELVE"
-msgstr "TWELVE"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.uw_bnO"
-msgid "THIRTEEN"
-msgstr "THIRTEEN"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.V4Cn3L"
-msgid "FOURTEEN"
-msgstr "FOURTEEN"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.VUx22I"
-msgid "FIFTEEN"
-msgstr "FIFTEEN"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.VvhbHv"
-msgid "SIXTEEN"
-msgstr "SIXTEEN"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.lnFMfq"
-msgid "SEVENTEEN"
-msgstr "SEVENTEEN"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.nRGIw3"
-msgid "EIGHTEEN"
-msgstr "EIGHTEEN"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.IRpFs1"
-msgid "NINETEEN"
-msgstr "NINETEEN"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.A9SywT"
-msgid "TWENTY"
-msgstr "TWENTY"
-
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.nm-yce"
+msgctxt "card_play"
 msgid "PLAY ON AN ACTIVE PLAYER"
 msgstr "PLAY ON AN ACTIVE PLAYER"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.mfDLmn"
+msgctxt "card_save"
 msgid "SAVE THIS CARD UNTIL NEEDED"
 msgstr "SAVE THIS CARD UNTIL NEEDED"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.n2uOzU"
+msgctxt "card_second"
 msgid "SECOND"
 msgstr "SECOND"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.uGKkSN"
+msgctxt "card_chance"
 msgid "CHANCE"
 msgstr "CHANCE"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.f-bSw4"
+msgctxt "card_instant"
 msgid "INSTANT"
 msgstr "INSTANT"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.6M6q_0"
+msgctxt "card_action"
 msgid "ACTION"
 msgstr "ACTION"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.LhDRin"
+msgctxt "card_flip"
 msgid "FLIP"
 msgstr "FLIP"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.f-cLL5"
+msgctxt "card_3"
+msgid "THREE"
+msgstr "THREE"
+
+msgctxt "card_freeze"
 msgid "FREEZE"
 msgstr "FREEZE"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.ZHccEc"
+msgctxt "card_double"
 msgid "×2"
 msgstr "×2"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.G5qKtr"
+msgctxt "card_plus"
 msgid "+{value}"
 msgstr "+{value}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.vKToVR"
+msgctxt "card_double_tip"
 msgid "×2 THE SUM OF YOUR NUMBER CARDS"
 msgstr "×2 THE SUM OF YOUR NUMBER CARDS"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.9-ji51"
+msgctxt "card_plus_tip"
 msgid "+{value} THE SUM OF YOUR NUMBER CARDS"
 msgstr "+{value} THE SUM OF YOUR NUMBER CARDS"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.kFkPWB"
+msgctxt "card_0"
+msgid "ZERO"
+msgstr "ZERO"
+
+msgctxt "card_1"
+msgid "ONE"
+msgstr "ONE"
+
+msgctxt "card_2"
+msgid "TWO"
+msgstr "TWO"
+
+msgctxt "card_4"
+msgid "FOUR"
+msgstr "FOUR"
+
+msgctxt "card_5"
+msgid "FIVE"
+msgstr "FIVE"
+
+msgctxt "card_6"
+msgid "SIX"
+msgstr "SIX"
+
+msgctxt "card_7"
+msgid "SEVEN"
+msgstr "SEVEN"
+
+msgctxt "card_8"
+msgid "EIGHT"
+msgstr "EIGHT"
+
+msgctxt "card_9"
+msgid "NINE"
+msgstr "NINE"
+
+msgctxt "card_10"
+msgid "TEN"
+msgstr "TEN"
+
+msgctxt "card_11"
+msgid "ELEVEN"
+msgstr "ELEVEN"
+
+msgctxt "card_12"
+msgid "TWELVE"
+msgstr "TWELVE"
+
+msgctxt "card_13"
+msgid "THIRTEEN"
+msgstr "THIRTEEN"
+
+msgctxt "card_14"
+msgid "FOURTEEN"
+msgstr "FOURTEEN"
+
+msgctxt "card_15"
+msgid "FIFTEEN"
+msgstr "FIFTEEN"
+
+msgctxt "card_16"
+msgid "SIXTEEN"
+msgstr "SIXTEEN"
+
+msgctxt "card_17"
+msgid "SEVENTEEN"
+msgstr "SEVENTEEN"
+
+msgctxt "card_18"
+msgid "EIGHTEEN"
+msgstr "EIGHTEEN"
+
+msgctxt "card_19"
+msgid "NINETEEN"
+msgstr "NINETEEN"
+
+msgctxt "card_20"
+msgid "TWENTY"
+msgstr "TWENTY"
+
+msgctxt "card_number_kind"
 msgid "Number"
 msgstr "Number"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.saDFoR"
+msgctxt "card_bonus_kind"
 msgid "Bonus"
 msgstr "Bonus"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.QlsDcr"
+msgctxt "card_action_kind"
 msgid "Action"
 msgstr "Action"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.85hyTu"
+msgctxt "card_flip_three"
 msgid "Flip Three"
 msgstr "Flip Three"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.EgadwQ"
+msgctxt "card_freeze_name"
 msgid "Freeze"
 msgstr "Freeze"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.NY9djt"
+msgctxt "card_second_chance"
 msgid "Second Chance"
 msgstr "Second Chance"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Cards.CuXNi7"
+msgctxt "card_label"
 msgid "No. {label}"
 msgstr "No. {label}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.GY8bVw"
+msgctxt "settings_failure"
 msgid "Could not update game settings."
 msgstr "Could not update game settings."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.HJEJo0"
+msgctxt "settings_classic"
 msgid "Classic"
 msgstr "Classic"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.fUDl2h"
+msgctxt "settings_extended"
 msgid "Extended"
 msgstr "Extended"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.59CWbw"
+msgctxt "settings_big_table"
 msgid "Big Table"
 msgstr "Big Table"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.V5yUQX"
+msgctxt "settings_classic_tip"
 msgid "Official baseline. Best for 2-4 players."
 msgstr "Official baseline. Best for 2-4 players."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.fkQcQo"
+msgctxt "settings_extended_tip"
 msgid "Better for 4-5 players. More cards and a slightly longer match."
 msgstr "Better for 4-5 players. More cards and a slightly longer match."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.12G277"
+msgctxt "settings_big_table_tip"
 msgid "Better for 6+ players. Larger deck, higher ceiling, longer match."
 msgstr "Better for 6+ players. Larger deck, higher ceiling, longer match."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.LlUFYE"
+msgctxt "settings_recommended_for"
 msgid "Recommended for this lobby: {preset}"
 msgstr "Recommended for this lobby: {preset}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.VKfWR3"
+msgctxt "settings_recommended"
 msgid "Recommended"
 msgstr "Recommended"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.3Rx6Qo"
+msgctxt "settings_advanced"
 msgid "Advanced"
 msgstr "Advanced"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.37dv3i"
+msgctxt "settings_target"
 msgid "Points to win"
 msgstr "Points to win"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.zM-PPA"
+msgctxt "settings_max"
 msgid "Max number card"
 msgstr "Max number card"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.gAhnbT"
-msgid "Cards will include numbers 0-{maxNumberCardValue}. Modifiers will go up to +{maxModifierValue}, plus x2."
-msgstr "Cards will include numbers 0-{maxNumberCardValue}. Modifiers will go up to +{maxModifierValue}, plus x2."
+msgctxt "settings_deck"
+msgid "Cards will include numbers 0-{max_number_card_value}. Modifiers will go up to +{max_modifier_value}, plus x2."
+msgstr "Cards will include numbers 0-{max_number_card_value}. Modifiers will go up to +{max_modifier_value}, plus x2."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.ixKAYF"
+msgctxt "settings_title"
 msgid "Game settings"
 msgstr "Game settings"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.oL0rU6"
+msgctxt "settings_locked"
 msgid "Locked"
 msgstr "Locked"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.d9iNyj"
+msgctxt "settings_cards"
 msgid "Cards"
 msgstr "Cards"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.BIAFqd"
+msgctxt "settings_modifiers"
 msgid "Modifiers"
 msgstr "Modifiers"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameSettings.mrOnjM"
+msgctxt "settings_mode"
 msgid "Mode"
 msgstr "Mode"
 
-#: game/ui/_generated/messages.ts
-msgctxt "StartGameButton.-bi6ia"
+msgctxt "start_failure"
 msgid "Could not start the game."
 msgstr "Could not start the game."
 
-#: game/ui/_generated/messages.ts
-msgctxt "StartGameButton.3qXa2f"
+msgctxt "start_pending"
 msgid "Starting..."
 msgstr "Starting..."
 
-#: game/ui/_generated/messages.ts
-msgctxt "StartGameButton.MxeQIj"
+msgctxt "start_start"
 msgid "Start Game"
 msgstr "Start Game"
 
-#: game/ui/_generated/messages.ts
-msgctxt "LobbyCodeDisplay.vaiSyy"
+msgctxt "copy_label"
 msgid "Lobby code"
 msgstr "Lobby code"
 
-#: game/ui/_generated/messages.ts
-msgctxt "LobbyCodeDisplay.p556q3"
+msgctxt "copy_copied"
 msgid "Copied"
 msgstr "Copied"
 
-#: game/ui/_generated/messages.ts
-msgctxt "LobbyCodeDisplay.NilGOF"
+msgctxt "copy_success"
 msgid "Lobby code copied!"
 msgstr "Lobby code copied!"
 
-#: game/ui/_generated/messages.ts
-msgctxt "LobbyCodeDisplay.acjeOD"
+msgctxt "copy_failed"
 msgid "Could not copy the code."
 msgstr "Could not copy the code."
 
-#: game/ui/_generated/messages.ts
-msgctxt "LobbyCodeDisplay.EDsZqf"
+msgctxt "copy_manual"
 msgid "Select and copy this code"
 msgstr "Select and copy this code"
 
-#: game/ui/_generated/messages.ts
-msgctxt "LobbyCodeDisplay.4l6vz1"
+msgctxt "copy_copy"
 msgid "Copy"
 msgstr "Copy"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.1AGL1r"
+msgctxt "score_player"
 msgid "Player"
 msgstr "Player"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.YL6Hqs"
+msgctxt "score_numbers"
 msgid "Numbers"
 msgstr "Numbers"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.ZHccEc"
+msgctxt "score_double"
 msgid "×2"
 msgstr "×2"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.saDFoR"
+msgctxt "score_bonus"
 msgid "Bonus"
 msgstr "Bonus"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.a05Y4b"
+msgctxt "score_flip"
 msgid "flip-x"
 msgstr "flip-x"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.r_zRQo"
+msgctxt "score_total"
 msgid "Round total"
 msgstr "Round total"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.a5msuh"
+msgctxt "score_yes"
 msgid "Yes"
 msgstr "Yes"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.oUWADl"
+msgctxt "score_no"
 msgid "No"
 msgstr "No"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.WARKS0"
+msgctxt "score_multiplied"
 msgid "Multiplier: ×2"
 msgstr "Multiplier: ×2"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.FhJo1X"
+msgctxt "score_plain"
 msgid "Multiplier: none"
 msgstr "Multiplier: none"
 
-#: game/ui/_generated/messages.ts
-msgctxt "ScoreSummary.dsdNpr"
+msgctxt "score_final"
 msgid "Final round score: {score}"
 msgstr "Final round score: {score}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.tTQZXr"
+msgctxt "history_title"
 msgid "Score by round"
 msgstr "Score by round"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.Lkc2Am"
+msgctxt "history_breakdown"
 msgid "Current round breakdown"
 msgstr "Current round breakdown"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.96Ao_m"
+msgctxt "history_help"
 msgid "Detailed scoring for the active or most recently completed round."
 msgstr "Detailed scoring for the active or most recently completed round."
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.Ac7AIs"
+msgctxt "history_intro"
 msgid "Track the running total, the gain from each round, and who is closing in on the target score."
 msgstr "Track the running total, the gain from each round, and who is closing in on the target score."
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.1sMKRw"
+msgctxt "history_empty"
 msgid "No rounds to show yet. Live history appears as soon as the first round starts."
 msgstr "No rounds to show yet. Live history appears as soon as the first round starts."
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.1AGL1r"
+msgctxt "history_player"
 msgid "Player"
 msgstr "Player"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.wwlk_j"
+msgctxt "history_projected"
 msgid "R{round}*"
 msgstr "R{round}*"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.CIxt1U"
+msgctxt "history_round"
 msgid "R{round}"
 msgstr "R{round}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.Dn82AL"
+msgctxt "history_live"
 msgid "Live"
 msgstr "Live"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.kCDXlq"
+msgctxt "history_seat"
 msgid "Seat {seat}"
 msgstr "Seat {seat}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.H-vBOj"
+msgctxt "history_winner"
 msgid "Winner"
 msgstr "Winner"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.eGMVxz"
+msgctxt "history_reached"
 msgid "Target reached"
 msgstr "Target reached"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.h0NFb4"
+msgctxt "history_remaining"
 msgid "{points} to target"
 msgstr "{points} to target"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.yw99BZ"
+msgctxt "history_cell"
 msgid "{player}, {round}. Total {total}, round +{gain}. {status}"
 msgstr "{player}, {round}. Total {total}, round +{gain}. {status}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "RoundHistory.KGEmZH"
+msgctxt "history_gain"
 msgid "Gain {gain}"
 msgstr "Gain {gain}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.lbABe3"
+msgctxt "turn_hit"
 msgid "Hit for {name}"
 msgstr "Hit for {name}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.bw08-c"
+msgctxt "turn_stay"
 msgid "Stay for {name}"
 msgstr "Stay for {name}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.PUQyyG"
+msgctxt "turn_draw"
 msgid "Draw ({count})"
 msgstr "Draw ({count})"
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.V67QH_"
+msgctxt "turn_drawing"
 msgid "Drawing..."
 msgstr "Drawing..."
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.z3gAR5"
+msgctxt "turn_staying"
 msgid "Staying..."
 msgstr "Staying..."
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.gkK9tw"
+msgctxt "turn_next"
 msgid "Start next round"
 msgstr "Start next round"
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.zNaDqb"
+msgctxt "turn_join"
 msgid "Join the game from this device to play."
 msgstr "Join the game from this device to play."
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.Y1J46T"
+msgctxt "turn_wait"
 msgid "Waiting for {name}."
 msgstr "Waiting for {name}."
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.AnLRFx"
+msgctxt "turn_choose"
 msgid "Click a player lane to select target"
 msgstr "Click a player lane to select target"
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.RpSV9W"
+msgctxt "turn_freeze"
 msgid "Choose who banks their points and freezes out of the round."
 msgstr "Choose who banks their points and freezes out of the round."
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.7J5JOV"
+msgctxt "turn_flip"
 msgid "Choose who must keep drawing until three cards resolve."
 msgstr "Choose who must keep drawing until three cards resolve."
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.nsOvDk"
+msgctxt "turn_freezing"
 msgid "Freeze being resolved..."
 msgstr "Freeze being resolved..."
 
-#: game/ui/_generated/messages.ts
-msgctxt "TurnControls.4o5bSn"
+msgctxt "turn_flipping"
 msgid "Flip 3 being resolved..."
 msgstr "Flip 3 being resolved..."
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.1PCThj"
+msgctxt "lane_busted"
 msgid "Busted"
 msgstr "Busted"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.g7If5t"
+msgctxt "lane_banked"
 msgid "Banked"
 msgstr "Banked"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.rzZR_J"
+msgctxt "lane_frozen"
 msgid "Frozen"
 msgstr "Frozen"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.ERnpdU"
+msgctxt "lane_scored"
 msgid "Scored"
 msgstr "Scored"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.dZd8H_"
+msgctxt "lane_waiting"
 msgid "Waiting"
 msgstr "Waiting"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.xbovKX"
+msgctxt "lane_dealer"
 msgid "Dealer"
 msgstr "Dealer"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.kJ5W29"
+msgctxt "lane_you"
 msgid "You"
 msgstr "You"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.ccU6l_"
+msgctxt "lane_online"
 msgid "Online"
 msgstr "Online"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.ErxWra"
+msgctxt "lane_self"
 msgid "Self"
 msgstr "Self"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.YDkqMJ"
+msgctxt "lane_incoming"
 msgid "Incoming"
 msgstr "Incoming"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.oZTIL7"
+msgctxt "lane_draw"
 msgid "{count} to draw"
 msgstr "{count} to draw"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.yb45j-"
+msgctxt "lane_total"
 msgid "Total score {score}"
 msgstr "Total score {score}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.PL2m0r"
+msgctxt "lane_risk"
 msgid "Points at risk"
 msgstr "Points at risk"
 
-#: game/ui/_generated/messages.ts
-msgctxt "PlayerLane.EVPZb7"
+msgctxt "lane_target"
 msgid "Select {name} as target"
 msgstr "Select {name} as target"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.LdEa65"
+msgctxt "table_hand"
 msgid "Your hand"
 msgstr "Your hand"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.xIIQHE"
+msgctxt "table_actions"
 msgid "Turn actions"
 msgstr "Turn actions"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.6naKDD"
+msgctxt "table_won"
 msgid "You win the match with {points} points!"
 msgstr "You win the match with {points} points!"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.bUO4OT"
+msgctxt "table_winner"
 msgid "{name} wins the match with {points} points!"
 msgstr "{name} wins the match with {points} points!"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.wTfot7"
+msgctxt "table_over"
 msgid "The match is over."
 msgstr "The match is over."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.KAmBEa"
+msgctxt "table_scored"
 msgid "The round is scored and ready for the next deal."
 msgstr "The round is scored and ready for the next deal."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.ujJps_"
+msgctxt "table_deciding"
 msgid "{name} is deciding whether to push or bank points."
 msgstr "{name} is deciding whether to push or bank points."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.NQ4jqL"
+msgctxt "table_waiting"
 msgid "Waiting for the next resolution."
 msgstr "Waiting for the next resolution."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.FFCYOk"
+msgctxt "table_title"
 msgid "Match {id}"
 msgstr "Match {id}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.zXFNiG"
+msgctxt "table_setup"
 msgid "setup"
 msgstr "setup"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.NhDwgx"
+msgctxt "table_in_progress"
 msgid "in progress"
 msgstr "in progress"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.fT7uau"
+msgctxt "table_completed"
 msgid "completed"
 msgstr "completed"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.O7eTPh"
+msgctxt "table_race"
 msgid "Round {round} of a race to {target} points."
 msgstr "Round {round} of a race to {target} points."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.AAwp4y"
+msgctxt "table_dealer"
 msgid "Dealer position {n}"
 msgstr "Dealer position {n}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.3tDMEL"
+msgctxt "table_winner_name"
 msgid "Winner: {name}"
 msgstr "Winner: {name}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.3iKhP_"
+msgctxt "table_turn"
 msgid "Turn: {name}"
 msgstr "Turn: {name}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.S8snIe"
+msgctxt "table_updating"
 msgid "Updating"
 msgstr "Updating"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.tmQt4O"
+msgctxt "table_call"
 msgid "Table call"
 msgstr "Table call"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.X4CyH-"
+msgctxt "table_viewer"
 msgid "You are playing as {name}"
 msgstr "You are playing as {name}"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.YJbbeg"
+msgctxt "table_observer"
 msgid "Join this game on this device to take turns."
 msgstr "Join this game on this device to take turns."
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.9kxP3A"
+msgctxt "table_latest"
 msgid "Latest resolution"
 msgstr "Latest resolution"
 
-#: game/ui/_generated/messages.ts
-msgctxt "GameTable.cwn2Os"
+msgctxt "table_opponents"
 msgid "Opponents"
 msgstr "Opponents"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.n3XQ56"
+msgctxt "event_none"
 msgid "No table event has been logged yet."
 msgstr "No table event has been logged yet."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.clmNx1"
+msgctxt "event_pending_action"
 msgid "{action} is waiting for a target."
 msgstr "{action} is waiting for a target."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.bnpqEZ"
+msgctxt "event_second_chance_used"
 msgid "Second Chance discarded duplicate {duplicate} instead of busting the player."
 msgstr "Second Chance discarded duplicate {duplicate} instead of busting the player."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.x_lXI2"
+msgctxt "event_freeze_applied"
 msgid "Frozen! Points banked and out of round."
 msgstr "Frozen! Points banked and out of round."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.UoWhml"
-msgid "Flip Three targeted! {cardsRemaining} cards to draw."
-msgstr "Flip Three targeted! {cardsRemaining} cards to draw."
+msgctxt "event_flip_three_targeted"
+msgid "Flip Three targeted! {cards_remaining} cards to draw."
+msgstr "Flip Three targeted! {cards_remaining} cards to draw."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.ZNBdfc"
+msgctxt "event_flip3_hit"
 msgid "Card drawn."
 msgstr "Card drawn."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.wHj0UW"
+msgctxt "event_flip3_completed"
 msgid "Flip Three completed!"
 msgstr "Flip Three completed!"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.8JaGCV"
+msgctxt "event_deferred_action"
 msgid "{action} was queued until Flip Three finished."
 msgstr "{action} was queued until Flip Three finished."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.LNzm00"
+msgctxt "event_duplicate_bust"
 msgid "Drew duplicate {duplicate} — bust!"
 msgstr "Drew duplicate {duplicate} — bust!"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.X60ieB"
-msgid "Revealed number {numberValue}."
-msgstr "Revealed number {numberValue}."
+msgctxt "event_number_drawn"
+msgid "Revealed number {number_value}."
+msgstr "Revealed number {number_value}."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.eANbvI"
+msgctxt "event_flip7"
 msgid "Triggered flip-x!"
 msgstr "Triggered flip-x!"
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.ZXUvmt"
+msgctxt "event_modifier_drawn"
 msgid "Player revealed modifier {modifier}."
 msgstr "Player revealed modifier {modifier}."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.dj_dbV"
+msgctxt "event_second_chance_held"
 msgid "Player stored a Second Chance card."
 msgstr "Player stored a Second Chance card."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.-CKJl0"
+msgctxt "event_second_chance_discarded"
 msgid "Extra Second Chance was discarded because no eligible recipient existed."
 msgstr "Extra Second Chance was discarded because no eligible recipient existed."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.QVcG3z"
+msgctxt "event_second_chance_passed"
 msgid "Extra Second Chance was passed to another active player."
 msgstr "Extra Second Chance was passed to another active player."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.sJ49hX"
+msgctxt "event_initial_deal"
 msgid "Initial deal revealed {card} for the player."
 msgstr "Initial deal revealed {card} for the player."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.oWAQo9"
+msgctxt "event_stay"
 msgid "Stayed and banked points."
 msgstr "Stayed and banked points."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.M-Ftwj"
+msgctxt "event_hit"
 msgid "Hit and revealed {card}."
 msgstr "Hit and revealed {card}."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Events.1rq-xO"
+msgctxt "event_round_scored"
 msgid "Round scored at {score} points."
 msgstr "Round scored at {score} points."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.9dWNPy"
+msgctxt "error_match_not_found"
 msgid "Match not found."
 msgstr "Match not found."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.Fvxzoz"
+msgctxt "error_invalid_turn"
 msgid "It is not your turn or the turn is invalid."
 msgstr "It is not your turn or the turn is invalid."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.wJ0Yml"
+msgctxt "error_invalid_action"
 msgid "That action is not valid right now."
 msgstr "That action is not valid right now."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.Mv-3D4"
+msgctxt "error_invalid_target"
 msgid "That target is not allowed."
 msgstr "That target is not allowed."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.IqCrTE"
+msgctxt "error_deck_exhausted"
 msgid "No cards are left to draw. Every card is in front of a player."
 msgstr "No cards are left to draw. Every card is in front of a player."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.pGqwhk"
+msgctxt "error_invalid_host_name"
 msgid "Enter a valid host name."
 msgstr "Enter a valid host name."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.E6zsGk"
+msgctxt "error_invalid_game_settings"
 msgid "Choose valid game settings."
 msgstr "Choose valid game settings."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.oOGuVP"
+msgctxt "error_lobby_code_unavailable"
 msgid "Could not assign a lobby code. Try again."
 msgstr "Could not assign a lobby code. Try again."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.CtWb7v"
+msgctxt "error_lobby_not_found"
 msgid "No lobby found for that code."
 msgstr "No lobby found for that code."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.lrSs1M"
+msgctxt "error_invalid_player_name"
 msgid "Enter a valid player name."
 msgstr "Enter a valid player name."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.H06hB4"
+msgctxt "error_name_already_taken"
 msgid "That name is already taken at this table."
 msgstr "That name is already taken at this table."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.VjKEMs"
+msgctxt "error_invalid_player_color"
 msgid "Choose a valid player color."
 msgstr "Choose a valid player color."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.APS6id"
+msgctxt "error_player_color_already_taken"
 msgid "That player color is already taken at this table."
 msgstr "That player color is already taken at this table."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.YbrPvm"
+msgctxt "error_not_host"
 msgid "Only the host can do that."
 msgstr "Only the host can do that."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.pgu2Sq"
+msgctxt "error_insufficient_players"
 msgid "At least two players need to join before the game can start."
 msgstr "At least two players need to join before the game can start."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.tNaxmV"
+msgctxt "error_player_not_joined"
 msgid "Join the game first."
 msgstr "Join the game first."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.0Io_Ea"
+msgctxt "error_rate_limited"
 msgid "Too many attempts. Please wait a moment and try again."
 msgstr "Too many attempts. Please wait a moment and try again."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.xzMfga"
+msgctxt "error_invalid_match_state"
 msgid "This action is not allowed in the current match state."
 msgstr "This action is not allowed in the current match state."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.vQlGum"
+msgctxt "error_stale_game_state"
 msgid "The game changed, so your table was updated."
 msgstr "The game changed, so your table was updated."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.Wk0ALV"
+msgctxt "error_invalid_confirmation"
 msgid "Invalid confirmation."
 msgstr "Invalid confirmation."
 
-#: game/ui/_generated/messages.ts
-msgctxt "Errors.chhyZl"
+msgctxt "error_action_failed"
 msgid "Game action failed."
 msgstr "Game action failed."
 
-#: shared/connectivity/offline-feedback.tsx
-msgctxt "Connectivity.xEhFzj"
+msgctxt "enter_name"
+msgid "Please enter your name."
+msgstr "Please enter your name."
+
+msgctxt "long_name"
+msgid "Name must be 20 characters or less."
+msgstr "Name must be 20 characters or less."
+
+msgctxt "invalid_code"
+msgid "Please enter a 4-character code."
+msgstr "Please enter a 4-character code."
+
+msgctxt "offline"
 msgid "You're offline. Pending requests will retry when you're back online."
 msgstr "You're offline. Pending requests will retry when you're back online."
 
-#: shared/connectivity/offline-feedback.tsx
-msgctxt "Connectivity.P-JCzG"
+msgctxt "connecting"
 msgid "Waiting for connection…"
 msgstr "Waiting for connection…"
 
-#: shared/language-switcher.tsx
-msgctxt "LanguageSwitcher.y1Z3or"
+msgctxt "language"
 msgid "Language"
 msgstr "Language"
 
-#: shared/language-switcher.tsx
-msgctxt "LanguageSwitcher.WkrNSk"
+msgctxt "english"
 msgid "English"
 msgstr "English"
 
-#: shared/language-switcher.tsx
-msgctxt "LanguageSwitcher.dX8jTq"
+msgctxt "spanish"
 msgid "Español"
 msgstr "Español"
+
+msgctxt "go_home"
+msgid "Go home"
+msgstr "Go home"
+
+msgctxt "build_link"
+msgid "View build {sha} on GitHub"
+msgstr "View build {sha} on GitHub"
+
+msgctxt "missing"
+msgid "The requested match is unavailable or has not been created yet."
+msgstr "The requested match is unavailable or has not been created yet."
+
+msgctxt "loading"
+msgid "Loading…"
+msgstr "Loading…"
+
+msgctxt "preparing"
+msgid "Creating…"
+msgstr "Creating…"
+
+msgctxt "joining"
+msgid "Joining…"
+msgstr "Joining…"
+
+msgctxt "guest"
+msgid "Guest"
+msgstr "Guest"
+
+msgctxt "seats"
+msgid "Players"
+msgstr "Players"
+
+msgctxt "host"
+msgid "Host"
+msgstr "Host"
+
+msgctxt "custom"
+msgid "Custom"
+msgstr "Custom"
+
+msgctxt "unavailable"
+msgid "Offline"
+msgstr "Offline"
+
+msgctxt "range"
+msgid "+2 to +{maximum}, x2"
+msgstr "+2 to +{maximum}, x2"
+
+msgctxt "facedown"
+msgid "Face-down card"
+msgstr "Face-down card"
+
+msgctxt "join_later"
+msgid "You’ll play from the next round."
+msgstr "You’ll play from the next round."
+
+msgctxt "wait_start"
+msgid "Waiting for the host to start the game."
+msgstr "Waiting for the host to start the game."
+
+msgctxt "live_scores"
+msgid "Projected score for the current round"
+msgstr "Projected score for the current round"
+
+msgctxt "rules"
+msgid "How to play"
+msgstr "How to play"
+
+msgctxt "rules_draw"
+msgid "Hit to add a card or stay to keep your points. A repeated number costs you the round unless you have a Second Chance."
+msgstr "Hit to add a card or stay to keep your points. A repeated number costs you the round unless you have a Second Chance."
+
+msgctxt "rules_actions"
+msgid "Freeze banks a player’s points. Flip Three makes them draw three times. You may choose yourself for either action."
+msgstr "Freeze banks a player’s points. Flip Three makes them draw three times. You may choose yourself for either action."
+
+msgctxt "rules_score"
+msgid "Double the number cards with ×2, then add bonuses. Seven different numbers end the round immediately and earn 15 extra points."
+msgstr "Double the number cards with ×2, then add bonuses. Seven different numbers end the round immediately and earn 15 extra points."
+
+msgctxt "rules_win"
+msgid "Finish a round at or above the target with the highest score to win. A tie means another round."
+msgstr "Finish a round at or above the target with the highest score to win. A tie means another round."
+
+msgctxt "selected"
+msgid "Selected"
+msgstr "Selected"
+
+msgctxt "deck_empty"
+msgid "No cards left. Stay to bank your points."
+msgstr "No cards left. Stay to bank your points."
+
+msgctxt "session_changed"
+msgid "Your player session changed. The table was refreshed."
+msgstr "Your player session changed. The table was refreshed."
+
+msgctxt "skip_actions"
+msgid "Skip to turn actions"
+msgstr "Skip to turn actions"
+
+msgctxt "table_players"
+msgid "Players at this table"
+msgstr "Players at this table"
+
+msgctxt "copy_pending"
+msgid "Copying…"
+msgstr "Copying…"
+
+msgctxt "extra_draw"
+msgid "Draws remaining"
+msgstr "Draws remaining"
+
+msgctxt "join_wait"
+msgid "Checking colors…"
+msgstr "Checking colors…"
+
+msgctxt "round_number"
+msgid "Round {round}"
+msgstr "Round {round}"
+
+msgctxt "next_pending"
+msgid "Dealing…"
+msgstr "Dealing…"
+
+msgctxt "tie"
+msgid "Tied at the top. Play another round."
+msgstr "Tied at the top. Play another round."
+
+msgctxt "round_win"
+msgid "Seven different numbers!"
+msgstr "Seven different numbers!"
+
+msgctxt "player_full"
+msgid "No seats left at this table."
+msgstr "No seats left at this table."
+
+msgctxt "player_wait"
+msgid "Waiting for another player"
+msgstr "Waiting for another player"
+
+msgctxt "reload"
+msgid "Reload"
+msgstr "Reload"
+
+msgctxt "other_player"
+msgid "{name} chooses a target."
+msgstr "{name} chooses a target."
+
+msgctxt "color_cyan"
+msgid "Cyan"
+msgstr "Cyan"
+
+msgctxt "color_mint"
+msgid "Mint"
+msgstr "Mint"
+
+msgctxt "color_emerald"
+msgid "Emerald"
+msgstr "Emerald"
+
+msgctxt "color_lime"
+msgid "Lime"
+msgstr "Lime"
+
+msgctxt "color_yellow"
+msgid "Yellow"
+msgstr "Yellow"
+
+msgctxt "color_amber"
+msgid "Amber"
+msgstr "Amber"
+
+msgctxt "color_orange"
+msgid "Orange"
+msgstr "Orange"
+
+msgctxt "color_coral"
+msgid "Coral"
+msgstr "Coral"
+
+msgctxt "color_rose"
+msgid "Rose"
+msgstr "Rose"
+
+msgctxt "color_pink"
+msgid "Pink"
+msgstr "Pink"
+
+msgctxt "color_fuchsia"
+msgid "Fuchsia"
+msgstr "Fuchsia"
+
+msgctxt "color_purple"
+msgid "Purple"
+msgstr "Purple"
+
+msgctxt "color_violet"
+msgid "Violet"
+msgstr "Violet"
+
+msgctxt "color_indigo"
+msgid "Indigo"
+msgstr "Indigo"
+
+msgctxt "color_blue"
+msgid "Blue"
+msgstr "Blue"
+
+msgctxt "color_sky"
+msgid "Sky"
+msgstr "Sky"
+
+msgctxt "color_teal"
+msgid "Teal"
+msgstr "Teal"
+
+msgctxt "color_slate"
+msgid "Slate"
+msgstr "Slate"
+
+msgctxt "color_stone"
+msgid "Stone"
+msgstr "Stone"
+
+msgctxt "color_red"
+msgid "Red"
+msgstr "Red"

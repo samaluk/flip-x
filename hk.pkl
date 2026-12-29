@@ -5,87 +5,11 @@ import "package://github.com/jdx/hk/releases/download/v2.19.0/hk@2.19.0#/Builtin
 min_hk_version = "2.19.0"
 fail_fast = false
 
-local format = (Builtins.oxfmt) {
-  batch = true
-  check_list_files = null
-  check = new CommandSpec {
-    command = "pnpm exec vp fmt --check --no-error-on-unmatched-pattern {{files}}"
-    effect = "read"
-  }
-  check_diff = new CommandSpec {
-    command = "hk util format-diff {{files}} -- pnpm exec vp fmt --stdin-filepath {}"
-    effect = "read"
-  }
-  fix = new CommandSpec {
-    command = "pnpm exec vp fmt --write --no-error-on-unmatched-pattern {{files}}"
-    effect = "write"
-  }
-}
-
-// Shared by check, fix, and pre-commit; pre-push keeps its broader checks below.
-steps {
-  ["format"] = format
-  ["lint"] {
-    check = new CommandSpec {
-      command = "pnpm exec vp check --no-fmt"
-      effect = "read"
-    }
-  }
-  ["i18n"] {
-    check = new CommandSpec {
-      command = "pnpm exec vp run i18n:check"
-      effect = "read"
-    }
-  }
-  ["fallow-audit"] {
-    check = new CommandSpec {
-      command = "pnpm exec vp run fallow:staged"
-      effect = "write"
-    }
-  }
-}
-
-local secrets = new Mapping<String, Step> {
+local checks = new Mapping<String, Step> {
   ["secrets"] = Builtins.kingfisher
-}
-
-local push_checks = new Mapping<String, Step> {
-  ["check"] {
+  ["blood"] {
     check = new CommandSpec {
-      command = "pnpm exec vp run check"
-      effect = "read"
-    }
-  }
-  ["fetch"] {
-    check = new CommandSpec {
-      command = "git fetch origin master || true"
-      effect = "read"
-    }
-  }
-  ["react-doctor"] {
-    check = new CommandSpec {
-      command = "pnpm exec vp run react-doctor:changed"
-      effect = "read"
-    }
-    depends = List("fetch")
-  }
-  ["i18n"] {
-    check = new CommandSpec {
-      command = "pnpm exec vp run i18n:check"
-      effect = "read"
-    }
-  }
-  ["fallow"] {
-    check = new CommandSpec {
-      command = "pnpm exec vp run test:coverage && pnpm exec vp run fallow:audit && pnpm exec vp run fallow:full"
-      effect = "write"
-    }
-    depends = List("fetch")
-  }
-  ["design"] {
-    glob = "DESIGN.md"
-    check = new CommandSpec {
-      command = "pnpm exec vp run design:lint"
+      command = "./flipx check"
       effect = "read"
     }
   }
@@ -93,22 +17,18 @@ local push_checks = new Mapping<String, Step> {
 
 hooks {
   ["pre-commit"] {
-    fix = true
-    stage = true
     stash = "git"
+    steps = checks
+  }
+  ["pre-push"] {
     steps {
-      ...secrets
-      ["react-doctor"] {
-        types = List("javascript", "typescript")
+      ["native"] {
         check = new CommandSpec {
-          command = "pnpm exec vp run react-doctor:staged"
+          command = "./flipx test"
           effect = "read"
         }
       }
     }
-  }
-  ["pre-push"] {
-    steps = push_checks
   }
   ["commit-msg"] {
     steps {
@@ -121,8 +41,6 @@ hooks {
     }
   }
   ["check"] {
-    steps {
-      ...secrets
-    }
+    steps = checks
   }
 }

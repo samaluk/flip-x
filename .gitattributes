@@ -1,1 +1,4 @@
-game/engine/_generated/wasm.ts linguist-generated=true -diff
+web/blood-dom.min.js linguist-vendored=true -diff
+browser/catalog.blood linguist-generated=true
+game/engine/rules/casing_data.blood linguist-generated=true
+web/icons.svg linguist-generated=true

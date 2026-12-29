@@ -28,21 +28,15 @@ pub enum EndedBy {
     Unknown,
 }
 
-@derive(std.Json, Copy, Eq, Hash, Show)
-pub enum Resume {
-    @std.Json(rename_all: "snake_case") Dealing,
-    Turns,
-}
-
 /// A player is addressed by position in seat order. `seat_index` is the stored seat number.
-@derive(Eq, Hash, Show)
+@derive(std.Json, Eq, Hash, Show)
 pub struct Seat {
     pub player_id: str,
     pub seat_index: i64,
     pub total_score: i64,
 }
 
-@derive(Eq, Hash, Show)
+@derive(std.Json, Eq, Hash, Show)
 pub struct Hand {
     pub status: Status,
     pub numbers: Vec<Card>,
@@ -55,40 +49,44 @@ pub struct Hand {
     pub bust_card: Option<Card>,
 }
 
-@derive(Eq, Hash, Show)
+@derive(std.Json, Eq, Hash, Show)
 pub struct Pending {
     pub source: u64,
     pub kind: ActionKind,
     pub eligible: Vec<u64>,
-    pub resume: Resume,
 }
 
-@derive(Eq, Hash, Show)
+@derive(std.Json, Copy, Eq, Hash, Show)
 pub struct FlipThree {
     pub source: u64,
     pub target: u64,
     pub remaining: i64,
-    pub deferred: Vec<Card>,
 }
 
-@derive(Eq, Hash, Show)
+@derive(std.Json, Eq, Hash, Show)
+pub struct Assignment {
+    pub source: u64,
+    pub target: u64,
+    pub card: Card,
+}
+
+@derive(std.Json, Eq, Hash, Show)
 pub struct Round {
     pub phase: Phase,
     pub number: i64,
     pub dealer_seat: i64,
     pub draw: Vec<Card>,
     pub discard: Vec<Card>,
-    pub opening_seat: i64,
+    pub dealing: bool,
     pub turn_seat: i64,
     pub active: Option<u64>,
     pub ended_by: EndedBy,
     pub pending: Option<Pending>,
     pub flip3: Option<FlipThree>,
-    /// Ids of action cards still to resolve after a Flip Three, in the order they were drawn.
-    pub set_aside: Vec<str>,
+    pub assigned: Vec<Assignment>,
 }
 
-@derive(Copy, Eq, Hash, Show)
+@derive(std.Json, Copy, Eq, Hash, Show)
 pub enum Happening {
     InitialDeal(Face),
     Hit(Face),
@@ -110,14 +108,14 @@ pub enum Happening {
     RoundScored(i64),
 }
 
-@derive(Copy, Eq, Hash, Show)
+@derive(std.Json, Copy, Eq, Hash, Show)
 pub struct Event {
     pub what: Happening,
     pub actor: u64,
     pub target: Option<u64>,
 }
 
-@derive(Eq, Hash, Show)
+@derive(std.Json, Eq, Hash, Show)
 pub struct Table {
     pub seats: Vec<Seat>,
     pub hands: Vec<Hand>,
@@ -196,11 +194,6 @@ pub fn Table.next_active_seat(t: Table, seat: i64) -> Option<i64> {
         if t.is_active(player) { return .Some(t.seats[player].seat_index) }
     }
     .None
-}
-
-pub fn Table.focus(mut t: Table, player: u64) {
-    t.round.turn_seat = t.seats[player].seat_index
-    t.round.active = .Some(player)
 }
 
 /// Records an event whose actor is also its target.

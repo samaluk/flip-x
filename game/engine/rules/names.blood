@@ -1,10 +1,10 @@
-namespace flipx.wire
+namespace flipx
 
 priv fn field_space(c: std.text.Char) -> bool {
     c == 0xfeff || (c != 0x85 && std.text.is_whitespace(c))
 }
 
-priv fn trim_field(value: str) -> str {
+pub fn trim_field(value: str) -> str {
     let start = value.len()
     let end = value.len()
     for entry in value.char_indices() {
@@ -19,7 +19,7 @@ priv fn trim_field(value: str) -> str {
     value[start..end].clone()
 }
 
-priv fn valid_name(name: str) -> bool {
+pub fn valid_name(name: str) -> bool {
     let units: u64 = 0
     for cp in name.chars() {
         units += if cp > 65535 { 2 } else { 1 }
@@ -80,7 +80,7 @@ priv fn uppercase(value: str) -> str {
     result
 }
 
-priv fn initials(display: str) -> str {
+pub fn initials(display: str) -> str {
     let name = trim_field(display)
     if name.is_empty() { return "?" }
     let first = std.text.next_grapheme(name, 0)

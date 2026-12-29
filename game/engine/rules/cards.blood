@@ -7,20 +7,20 @@ pub enum ActionKind {
     SecondChance,
 }
 
-@derive(Copy, Eq, Hash, Show)
+@derive(std.Json, Copy, Eq, Hash, Show)
 pub enum Modifier {
     Plus(i64),
     Double,
 }
 
-@derive(Copy, Eq, Hash, Show)
+@derive(std.Json, Copy, Eq, Hash, Show)
 pub enum Face {
     Number(i64),
     Modifier(Modifier),
     Action(ActionKind),
 }
 
-@derive(Eq, Hash, Show)
+@derive(std.Json, Eq, Hash, Show)
 pub struct Card {
     pub id: str,
     pub label: str,
