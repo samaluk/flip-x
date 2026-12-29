@@ -1,0 +1,68 @@
+name: Blood
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blood-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# These job names are the status checks used by the master ruleset at cutover.
+jobs:
+  native:
+    name: Blood check, lint & native tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-blood
+
+      - name: Check the runner scripts
+        run: shellcheck blood/flipx blood/scripts/*.sh
+
+      - name: Check sources, catalogs, types and lint
+        run: ./blood/flipx check
+
+      - name: Run native tests and replay recorded shuffles
+        run: ./blood/flipx test
+
+      - name: Verify dependency locks stayed unchanged
+        run: git diff --exit-code -- blood/package.lock blood/toolchain/mise.lock
+
+  chromium:
+    name: Blood Chromium E2E & visual checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CHROMIUM: google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-blood
+
+      - name: Check the runner's Chrome
+        run: '"$CHROMIUM" --version'
+
+      - name: Exercise multiplayer, restart and reconnect
+        run: ./blood/flipx e2e
+
+      - name: Compare fixed tables and screenshots
+        run: ./blood/flipx visual
+
+      - name: Keep screenshots for diagnosis
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blood-screenshots
+          path: blood/dist/screens/*.png
+          if-no-files-found: ignore
+          retention-days: 3

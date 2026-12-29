@@ -1,0 +1,34 @@
+name: Set up Blood
+description: Prepare the native compiler and the locked Blood and WASI toolchain
+
+runs:
+  using: composite
+  steps:
+    - name: Install mise
+      uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      with:
+        version: "2026.12.16"
+        sha256: 18b1203efc742337a38bac69d0ad0e083ac1209c1f0f5ba63d69cce79d5cc3c5
+        install: false
+        cache: false
+        add_shims_to_path: false
+
+    # ./blood/flipx installs Blood and the WASI SDK here with MISE_LOCKED=1.
+    - name: Cache the locked Blood toolchain
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/flip-x/engine-toolchain
+        key: ${{ runner.os }}-${{ runner.arch }}-blood-${{ hashFiles('blood/toolchain/mise.lock') }}
+
+    - name: Select host Clang and LLD
+      shell: bash
+      run: |
+        llvm=/usr/lib/llvm-18/bin
+        if [[ ! -x "$llvm/clang" || ! -x "$llvm/ld.lld" ]]; then
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends clang-18 lld-18
+        fi
+        "$llvm/clang" --version
+        "$llvm/ld.lld" --version
+        echo "$llvm" >> "$GITHUB_PATH"
+        echo "BLOOD_CC=$llvm/clang" >> "$GITHUB_ENV"
