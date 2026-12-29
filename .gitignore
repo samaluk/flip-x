@@ -58,3 +58,4 @@ messages/*.d.json.ts
 # built from game/engine/_generated/wasm.ts for the Worker
 /game/engine/_generated/flipx.wasm
 .wrangler/
+.alchemy/

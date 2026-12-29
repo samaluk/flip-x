@@ -4,7 +4,8 @@ Production already uses the match Worker. For a routine release, follow
 [Deployment](../README.md#deployment). Keep the existing Durable Objects, bindings and secrets.
 Leave the import endpoint disabled. A normal update requires zero data imports.
 
-The procedure below records the one-time transition. Its rollback section applies only to
+The procedure below records the one-time transition. Its Wrangler commands refer to the retired
+configuration at that revision. Its rollback section applies only to
 that transition. Returning to Convex would omit matches and moves saved on Cloudflare.
 
 ## Before
@@ -66,6 +67,7 @@ deployment and its data alone for at least two weeks.
 CI's `Backend & E2E (Convex preview)` now tests the Worker. It keeps its name because the `master` ruleset
 requires it. Rename both together, and consider requiring `Multiplayer interleavings (Tear)` too.
 
-Once nobody needs the way back, delete the Convex project, the GitHub secrets `CONVEX_DEPLOY_KEY`,
-`CONVEX_TEAM_ACCESS_TOKEN` and `POSTHOG_PROJECT_TOKEN`, the variable `CONVEX_TEAM_SLUG`, and
+Once nobody needs the way back, delete the Convex project, the GitHub secrets `CONVEX_DEPLOY_KEY` and
+`CONVEX_TEAM_ACCESS_TOKEN`, the variable `CONVEX_TEAM_SLUG`, and
 `scripts/convex-import`, the import endpoint and `NEXT_PUBLIC_CONVEX_URL` in Vercel.
+Keep `POSTHOG_PROJECT_TOKEN` for Worker analytics after the cutover.

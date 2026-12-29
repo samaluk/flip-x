@@ -2,6 +2,7 @@ import { builtins } from "@anomaly/tear/host/builtins";
 import { js } from "@anomaly/tear/host/js";
 import { cloudflare } from "@anomaly/tear-cloudflare";
 
+import { durableObjects } from "../../scripts/match-worker.mjs";
 import { snapshotFor } from "@/game/application/match-room";
 import type { MatchState } from "@/game/logic/match-state";
 
@@ -45,7 +46,7 @@ export type RoomView = {
 /** The shipped Worker and its Durable Objects. `planted-worker` only differs in a planted trial. */
 export const workerHost = () =>
   cloudflare({
-    wrangler: new URL("../../worker/wrangler.toml", import.meta.url),
+    bindings: Object.entries(durableObjects).map(([name, className]) => ({ name, className })),
     main: new URL("./planted-worker.ts", import.meta.url),
     runtime: builtins(),
     env: ({ urls, bug }) => ({
