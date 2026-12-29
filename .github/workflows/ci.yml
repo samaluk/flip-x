@@ -206,7 +206,20 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-toolchain
       - run: pnpm exec vp run build:worker
+      # A rerun keeps the original SHA. Check inside the deployment lock after building.
+      - name: Check the current master revision
+        id: revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')
+          if [[ "$tip" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping deployment because master has moved to $tip"
+          fi
       - name: Deploy with Alchemy
+        if: steps.revision.outputs.current == 'true'
         run: node alchemy.run.mts
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
