@@ -1,0 +1,58 @@
+namespace server
+
+priv fn valid_origin(origin: str) -> bool {
+    let host = if origin.starts_with("https://") { origin[8..origin.len()] }
+        else if origin.starts_with("http://") { origin[7..origin.len()] }
+        else { return false }
+    if host.is_empty() || host.len() > 260 { return false }
+    for c in host.chars() {
+        if !(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && !(c >= '0' && c <= '9') &&
+            c != '.' && c != '-' && c != ':' && c != '[' && c != ']' { return false }
+    }
+    true
+}
+
+priv fn prefer_spanish(cookie: str, accept: str) -> bool {
+    for pair in cookie.split(";") {
+        if pair.trim() == "NEXT_LOCALE=es" { return true }
+        if pair.trim() == "NEXT_LOCALE=en" { return false }
+    }
+    for language in std.text.ascii_lower_str(accept).split(",") {
+        let base = language.trim().split(";")[0].split("-")
+        if base[0] == "es" { return true }
+        if base[0] == "en" { return false }
+    }
+    false
+}
+
+priv fn page(req: http.Request, public_origin: str, revision: str) -> http.Outcome needs { std.sys.Fs, std.sys.Random } {
+    let host = req.header("Host") ?? return malformed()
+    let origin = if public_origin.is_empty() { "http://$host" } else { public_origin.clone() }
+    if !valid_origin(origin) { return malformed() }
+    let spanish = prefer_spanish(req.header("Cookie") ?? "", req.header("Accept-Language") ?? "")
+    let html = std.sys.Fs.read_text("web/index.html") ?? return unavailable()
+    let token = std.enc.hex_str(std.sys.Random.bytes(32) ?? return unavailable())
+    let params = flipx.Bootstrap { token, origin, spanish, revision: revision.clone() }
+    let boot = std.json.encode(params).replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
+    let document = html.replace("@BOOT@", boot)
+        .replace("@LANG@", if spanish { "es" } else { "en" })
+        .replace("@LOADING@", if spanish { "Cargando…" } else { "Loading…" })
+        .replace("@DESCRIPTION@", if spanish { "Juega a flip-x en una mesa compartida con puntuación en vivo." } else { "Play flip-x at a shared table with live scoring." })
+    .Reply(http.Response.text(200, document).with_content_type("text/html; charset=utf-8"))
+}
+
+priv fn font(name: str) -> http.Outcome needs { std.sys.Fs } {
+    match name {
+        "geist-latin.woff2" | "geist-latin-ext.woff2" | "geist-mono-latin.woff2" | "geist-mono-latin-ext.woff2" =>
+            asset("web/fonts/$name", "font/woff2")
+        _ => .Reply(http.Response.status(404))
+    }
+}
+
+test "page locale honors existing preferences and the authority cannot inject markup or change paths" {
+    assert prefer_spanish("a=b; NEXT_LOCALE=es", "en-US")
+    assert !prefer_spanish("NEXT_LOCALE=en", "es-CL")
+    assert prefer_spanish("", "es-CL,es;q=0.9,en;q=0.8")
+    assert valid_origin("http://127.0.0.1:4317") && valid_origin("https://flip-x.example")
+    assert !valid_origin("https://example.com/\"") && !valid_origin("https://evil@local")
+}

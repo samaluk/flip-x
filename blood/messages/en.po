@@ -1,0 +1,1104 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=utf-8\n"
+
+msgctxt "setup_title"
+msgid "flip-x"
+msgstr "flip-x"
+
+msgctxt "setup_join_subtitle"
+msgid "Enter your name and join the game"
+msgstr "Enter your name and join the game"
+
+msgctxt "setup_create_subtitle"
+msgid "Create a game or join an existing one"
+msgstr "Create a game or join an existing one"
+
+msgctxt "setup_name"
+msgid "Your name"
+msgstr "Your name"
+
+msgctxt "setup_placeholder"
+msgid "Enter your name"
+msgstr "Enter your name"
+
+msgctxt "setup_color"
+msgid "Player color"
+msgstr "Player color"
+
+msgctxt "setup_full"
+msgid "All player colors are taken. This game is full."
+msgstr "All player colors are taken. This game is full."
+
+msgctxt "setup_create"
+msgid "Create New Game"
+msgstr "Create New Game"
+
+msgctxt "setup_or"
+msgid "or"
+msgstr "or"
+
+msgctxt "setup_open"
+msgid "Join Existing Game"
+msgstr "Join Existing Game"
+
+msgctxt "setup_cancel"
+msgid "Cancel"
+msgstr "Cancel"
+
+msgctxt "setup_join"
+msgid "Join Game"
+msgstr "Join Game"
+
+msgctxt "lobby_code"
+msgid "Lobby code"
+msgstr "Lobby code"
+
+msgctxt "lobby_format"
+msgid "Enter 4 characters using A–Z or 0–9."
+msgstr "Enter 4 characters using A–Z or 0–9."
+
+msgctxt "lobby_example"
+msgid "ABCD"
+msgstr "ABCD"
+
+msgctxt "game_load_failure"
+msgid "Could not load the match"
+msgstr "Could not load the match"
+
+msgctxt "game_retry"
+msgid "Try again"
+msgstr "Try again"
+
+msgctxt "game_storage_title"
+msgid "Your player session is unavailable"
+msgstr "Your player session is unavailable"
+
+msgctxt "game_storage_help"
+msgid "Allow site storage in your browser, then try again to keep your seat."
+msgstr "Allow site storage in your browser, then try again to keep your seat."
+
+msgctxt "game_invite"
+msgid "Copy invite link"
+msgstr "Copy invite link"
+
+msgctxt "game_invited"
+msgid "Invite link copied."
+msgstr "Invite link copied."
+
+msgctxt "game_copy_failed"
+msgid "Could not copy the invite link."
+msgstr "Could not copy the invite link."
+
+msgctxt "game_manual"
+msgid "Select and copy this link"
+msgstr "Select and copy this link"
+
+msgctxt "game_join_title"
+msgid "Join the game"
+msgstr "Join the game"
+
+msgctxt "game_join_tip"
+msgid "Enter your name to claim a seat at the table."
+msgstr "Enter your name to claim a seat at the table."
+
+msgctxt "game_name"
+msgid "Your name"
+msgstr "Your name"
+
+msgctxt "game_join"
+msgid "Join Game"
+msgstr "Join Game"
+
+msgctxt "game_color"
+msgid "Player color"
+msgstr "Player color"
+
+msgctxt "card_play"
+msgid "PLAY ON AN ACTIVE PLAYER"
+msgstr "PLAY ON AN ACTIVE PLAYER"
+
+msgctxt "card_save"
+msgid "SAVE THIS CARD UNTIL NEEDED"
+msgstr "SAVE THIS CARD UNTIL NEEDED"
+
+msgctxt "card_second"
+msgid "SECOND"
+msgstr "SECOND"
+
+msgctxt "card_chance"
+msgid "CHANCE"
+msgstr "CHANCE"
+
+msgctxt "card_instant"
+msgid "INSTANT"
+msgstr "INSTANT"
+
+msgctxt "card_action"
+msgid "ACTION"
+msgstr "ACTION"
+
+msgctxt "card_flip"
+msgid "FLIP"
+msgstr "FLIP"
+
+msgctxt "card_3"
+msgid "THREE"
+msgstr "THREE"
+
+msgctxt "card_freeze"
+msgid "FREEZE"
+msgstr "FREEZE"
+
+msgctxt "card_double"
+msgid "×2"
+msgstr "×2"
+
+msgctxt "card_plus"
+msgid "+{value}"
+msgstr "+{value}"
+
+msgctxt "card_double_tip"
+msgid "×2 THE SUM OF YOUR NUMBER CARDS"
+msgstr "×2 THE SUM OF YOUR NUMBER CARDS"
+
+msgctxt "card_plus_tip"
+msgid "+{value} THE SUM OF YOUR NUMBER CARDS"
+msgstr "+{value} THE SUM OF YOUR NUMBER CARDS"
+
+msgctxt "card_0"
+msgid "ZERO"
+msgstr "ZERO"
+
+msgctxt "card_1"
+msgid "ONE"
+msgstr "ONE"
+
+msgctxt "card_2"
+msgid "TWO"
+msgstr "TWO"
+
+msgctxt "card_4"
+msgid "FOUR"
+msgstr "FOUR"
+
+msgctxt "card_5"
+msgid "FIVE"
+msgstr "FIVE"
+
+msgctxt "card_6"
+msgid "SIX"
+msgstr "SIX"
+
+msgctxt "card_7"
+msgid "SEVEN"
+msgstr "SEVEN"
+
+msgctxt "card_8"
+msgid "EIGHT"
+msgstr "EIGHT"
+
+msgctxt "card_9"
+msgid "NINE"
+msgstr "NINE"
+
+msgctxt "card_10"
+msgid "TEN"
+msgstr "TEN"
+
+msgctxt "card_11"
+msgid "ELEVEN"
+msgstr "ELEVEN"
+
+msgctxt "card_12"
+msgid "TWELVE"
+msgstr "TWELVE"
+
+msgctxt "card_13"
+msgid "THIRTEEN"
+msgstr "THIRTEEN"
+
+msgctxt "card_14"
+msgid "FOURTEEN"
+msgstr "FOURTEEN"
+
+msgctxt "card_15"
+msgid "FIFTEEN"
+msgstr "FIFTEEN"
+
+msgctxt "card_16"
+msgid "SIXTEEN"
+msgstr "SIXTEEN"
+
+msgctxt "card_17"
+msgid "SEVENTEEN"
+msgstr "SEVENTEEN"
+
+msgctxt "card_18"
+msgid "EIGHTEEN"
+msgstr "EIGHTEEN"
+
+msgctxt "card_19"
+msgid "NINETEEN"
+msgstr "NINETEEN"
+
+msgctxt "card_20"
+msgid "TWENTY"
+msgstr "TWENTY"
+
+msgctxt "card_number_kind"
+msgid "Number"
+msgstr "Number"
+
+msgctxt "card_bonus_kind"
+msgid "Bonus"
+msgstr "Bonus"
+
+msgctxt "card_action_kind"
+msgid "Action"
+msgstr "Action"
+
+msgctxt "card_flip_three"
+msgid "Flip Three"
+msgstr "Flip Three"
+
+msgctxt "card_freeze_name"
+msgid "Freeze"
+msgstr "Freeze"
+
+msgctxt "card_second_chance"
+msgid "Second Chance"
+msgstr "Second Chance"
+
+msgctxt "card_label"
+msgid "No. {label}"
+msgstr "No. {label}"
+
+msgctxt "settings_failure"
+msgid "Could not update game settings."
+msgstr "Could not update game settings."
+
+msgctxt "settings_classic"
+msgid "Classic"
+msgstr "Classic"
+
+msgctxt "settings_extended"
+msgid "Extended"
+msgstr "Extended"
+
+msgctxt "settings_big_table"
+msgid "Big Table"
+msgstr "Big Table"
+
+msgctxt "settings_classic_tip"
+msgid "Official baseline. Best for 2-4 players."
+msgstr "Official baseline. Best for 2-4 players."
+
+msgctxt "settings_extended_tip"
+msgid "Better for 4-5 players. More cards and a slightly longer match."
+msgstr "Better for 4-5 players. More cards and a slightly longer match."
+
+msgctxt "settings_big_table_tip"
+msgid "Better for 6+ players. Larger deck, higher ceiling, longer match."
+msgstr "Better for 6+ players. Larger deck, higher ceiling, longer match."
+
+msgctxt "settings_recommended_for"
+msgid "Recommended for this lobby: {preset}"
+msgstr "Recommended for this lobby: {preset}"
+
+msgctxt "settings_recommended"
+msgid "Recommended"
+msgstr "Recommended"
+
+msgctxt "settings_advanced"
+msgid "Advanced"
+msgstr "Advanced"
+
+msgctxt "settings_target"
+msgid "Points to win"
+msgstr "Points to win"
+
+msgctxt "settings_max"
+msgid "Max number card"
+msgstr "Max number card"
+
+msgctxt "settings_deck"
+msgid "Cards will include numbers 0-{max_number_card_value}. Modifiers will go up to +{max_modifier_value}, plus x2."
+msgstr "Cards will include numbers 0-{max_number_card_value}. Modifiers will go up to +{max_modifier_value}, plus x2."
+
+msgctxt "settings_title"
+msgid "Game settings"
+msgstr "Game settings"
+
+msgctxt "settings_locked"
+msgid "Locked"
+msgstr "Locked"
+
+msgctxt "settings_cards"
+msgid "Cards"
+msgstr "Cards"
+
+msgctxt "settings_modifiers"
+msgid "Modifiers"
+msgstr "Modifiers"
+
+msgctxt "settings_mode"
+msgid "Mode"
+msgstr "Mode"
+
+msgctxt "start_failure"
+msgid "Could not start the game."
+msgstr "Could not start the game."
+
+msgctxt "start_pending"
+msgid "Starting..."
+msgstr "Starting..."
+
+msgctxt "start_start"
+msgid "Start Game"
+msgstr "Start Game"
+
+msgctxt "copy_label"
+msgid "Lobby code"
+msgstr "Lobby code"
+
+msgctxt "copy_copied"
+msgid "Copied"
+msgstr "Copied"
+
+msgctxt "copy_success"
+msgid "Lobby code copied!"
+msgstr "Lobby code copied!"
+
+msgctxt "copy_failed"
+msgid "Could not copy the code."
+msgstr "Could not copy the code."
+
+msgctxt "copy_manual"
+msgid "Select and copy this code"
+msgstr "Select and copy this code"
+
+msgctxt "copy_copy"
+msgid "Copy"
+msgstr "Copy"
+
+msgctxt "score_player"
+msgid "Player"
+msgstr "Player"
+
+msgctxt "score_numbers"
+msgid "Numbers"
+msgstr "Numbers"
+
+msgctxt "score_double"
+msgid "×2"
+msgstr "×2"
+
+msgctxt "score_bonus"
+msgid "Bonus"
+msgstr "Bonus"
+
+msgctxt "score_flip"
+msgid "flip-x"
+msgstr "flip-x"
+
+msgctxt "score_total"
+msgid "Round total"
+msgstr "Round total"
+
+msgctxt "score_yes"
+msgid "Yes"
+msgstr "Yes"
+
+msgctxt "score_no"
+msgid "No"
+msgstr "No"
+
+msgctxt "score_multiplied"
+msgid "Multiplier: ×2"
+msgstr "Multiplier: ×2"
+
+msgctxt "score_plain"
+msgid "Multiplier: none"
+msgstr "Multiplier: none"
+
+msgctxt "score_final"
+msgid "Final round score: {score}"
+msgstr "Final round score: {score}"
+
+msgctxt "history_title"
+msgid "Score by round"
+msgstr "Score by round"
+
+msgctxt "history_breakdown"
+msgid "Current round breakdown"
+msgstr "Current round breakdown"
+
+msgctxt "history_help"
+msgid "Detailed scoring for the active or most recently completed round."
+msgstr "Detailed scoring for the active or most recently completed round."
+
+msgctxt "history_intro"
+msgid "Track the running total, the gain from each round, and who is closing in on the target score."
+msgstr "Track the running total, the gain from each round, and who is closing in on the target score."
+
+msgctxt "history_empty"
+msgid "No rounds to show yet. Live history appears as soon as the first round starts."
+msgstr "No rounds to show yet. Live history appears as soon as the first round starts."
+
+msgctxt "history_player"
+msgid "Player"
+msgstr "Player"
+
+msgctxt "history_projected"
+msgid "R{round}*"
+msgstr "R{round}*"
+
+msgctxt "history_round"
+msgid "R{round}"
+msgstr "R{round}"
+
+msgctxt "history_live"
+msgid "Live"
+msgstr "Live"
+
+msgctxt "history_seat"
+msgid "Seat {seat}"
+msgstr "Seat {seat}"
+
+msgctxt "history_winner"
+msgid "Winner"
+msgstr "Winner"
+
+msgctxt "history_reached"
+msgid "Target reached"
+msgstr "Target reached"
+
+msgctxt "history_remaining"
+msgid "{points} to target"
+msgstr "{points} to target"
+
+msgctxt "history_cell"
+msgid "{player}, {round}. Total {total}, round +{gain}. {status}"
+msgstr "{player}, {round}. Total {total}, round +{gain}. {status}"
+
+msgctxt "history_gain"
+msgid "Gain {gain}"
+msgstr "Gain {gain}"
+
+msgctxt "turn_hit"
+msgid "Hit for {name}"
+msgstr "Hit for {name}"
+
+msgctxt "turn_stay"
+msgid "Stay for {name}"
+msgstr "Stay for {name}"
+
+msgctxt "turn_draw"
+msgid "Draw ({count})"
+msgstr "Draw ({count})"
+
+msgctxt "turn_drawing"
+msgid "Drawing..."
+msgstr "Drawing..."
+
+msgctxt "turn_staying"
+msgid "Staying..."
+msgstr "Staying..."
+
+msgctxt "turn_next"
+msgid "Start next round"
+msgstr "Start next round"
+
+msgctxt "turn_join"
+msgid "Join the game from this device to play."
+msgstr "Join the game from this device to play."
+
+msgctxt "turn_wait"
+msgid "Waiting for {name}."
+msgstr "Waiting for {name}."
+
+msgctxt "turn_choose"
+msgid "Click a player lane to select target"
+msgstr "Click a player lane to select target"
+
+msgctxt "turn_freeze"
+msgid "Choose who banks their points and freezes out of the round."
+msgstr "Choose who banks their points and freezes out of the round."
+
+msgctxt "turn_flip"
+msgid "Choose who must keep drawing until three cards resolve."
+msgstr "Choose who must keep drawing until three cards resolve."
+
+msgctxt "turn_freezing"
+msgid "Freeze being resolved..."
+msgstr "Freeze being resolved..."
+
+msgctxt "turn_flipping"
+msgid "Flip 3 being resolved..."
+msgstr "Flip 3 being resolved..."
+
+msgctxt "lane_busted"
+msgid "Busted"
+msgstr "Busted"
+
+msgctxt "lane_banked"
+msgid "Banked"
+msgstr "Banked"
+
+msgctxt "lane_frozen"
+msgid "Frozen"
+msgstr "Frozen"
+
+msgctxt "lane_scored"
+msgid "Scored"
+msgstr "Scored"
+
+msgctxt "lane_waiting"
+msgid "Waiting"
+msgstr "Waiting"
+
+msgctxt "lane_dealer"
+msgid "Dealer"
+msgstr "Dealer"
+
+msgctxt "lane_you"
+msgid "You"
+msgstr "You"
+
+msgctxt "lane_online"
+msgid "Online"
+msgstr "Online"
+
+msgctxt "lane_self"
+msgid "Self"
+msgstr "Self"
+
+msgctxt "lane_incoming"
+msgid "Incoming"
+msgstr "Incoming"
+
+msgctxt "lane_draw"
+msgid "{count} to draw"
+msgstr "{count} to draw"
+
+msgctxt "lane_total"
+msgid "Total score {score}"
+msgstr "Total score {score}"
+
+msgctxt "lane_risk"
+msgid "Points at risk"
+msgstr "Points at risk"
+
+msgctxt "lane_target"
+msgid "Select {name} as target"
+msgstr "Select {name} as target"
+
+msgctxt "table_hand"
+msgid "Your hand"
+msgstr "Your hand"
+
+msgctxt "table_actions"
+msgid "Turn actions"
+msgstr "Turn actions"
+
+msgctxt "table_won"
+msgid "You win the match with {points} points!"
+msgstr "You win the match with {points} points!"
+
+msgctxt "table_winner"
+msgid "{name} wins the match with {points} points!"
+msgstr "{name} wins the match with {points} points!"
+
+msgctxt "table_over"
+msgid "The match is over."
+msgstr "The match is over."
+
+msgctxt "table_scored"
+msgid "The round is scored and ready for the next deal."
+msgstr "The round is scored and ready for the next deal."
+
+msgctxt "table_deciding"
+msgid "{name} is deciding whether to push or bank points."
+msgstr "{name} is deciding whether to push or bank points."
+
+msgctxt "table_waiting"
+msgid "Waiting for the next resolution."
+msgstr "Waiting for the next resolution."
+
+msgctxt "table_title"
+msgid "Match {id}"
+msgstr "Match {id}"
+
+msgctxt "table_setup"
+msgid "setup"
+msgstr "setup"
+
+msgctxt "table_in_progress"
+msgid "in progress"
+msgstr "in progress"
+
+msgctxt "table_completed"
+msgid "completed"
+msgstr "completed"
+
+msgctxt "table_race"
+msgid "Round {round} of a race to {target} points."
+msgstr "Round {round} of a race to {target} points."
+
+msgctxt "table_dealer"
+msgid "Dealer position {n}"
+msgstr "Dealer position {n}"
+
+msgctxt "table_winner_name"
+msgid "Winner: {name}"
+msgstr "Winner: {name}"
+
+msgctxt "table_turn"
+msgid "Turn: {name}"
+msgstr "Turn: {name}"
+
+msgctxt "table_updating"
+msgid "Updating"
+msgstr "Updating"
+
+msgctxt "table_call"
+msgid "Table call"
+msgstr "Table call"
+
+msgctxt "table_viewer"
+msgid "You are playing as {name}"
+msgstr "You are playing as {name}"
+
+msgctxt "table_observer"
+msgid "Join this game on this device to take turns."
+msgstr "Join this game on this device to take turns."
+
+msgctxt "table_latest"
+msgid "Latest resolution"
+msgstr "Latest resolution"
+
+msgctxt "table_opponents"
+msgid "Opponents"
+msgstr "Opponents"
+
+msgctxt "event_none"
+msgid "No table event has been logged yet."
+msgstr "No table event has been logged yet."
+
+msgctxt "event_pending_action"
+msgid "{action} is waiting for a target."
+msgstr "{action} is waiting for a target."
+
+msgctxt "event_second_chance_used"
+msgid "Second Chance discarded duplicate {duplicate} instead of busting the player."
+msgstr "Second Chance discarded duplicate {duplicate} instead of busting the player."
+
+msgctxt "event_freeze_applied"
+msgid "Frozen! Points banked and out of round."
+msgstr "Frozen! Points banked and out of round."
+
+msgctxt "event_flip_three_targeted"
+msgid "Flip Three targeted! {cards_remaining} cards to draw."
+msgstr "Flip Three targeted! {cards_remaining} cards to draw."
+
+msgctxt "event_flip3_hit"
+msgid "Card drawn."
+msgstr "Card drawn."
+
+msgctxt "event_flip3_completed"
+msgid "Flip Three completed!"
+msgstr "Flip Three completed!"
+
+msgctxt "event_deferred_action"
+msgid "{action} was queued until Flip Three finished."
+msgstr "{action} was queued until Flip Three finished."
+
+msgctxt "event_duplicate_bust"
+msgid "Drew duplicate {duplicate} — bust!"
+msgstr "Drew duplicate {duplicate} — bust!"
+
+msgctxt "event_number_drawn"
+msgid "Revealed number {number_value}."
+msgstr "Revealed number {number_value}."
+
+msgctxt "event_flip7"
+msgid "Triggered flip-x!"
+msgstr "Triggered flip-x!"
+
+msgctxt "event_modifier_drawn"
+msgid "Player revealed modifier {modifier}."
+msgstr "Player revealed modifier {modifier}."
+
+msgctxt "event_second_chance_held"
+msgid "Player stored a Second Chance card."
+msgstr "Player stored a Second Chance card."
+
+msgctxt "event_second_chance_discarded"
+msgid "Extra Second Chance was discarded because no eligible recipient existed."
+msgstr "Extra Second Chance was discarded because no eligible recipient existed."
+
+msgctxt "event_second_chance_passed"
+msgid "Extra Second Chance was passed to another active player."
+msgstr "Extra Second Chance was passed to another active player."
+
+msgctxt "event_initial_deal"
+msgid "Initial deal revealed {card} for the player."
+msgstr "Initial deal revealed {card} for the player."
+
+msgctxt "event_stay"
+msgid "Stayed and banked points."
+msgstr "Stayed and banked points."
+
+msgctxt "event_hit"
+msgid "Hit and revealed {card}."
+msgstr "Hit and revealed {card}."
+
+msgctxt "event_round_scored"
+msgid "Round scored at {score} points."
+msgstr "Round scored at {score} points."
+
+msgctxt "error_match_not_found"
+msgid "Match not found."
+msgstr "Match not found."
+
+msgctxt "error_invalid_turn"
+msgid "It is not your turn or the turn is invalid."
+msgstr "It is not your turn or the turn is invalid."
+
+msgctxt "error_invalid_action"
+msgid "That action is not valid right now."
+msgstr "That action is not valid right now."
+
+msgctxt "error_invalid_target"
+msgid "That target is not allowed."
+msgstr "That target is not allowed."
+
+msgctxt "error_deck_exhausted"
+msgid "No cards are left to draw. Every card is in front of a player."
+msgstr "No cards are left to draw. Every card is in front of a player."
+
+msgctxt "error_invalid_host_name"
+msgid "Enter a valid host name."
+msgstr "Enter a valid host name."
+
+msgctxt "error_invalid_game_settings"
+msgid "Choose valid game settings."
+msgstr "Choose valid game settings."
+
+msgctxt "error_lobby_code_unavailable"
+msgid "Could not assign a lobby code. Try again."
+msgstr "Could not assign a lobby code. Try again."
+
+msgctxt "error_lobby_not_found"
+msgid "No lobby found for that code."
+msgstr "No lobby found for that code."
+
+msgctxt "error_invalid_player_name"
+msgid "Enter a valid player name."
+msgstr "Enter a valid player name."
+
+msgctxt "error_name_already_taken"
+msgid "That name is already taken at this table."
+msgstr "That name is already taken at this table."
+
+msgctxt "error_invalid_player_color"
+msgid "Choose a valid player color."
+msgstr "Choose a valid player color."
+
+msgctxt "error_player_color_already_taken"
+msgid "That player color is already taken at this table."
+msgstr "That player color is already taken at this table."
+
+msgctxt "error_not_host"
+msgid "Only the host can do that."
+msgstr "Only the host can do that."
+
+msgctxt "error_insufficient_players"
+msgid "At least two players need to join before the game can start."
+msgstr "At least two players need to join before the game can start."
+
+msgctxt "error_player_not_joined"
+msgid "Join the game first."
+msgstr "Join the game first."
+
+msgctxt "error_rate_limited"
+msgid "Too many attempts. Please wait a moment and try again."
+msgstr "Too many attempts. Please wait a moment and try again."
+
+msgctxt "error_invalid_match_state"
+msgid "This action is not allowed in the current match state."
+msgstr "This action is not allowed in the current match state."
+
+msgctxt "error_stale_game_state"
+msgid "The game changed, so your table was updated."
+msgstr "The game changed, so your table was updated."
+
+msgctxt "error_invalid_confirmation"
+msgid "Invalid confirmation."
+msgstr "Invalid confirmation."
+
+msgctxt "error_action_failed"
+msgid "Game action failed."
+msgstr "Game action failed."
+
+msgctxt "enter_name"
+msgid "Please enter your name."
+msgstr "Please enter your name."
+
+msgctxt "long_name"
+msgid "Name must be 20 characters or less."
+msgstr "Name must be 20 characters or less."
+
+msgctxt "invalid_code"
+msgid "Please enter a 4-character code."
+msgstr "Please enter a 4-character code."
+
+msgctxt "offline"
+msgid "You're offline. Pending requests will retry when you're back online."
+msgstr "You're offline. Pending requests will retry when you're back online."
+
+msgctxt "connecting"
+msgid "Waiting for connection…"
+msgstr "Waiting for connection…"
+
+msgctxt "language"
+msgid "Language"
+msgstr "Language"
+
+msgctxt "english"
+msgid "English"
+msgstr "English"
+
+msgctxt "spanish"
+msgid "Español"
+msgstr "Español"
+
+msgctxt "go_home"
+msgid "Go home"
+msgstr "Go home"
+
+msgctxt "build_link"
+msgid "View build {sha} on GitHub"
+msgstr "View build {sha} on GitHub"
+
+msgctxt "missing"
+msgid "The requested match is unavailable or has not been created yet."
+msgstr "The requested match is unavailable or has not been created yet."
+
+msgctxt "loading"
+msgid "Loading…"
+msgstr "Loading…"
+
+msgctxt "preparing"
+msgid "Creating…"
+msgstr "Creating…"
+
+msgctxt "joining"
+msgid "Joining…"
+msgstr "Joining…"
+
+msgctxt "guest"
+msgid "Guest"
+msgstr "Guest"
+
+msgctxt "seats"
+msgid "Players"
+msgstr "Players"
+
+msgctxt "host"
+msgid "Host"
+msgstr "Host"
+
+msgctxt "custom"
+msgid "Custom"
+msgstr "Custom"
+
+msgctxt "unavailable"
+msgid "Offline"
+msgstr "Offline"
+
+msgctxt "range"
+msgid "+2 to +{maximum}, x2"
+msgstr "+2 to +{maximum}, x2"
+
+msgctxt "facedown"
+msgid "Face-down card"
+msgstr "Face-down card"
+
+msgctxt "join_later"
+msgid "You’ll play from the next round."
+msgstr "You’ll play from the next round."
+
+msgctxt "wait_start"
+msgid "Waiting for the host to start the game."
+msgstr "Waiting for the host to start the game."
+
+msgctxt "live_scores"
+msgid "Projected score for the current round"
+msgstr "Projected score for the current round"
+
+msgctxt "rules"
+msgid "How to play"
+msgstr "How to play"
+
+msgctxt "rules_draw"
+msgid "Hit to add a card or stay to keep your points. A repeated number costs you the round unless you have a Second Chance."
+msgstr "Hit to add a card or stay to keep your points. A repeated number costs you the round unless you have a Second Chance."
+
+msgctxt "rules_actions"
+msgid "Freeze banks a player’s points. Flip Three makes them draw three times. You may choose yourself for either action."
+msgstr "Freeze banks a player’s points. Flip Three makes them draw three times. You may choose yourself for either action."
+
+msgctxt "rules_score"
+msgid "Double the number cards with ×2, then add bonuses. Seven different numbers end the round immediately and earn 15 extra points."
+msgstr "Double the number cards with ×2, then add bonuses. Seven different numbers end the round immediately and earn 15 extra points."
+
+msgctxt "rules_win"
+msgid "Finish a round at or above the target with the highest score to win. A tie means another round."
+msgstr "Finish a round at or above the target with the highest score to win. A tie means another round."
+
+msgctxt "selected"
+msgid "Selected"
+msgstr "Selected"
+
+msgctxt "deck_empty"
+msgid "No cards left. Stay to bank your points."
+msgstr "No cards left. Stay to bank your points."
+
+msgctxt "session_changed"
+msgid "Your player session changed. The table was refreshed."
+msgstr "Your player session changed. The table was refreshed."
+
+msgctxt "skip_actions"
+msgid "Skip to turn actions"
+msgstr "Skip to turn actions"
+
+msgctxt "table_players"
+msgid "Players at this table"
+msgstr "Players at this table"
+
+msgctxt "copy_pending"
+msgid "Copying…"
+msgstr "Copying…"
+
+msgctxt "extra_draw"
+msgid "Draws remaining"
+msgstr "Draws remaining"
+
+msgctxt "join_wait"
+msgid "Checking colors…"
+msgstr "Checking colors…"
+
+msgctxt "round_number"
+msgid "Round {round}"
+msgstr "Round {round}"
+
+msgctxt "next_pending"
+msgid "Dealing…"
+msgstr "Dealing…"
+
+msgctxt "tie"
+msgid "Tied at the top. Play another round."
+msgstr "Tied at the top. Play another round."
+
+msgctxt "round_win"
+msgid "Seven different numbers!"
+msgstr "Seven different numbers!"
+
+msgctxt "player_full"
+msgid "No seats left at this table."
+msgstr "No seats left at this table."
+
+msgctxt "player_wait"
+msgid "Waiting for another player"
+msgstr "Waiting for another player"
+
+msgctxt "reload"
+msgid "Reload"
+msgstr "Reload"
+
+msgctxt "other_player"
+msgid "{name} chooses a target."
+msgstr "{name} chooses a target."
+
+msgctxt "color_cyan"
+msgid "Cyan"
+msgstr "Cyan"
+
+msgctxt "color_mint"
+msgid "Mint"
+msgstr "Mint"
+
+msgctxt "color_emerald"
+msgid "Emerald"
+msgstr "Emerald"
+
+msgctxt "color_lime"
+msgid "Lime"
+msgstr "Lime"
+
+msgctxt "color_yellow"
+msgid "Yellow"
+msgstr "Yellow"
+
+msgctxt "color_amber"
+msgid "Amber"
+msgstr "Amber"
+
+msgctxt "color_orange"
+msgid "Orange"
+msgstr "Orange"
+
+msgctxt "color_coral"
+msgid "Coral"
+msgstr "Coral"
+
+msgctxt "color_rose"
+msgid "Rose"
+msgstr "Rose"
+
+msgctxt "color_pink"
+msgid "Pink"
+msgstr "Pink"
+
+msgctxt "color_fuchsia"
+msgid "Fuchsia"
+msgstr "Fuchsia"
+
+msgctxt "color_purple"
+msgid "Purple"
+msgstr "Purple"
+
+msgctxt "color_violet"
+msgid "Violet"
+msgstr "Violet"
+
+msgctxt "color_indigo"
+msgid "Indigo"
+msgstr "Indigo"
+
+msgctxt "color_blue"
+msgid "Blue"
+msgstr "Blue"
+
+msgctxt "color_sky"
+msgid "Sky"
+msgstr "Sky"
+
+msgctxt "color_teal"
+msgid "Teal"
+msgstr "Teal"
+
+msgctxt "color_slate"
+msgid "Slate"
+msgstr "Slate"
+
+msgctxt "color_stone"
+msgid "Stone"
+msgstr "Stone"
+
+msgctxt "color_red"
+msgid "Red"
+msgstr "Red"

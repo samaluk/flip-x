@@ -1,0 +1,5 @@
+Package {
+    name: "catalog"
+    entry: "catalog.main"
+    caps: [.Env, .Fs, .Stdio]
+}

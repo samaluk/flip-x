@@ -1,0 +1,1104 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=utf-8\n"
+
+msgctxt "setup_title"
+msgid "flip-x"
+msgstr "flip-x"
+
+msgctxt "setup_join_subtitle"
+msgid "Enter your name and join the game"
+msgstr "Escribe tu nombre y únete a la partida"
+
+msgctxt "setup_create_subtitle"
+msgid "Create a game or join an existing one"
+msgstr "Crea una partida o únete a una existente"
+
+msgctxt "setup_name"
+msgid "Your name"
+msgstr "Tu nombre"
+
+msgctxt "setup_placeholder"
+msgid "Enter your name"
+msgstr "Escribe tu nombre"
+
+msgctxt "setup_color"
+msgid "Player color"
+msgstr "Color del jugador"
+
+msgctxt "setup_full"
+msgid "All player colors are taken. This game is full."
+msgstr "Todos los colores están ocupados. La partida está llena."
+
+msgctxt "setup_create"
+msgid "Create New Game"
+msgstr "Crear nueva partida"
+
+msgctxt "setup_or"
+msgid "or"
+msgstr "o"
+
+msgctxt "setup_open"
+msgid "Join Existing Game"
+msgstr "Unirse a una partida existente"
+
+msgctxt "setup_cancel"
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgctxt "setup_join"
+msgid "Join Game"
+msgstr "Entrar"
+
+msgctxt "lobby_code"
+msgid "Lobby code"
+msgstr "Codigo de la sala"
+
+msgctxt "lobby_format"
+msgid "Enter 4 characters using A–Z or 0–9."
+msgstr "Escribe 4 caracteres usando A–Z o 0–9."
+
+msgctxt "lobby_example"
+msgid "ABCD"
+msgstr "ABCD"
+
+msgctxt "game_load_failure"
+msgid "Could not load the match"
+msgstr "No se pudo cargar la partida"
+
+msgctxt "game_retry"
+msgid "Try again"
+msgstr "Reintentar"
+
+msgctxt "game_storage_title"
+msgid "Your player session is unavailable"
+msgstr "Tu sesión de jugador no está disponible"
+
+msgctxt "game_storage_help"
+msgid "Allow site storage in your browser, then try again to keep your seat."
+msgstr "Permite el almacenamiento de datos del sitio en tu navegador y vuelve a intentarlo para conservar tu lugar."
+
+msgctxt "game_invite"
+msgid "Copy invite link"
+msgstr "Copiar enlace de invitación"
+
+msgctxt "game_invited"
+msgid "Invite link copied."
+msgstr "Enlace copiado."
+
+msgctxt "game_copy_failed"
+msgid "Could not copy the invite link."
+msgstr "No se pudo copiar el enlace."
+
+msgctxt "game_manual"
+msgid "Select and copy this link"
+msgstr "Selecciona y copia este enlace"
+
+msgctxt "game_join_title"
+msgid "Join the game"
+msgstr "Unirse a la partida"
+
+msgctxt "game_join_tip"
+msgid "Enter your name to claim a seat at the table."
+msgstr "Escribe tu nombre para ocupar un sitio en la mesa."
+
+msgctxt "game_name"
+msgid "Your name"
+msgstr "Tu nombre"
+
+msgctxt "game_join"
+msgid "Join Game"
+msgstr "Entrar"
+
+msgctxt "game_color"
+msgid "Player color"
+msgstr "Color del jugador"
+
+msgctxt "card_play"
+msgid "PLAY ON AN ACTIVE PLAYER"
+msgstr "JUEGA SOBRE UN JUGADOR ACTIVO"
+
+msgctxt "card_save"
+msgid "SAVE THIS CARD UNTIL NEEDED"
+msgstr "GUARDA ESTA CARTA HASTA QUE LA NECESITES"
+
+msgctxt "card_second"
+msgid "SECOND"
+msgstr "SEGUNDA"
+
+msgctxt "card_chance"
+msgid "CHANCE"
+msgstr "OPORTUNIDAD"
+
+msgctxt "card_instant"
+msgid "INSTANT"
+msgstr "INSTANTÁNEA"
+
+msgctxt "card_action"
+msgid "ACTION"
+msgstr "ACCIÓN"
+
+msgctxt "card_flip"
+msgid "FLIP"
+msgstr "VOLTEA"
+
+msgctxt "card_3"
+msgid "THREE"
+msgstr "TRES"
+
+msgctxt "card_freeze"
+msgid "FREEZE"
+msgstr "CONGELAR"
+
+msgctxt "card_double"
+msgid "×2"
+msgstr "×2"
+
+msgctxt "card_plus"
+msgid "+{value}"
+msgstr "+{value}"
+
+msgctxt "card_double_tip"
+msgid "×2 THE SUM OF YOUR NUMBER CARDS"
+msgstr "×2 LA SUMA DE TUS CARTAS NUMÉRICAS"
+
+msgctxt "card_plus_tip"
+msgid "+{value} THE SUM OF YOUR NUMBER CARDS"
+msgstr "+{value} LA SUMA DE TUS CARTAS NUMÉRICAS"
+
+msgctxt "card_0"
+msgid "ZERO"
+msgstr "CERO"
+
+msgctxt "card_1"
+msgid "ONE"
+msgstr "UNO"
+
+msgctxt "card_2"
+msgid "TWO"
+msgstr "DOS"
+
+msgctxt "card_4"
+msgid "FOUR"
+msgstr "CUATRO"
+
+msgctxt "card_5"
+msgid "FIVE"
+msgstr "CINCO"
+
+msgctxt "card_6"
+msgid "SIX"
+msgstr "SEIS"
+
+msgctxt "card_7"
+msgid "SEVEN"
+msgstr "SIETE"
+
+msgctxt "card_8"
+msgid "EIGHT"
+msgstr "OCHO"
+
+msgctxt "card_9"
+msgid "NINE"
+msgstr "NUEVE"
+
+msgctxt "card_10"
+msgid "TEN"
+msgstr "DIEZ"
+
+msgctxt "card_11"
+msgid "ELEVEN"
+msgstr "ONCE"
+
+msgctxt "card_12"
+msgid "TWELVE"
+msgstr "DOCE"
+
+msgctxt "card_13"
+msgid "THIRTEEN"
+msgstr "TRECE"
+
+msgctxt "card_14"
+msgid "FOURTEEN"
+msgstr "CATORCE"
+
+msgctxt "card_15"
+msgid "FIFTEEN"
+msgstr "QUINCE"
+
+msgctxt "card_16"
+msgid "SIXTEEN"
+msgstr "DIECISÉIS"
+
+msgctxt "card_17"
+msgid "SEVENTEEN"
+msgstr "DIECISIETE"
+
+msgctxt "card_18"
+msgid "EIGHTEEN"
+msgstr "DIECIOCHO"
+
+msgctxt "card_19"
+msgid "NINETEEN"
+msgstr "DIECINUEVE"
+
+msgctxt "card_20"
+msgid "TWENTY"
+msgstr "VEINTE"
+
+msgctxt "card_number_kind"
+msgid "Number"
+msgstr "Número"
+
+msgctxt "card_bonus_kind"
+msgid "Bonus"
+msgstr "Bonus"
+
+msgctxt "card_action_kind"
+msgid "Action"
+msgstr "Acción"
+
+msgctxt "card_flip_three"
+msgid "Flip Three"
+msgstr "Tres más"
+
+msgctxt "card_freeze_name"
+msgid "Freeze"
+msgstr "Congelar"
+
+msgctxt "card_second_chance"
+msgid "Second Chance"
+msgstr "Segunda oportunidad"
+
+msgctxt "card_label"
+msgid "No. {label}"
+msgstr "N.º {label}"
+
+msgctxt "settings_failure"
+msgid "Could not update game settings."
+msgstr "No se pudo actualizar la configuración."
+
+msgctxt "settings_classic"
+msgid "Classic"
+msgstr "Clásico"
+
+msgctxt "settings_extended"
+msgid "Extended"
+msgstr "Extendido"
+
+msgctxt "settings_big_table"
+msgid "Big Table"
+msgstr "Mesa grande"
+
+msgctxt "settings_classic_tip"
+msgid "Official baseline. Best for 2-4 players."
+msgstr "Base oficial. Mejor para 2-4 jugadores."
+
+msgctxt "settings_extended_tip"
+msgid "Better for 4-5 players. More cards and a slightly longer match."
+msgstr "Mejor para 4-5 jugadores. Más cartas y una partida un poco más larga."
+
+msgctxt "settings_big_table_tip"
+msgid "Better for 6+ players. Larger deck, higher ceiling, longer match."
+msgstr "Mejor para 6+ jugadores. Mazo más grande, techo más alto y partida más larga."
+
+msgctxt "settings_recommended_for"
+msgid "Recommended for this lobby: {preset}"
+msgstr "Recomendado para este lobby: {preset}"
+
+msgctxt "settings_recommended"
+msgid "Recommended"
+msgstr "Recomendado"
+
+msgctxt "settings_advanced"
+msgid "Advanced"
+msgstr "Avanzado"
+
+msgctxt "settings_target"
+msgid "Points to win"
+msgstr "Puntos para ganar"
+
+msgctxt "settings_max"
+msgid "Max number card"
+msgstr "Carta numérica máxima"
+
+msgctxt "settings_deck"
+msgid "Cards will include numbers 0-{max_number_card_value}. Modifiers will go up to +{max_modifier_value}, plus x2."
+msgstr "Las cartas incluirán números 0-{max_number_card_value}. Los modificadores llegarán hasta +{max_modifier_value}, más x2."
+
+msgctxt "settings_title"
+msgid "Game settings"
+msgstr "Configuración de partida"
+
+msgctxt "settings_locked"
+msgid "Locked"
+msgstr "Bloqueada"
+
+msgctxt "settings_cards"
+msgid "Cards"
+msgstr "Cartas"
+
+msgctxt "settings_modifiers"
+msgid "Modifiers"
+msgstr "Modificadores"
+
+msgctxt "settings_mode"
+msgid "Mode"
+msgstr "Modo"
+
+msgctxt "start_failure"
+msgid "Could not start the game."
+msgstr "No se pudo empezar la partida."
+
+msgctxt "start_pending"
+msgid "Starting..."
+msgstr "Iniciando..."
+
+msgctxt "start_start"
+msgid "Start Game"
+msgstr "Empezar partida"
+
+msgctxt "copy_label"
+msgid "Lobby code"
+msgstr "Codigo de la sala"
+
+msgctxt "copy_copied"
+msgid "Copied"
+msgstr "Copiado"
+
+msgctxt "copy_success"
+msgid "Lobby code copied!"
+msgstr "¡Código copiado!"
+
+msgctxt "copy_failed"
+msgid "Could not copy the code."
+msgstr "No se pudo copiar el código."
+
+msgctxt "copy_manual"
+msgid "Select and copy this code"
+msgstr "Selecciona y copia este código"
+
+msgctxt "copy_copy"
+msgid "Copy"
+msgstr "Copiar"
+
+msgctxt "score_player"
+msgid "Player"
+msgstr "Jugador"
+
+msgctxt "score_numbers"
+msgid "Numbers"
+msgstr "Números"
+
+msgctxt "score_double"
+msgid "×2"
+msgstr "×2"
+
+msgctxt "score_bonus"
+msgid "Bonus"
+msgstr "Bonus"
+
+msgctxt "score_flip"
+msgid "flip-x"
+msgstr "flip-x"
+
+msgctxt "score_total"
+msgid "Round total"
+msgstr "Total ronda"
+
+msgctxt "score_yes"
+msgid "Yes"
+msgstr "Sí"
+
+msgctxt "score_no"
+msgid "No"
+msgstr "No"
+
+msgctxt "score_multiplied"
+msgid "Multiplier: ×2"
+msgstr "Multiplicador: ×2"
+
+msgctxt "score_plain"
+msgid "Multiplier: none"
+msgstr "Multiplicador: ninguno"
+
+msgctxt "score_final"
+msgid "Final round score: {score}"
+msgstr "Puntuación final de la ronda: {score}"
+
+msgctxt "history_title"
+msgid "Score by round"
+msgstr "Puntuación por ronda"
+
+msgctxt "history_breakdown"
+msgid "Current round breakdown"
+msgstr "Desglose de la ronda actual"
+
+msgctxt "history_help"
+msgid "Detailed scoring for the active or most recently completed round."
+msgstr "Puntuación detallada de la ronda activa o la más reciente que se completó."
+
+msgctxt "history_intro"
+msgid "Track the running total, the gain from each round, and who is closing in on the target score."
+msgstr "Sigue el total acumulado, lo que sumó cada ronda y quién se acerca a la meta."
+
+msgctxt "history_empty"
+msgid "No rounds to show yet. Live history appears as soon as the first round starts."
+msgstr "Todavía no hay rondas para mostrar. El historial en vivo aparece en cuanto empieza la primera ronda."
+
+msgctxt "history_player"
+msgid "Player"
+msgstr "Jugador"
+
+msgctxt "history_projected"
+msgid "R{round}*"
+msgstr "R{round}*"
+
+msgctxt "history_round"
+msgid "R{round}"
+msgstr "R{round}"
+
+msgctxt "history_live"
+msgid "Live"
+msgstr "En vivo"
+
+msgctxt "history_seat"
+msgid "Seat {seat}"
+msgstr "Puesto {seat}"
+
+msgctxt "history_winner"
+msgid "Winner"
+msgstr "Ganador"
+
+msgctxt "history_reached"
+msgid "Target reached"
+msgstr "Meta alcanzada"
+
+msgctxt "history_remaining"
+msgid "{points} to target"
+msgstr "{points} para la meta"
+
+msgctxt "history_cell"
+msgid "{player}, {round}. Total {total}, round +{gain}. {status}"
+msgstr "{player}, {round}. Total {total}, ronda +{gain}. {status}"
+
+msgctxt "history_gain"
+msgid "Gain {gain}"
+msgstr "Ganancia {gain}"
+
+msgctxt "turn_hit"
+msgid "Hit for {name}"
+msgstr "Pedir carta para {name}"
+
+msgctxt "turn_stay"
+msgid "Stay for {name}"
+msgstr "Plantarse con {name}"
+
+msgctxt "turn_draw"
+msgid "Draw ({count})"
+msgstr "Robar ({count})"
+
+msgctxt "turn_drawing"
+msgid "Drawing..."
+msgstr "Robando..."
+
+msgctxt "turn_staying"
+msgid "Staying..."
+msgstr "Plantándose..."
+
+msgctxt "turn_next"
+msgid "Start next round"
+msgstr "Empezar siguiente ronda"
+
+msgctxt "turn_join"
+msgid "Join the game from this device to play."
+msgstr "Únete a la partida desde este dispositivo para jugar."
+
+msgctxt "turn_wait"
+msgid "Waiting for {name}."
+msgstr "Esperando a {name}."
+
+msgctxt "turn_choose"
+msgid "Click a player lane to select target"
+msgstr "Haz clic en un carril de jugador para elegir objetivo"
+
+msgctxt "turn_freeze"
+msgid "Choose who banks their points and freezes out of the round."
+msgstr "Elige quién asegura sus puntos y queda fuera de la ronda."
+
+msgctxt "turn_flip"
+msgid "Choose who must keep drawing until three cards resolve."
+msgstr "Elige quién debe seguir robando hasta resolver tres cartas."
+
+msgctxt "turn_freezing"
+msgid "Freeze being resolved..."
+msgstr "Resolviendo Congelar..."
+
+msgctxt "turn_flipping"
+msgid "Flip 3 being resolved..."
+msgstr "Resolviendo Tres más..."
+
+msgctxt "lane_busted"
+msgid "Busted"
+msgstr "Eliminado"
+
+msgctxt "lane_banked"
+msgid "Banked"
+msgstr "Asegurado"
+
+msgctxt "lane_frozen"
+msgid "Frozen"
+msgstr "Congelado"
+
+msgctxt "lane_scored"
+msgid "Scored"
+msgstr "Puntuado"
+
+msgctxt "lane_waiting"
+msgid "Waiting"
+msgstr "Esperando"
+
+msgctxt "lane_dealer"
+msgid "Dealer"
+msgstr "Mano"
+
+msgctxt "lane_you"
+msgid "You"
+msgstr "Tú"
+
+msgctxt "lane_online"
+msgid "Online"
+msgstr "En línea"
+
+msgctxt "lane_self"
+msgid "Self"
+msgstr "Yo"
+
+msgctxt "lane_incoming"
+msgid "Incoming"
+msgstr "Entrante"
+
+msgctxt "lane_draw"
+msgid "{count} to draw"
+msgstr "{count} por robar"
+
+msgctxt "lane_total"
+msgid "Total score {score}"
+msgstr "Puntuación total {score}"
+
+msgctxt "lane_risk"
+msgid "Points at risk"
+msgstr "Puntos en juego"
+
+msgctxt "lane_target"
+msgid "Select {name} as target"
+msgstr "Elegir a {name} como objetivo"
+
+msgctxt "table_hand"
+msgid "Your hand"
+msgstr "Tu mano"
+
+msgctxt "table_actions"
+msgid "Turn actions"
+msgstr "Acciones de turno"
+
+msgctxt "table_won"
+msgid "You win the match with {points} points!"
+msgstr "¡Ganas la partida con {points} puntos!"
+
+msgctxt "table_winner"
+msgid "{name} wins the match with {points} points!"
+msgstr "¡{name} gana la partida con {points} puntos!"
+
+msgctxt "table_over"
+msgid "The match is over."
+msgstr "La partida ha terminado."
+
+msgctxt "table_scored"
+msgid "The round is scored and ready for the next deal."
+msgstr "La ronda está puntuada y lista para la siguiente repartida."
+
+msgctxt "table_deciding"
+msgid "{name} is deciding whether to push or bank points."
+msgstr "{name} decide si arriesga o asegura puntos."
+
+msgctxt "table_waiting"
+msgid "Waiting for the next resolution."
+msgstr "Esperando la siguiente resolución."
+
+msgctxt "table_title"
+msgid "Match {id}"
+msgstr "Partida {id}"
+
+msgctxt "table_setup"
+msgid "setup"
+msgstr "preparación"
+
+msgctxt "table_in_progress"
+msgid "in progress"
+msgstr "en curso"
+
+msgctxt "table_completed"
+msgid "completed"
+msgstr "terminada"
+
+msgctxt "table_race"
+msgid "Round {round} of a race to {target} points."
+msgstr "Ronda {round} de una carrera a {target} puntos."
+
+msgctxt "table_dealer"
+msgid "Dealer position {n}"
+msgstr "Posición de mano {n}"
+
+msgctxt "table_winner_name"
+msgid "Winner: {name}"
+msgstr "Ganador: {name}"
+
+msgctxt "table_turn"
+msgid "Turn: {name}"
+msgstr "Turno: {name}"
+
+msgctxt "table_updating"
+msgid "Updating"
+msgstr "Actualizando"
+
+msgctxt "table_call"
+msgid "Table call"
+msgstr "Estado de la mesa"
+
+msgctxt "table_viewer"
+msgid "You are playing as {name}"
+msgstr "Juegas como {name}"
+
+msgctxt "table_observer"
+msgid "Join this game on this device to take turns."
+msgstr "Únete a esta partida en este dispositivo para jugar turnos."
+
+msgctxt "table_latest"
+msgid "Latest resolution"
+msgstr "Última resolución"
+
+msgctxt "table_opponents"
+msgid "Opponents"
+msgstr "Rivales"
+
+msgctxt "event_none"
+msgid "No table event has been logged yet."
+msgstr "Aún no hay eventos en la mesa."
+
+msgctxt "event_pending_action"
+msgid "{action} is waiting for a target."
+msgstr "{action} espera un objetivo."
+
+msgctxt "event_second_chance_used"
+msgid "Second Chance discarded duplicate {duplicate} instead of busting the player."
+msgstr "Segunda oportunidad descartó el duplicado {duplicate} en lugar de eliminar al jugador."
+
+msgctxt "event_freeze_applied"
+msgid "Frozen! Points banked and out of round."
+msgstr "¡Congelado! Puntos asegurados y fuera de la ronda."
+
+msgctxt "event_flip_three_targeted"
+msgid "Flip Three targeted! {cards_remaining} cards to draw."
+msgstr "¡Tres más te afecta! Quedan {cards_remaining} cartas por robar."
+
+msgctxt "event_flip3_hit"
+msgid "Card drawn."
+msgstr "Carta robada."
+
+msgctxt "event_flip3_completed"
+msgid "Flip Three completed!"
+msgstr "¡Tres más completado!"
+
+msgctxt "event_deferred_action"
+msgid "{action} was queued until Flip Three finished."
+msgstr "{action} quedó en cola hasta terminar Tres más."
+
+msgctxt "event_duplicate_bust"
+msgid "Drew duplicate {duplicate} — bust!"
+msgstr "¡Duplicado {duplicate} — eliminado!"
+
+msgctxt "event_number_drawn"
+msgid "Revealed number {number_value}."
+msgstr "Número revelado: {number_value}."
+
+msgctxt "event_flip7"
+msgid "Triggered flip-x!"
+msgstr "¡flip-x activado!"
+
+msgctxt "event_modifier_drawn"
+msgid "Player revealed modifier {modifier}."
+msgstr "El jugador reveló el modificador {modifier}."
+
+msgctxt "event_second_chance_held"
+msgid "Player stored a Second Chance card."
+msgstr "El jugador guardó una carta Segunda oportunidad."
+
+msgctxt "event_second_chance_discarded"
+msgid "Extra Second Chance was discarded because no eligible recipient existed."
+msgstr "La Segunda oportunidad extra se descartó porque no había receptor válido."
+
+msgctxt "event_second_chance_passed"
+msgid "Extra Second Chance was passed to another active player."
+msgstr "La Segunda oportunidad extra pasó a otro jugador activo."
+
+msgctxt "event_initial_deal"
+msgid "Initial deal revealed {card} for the player."
+msgstr "La repartida inicial mostró {card} al jugador."
+
+msgctxt "event_stay"
+msgid "Stayed and banked points."
+msgstr "Se plantó y aseguró los puntos."
+
+msgctxt "event_hit"
+msgid "Hit and revealed {card}."
+msgstr "Pidió carta y reveló {card}."
+
+msgctxt "event_round_scored"
+msgid "Round scored at {score} points."
+msgstr "Ronda puntuada con {score} puntos."
+
+msgctxt "error_match_not_found"
+msgid "Match not found."
+msgstr "Partida no encontrada."
+
+msgctxt "error_invalid_turn"
+msgid "It is not your turn or the turn is invalid."
+msgstr "No es tu turno o el turno no es válido."
+
+msgctxt "error_invalid_action"
+msgid "That action is not valid right now."
+msgstr "Esa acción no es válida ahora."
+
+msgctxt "error_invalid_target"
+msgid "That target is not allowed."
+msgstr "Ese objetivo no está permitido."
+
+msgctxt "error_deck_exhausted"
+msgid "No cards are left to draw. Every card is in front of a player."
+msgstr "No quedan cartas para robar. Todas están delante de los jugadores."
+
+msgctxt "error_invalid_host_name"
+msgid "Enter a valid host name."
+msgstr "Introduce un nombre de anfitrión válido."
+
+msgctxt "error_invalid_game_settings"
+msgid "Choose valid game settings."
+msgstr "Elige una configuración de partida válida."
+
+msgctxt "error_lobby_code_unavailable"
+msgid "Could not assign a lobby code. Try again."
+msgstr "No se pudo asignar un código de lobby. Inténtalo de nuevo."
+
+msgctxt "error_lobby_not_found"
+msgid "No lobby found for that code."
+msgstr "No hay lobby con ese código."
+
+msgctxt "error_invalid_player_name"
+msgid "Enter a valid player name."
+msgstr "Introduce un nombre de jugador válido."
+
+msgctxt "error_name_already_taken"
+msgid "That name is already taken at this table."
+msgstr "Ese nombre ya está cogido en esta mesa."
+
+msgctxt "error_invalid_player_color"
+msgid "Choose a valid player color."
+msgstr "Elige un color de jugador válido."
+
+msgctxt "error_player_color_already_taken"
+msgid "That player color is already taken at this table."
+msgstr "Ese color ya está cogido en esta mesa."
+
+msgctxt "error_not_host"
+msgid "Only the host can do that."
+msgstr "Solo el anfitrión puede hacer eso."
+
+msgctxt "error_insufficient_players"
+msgid "At least two players need to join before the game can start."
+msgstr "Al menos dos jugadores deben unirse antes de empezar."
+
+msgctxt "error_player_not_joined"
+msgid "Join the game first."
+msgstr "Primero únete a la partida."
+
+msgctxt "error_rate_limited"
+msgid "Too many attempts. Please wait a moment and try again."
+msgstr "Demasiados intentos. Espera un momento y vuelve a intentarlo."
+
+msgctxt "error_invalid_match_state"
+msgid "This action is not allowed in the current match state."
+msgstr "Esta acción no está permitida en el estado actual de la partida."
+
+msgctxt "error_stale_game_state"
+msgid "The game changed, so your table was updated."
+msgstr "La partida cambió, así que tu mesa se actualizó."
+
+msgctxt "error_invalid_confirmation"
+msgid "Invalid confirmation."
+msgstr "Confirmación no válida."
+
+msgctxt "error_action_failed"
+msgid "Game action failed."
+msgstr "La acción de juego falló."
+
+msgctxt "enter_name"
+msgid "Please enter your name."
+msgstr "Escribe tu nombre."
+
+msgctxt "long_name"
+msgid "Name must be 20 characters or less."
+msgstr "El nombre debe tener 20 caracteres o menos."
+
+msgctxt "invalid_code"
+msgid "Please enter a 4-character code."
+msgstr "Introduce un código de 4 caracteres."
+
+msgctxt "offline"
+msgid "You're offline. Pending requests will retry when you're back online."
+msgstr "Estás sin conexión. Las solicitudes pendientes se reintentarán cuando vuelvas a estar en línea."
+
+msgctxt "connecting"
+msgid "Waiting for connection…"
+msgstr "Esperando conexión…"
+
+msgctxt "language"
+msgid "Language"
+msgstr "Idioma"
+
+msgctxt "english"
+msgid "English"
+msgstr "English"
+
+msgctxt "spanish"
+msgid "Español"
+msgstr "Español"
+
+msgctxt "go_home"
+msgid "Go home"
+msgstr "Volver al inicio"
+
+msgctxt "build_link"
+msgid "View build {sha} on GitHub"
+msgstr "Ver la compilación {sha} en GitHub"
+
+msgctxt "missing"
+msgid "The requested match is unavailable or has not been created yet."
+msgstr "La partida no está disponible o aún no se ha creado."
+
+msgctxt "loading"
+msgid "Loading…"
+msgstr "Cargando…"
+
+msgctxt "preparing"
+msgid "Creating…"
+msgstr "Creando…"
+
+msgctxt "joining"
+msgid "Joining…"
+msgstr "Entrando…"
+
+msgctxt "guest"
+msgid "Guest"
+msgstr "Visitante"
+
+msgctxt "seats"
+msgid "Players"
+msgstr "Jugadores"
+
+msgctxt "host"
+msgid "Host"
+msgstr "Anfitrión"
+
+msgctxt "custom"
+msgid "Custom"
+msgstr "Personalizado"
+
+msgctxt "unavailable"
+msgid "Offline"
+msgstr "Sin conexión"
+
+msgctxt "range"
+msgid "+2 to +{maximum}, x2"
+msgstr "+2 a +{maximum}, x2"
+
+msgctxt "facedown"
+msgid "Face-down card"
+msgstr "Carta boca abajo"
+
+msgctxt "join_later"
+msgid "You’ll play from the next round."
+msgstr "Jugarás a partir de la próxima ronda."
+
+msgctxt "wait_start"
+msgid "Waiting for the host to start the game."
+msgstr "Esperando a que el anfitrión inicie la partida."
+
+msgctxt "live_scores"
+msgid "Projected score for the current round"
+msgstr "Puntuación estimada de la ronda actual"
+
+msgctxt "rules"
+msgid "How to play"
+msgstr "Cómo jugar"
+
+msgctxt "rules_draw"
+msgid "Hit to add a card or stay to keep your points. A repeated number costs you the round unless you have a Second Chance."
+msgstr "Pide una carta o plántate para guardar tus puntos. Si repites un número, pierdes la ronda salvo que tengas una Segunda oportunidad."
+
+msgctxt "rules_actions"
+msgid "Freeze banks a player’s points. Flip Three makes them draw three times. You may choose yourself for either action."
+msgstr "Congelar asegura los puntos de un jugador. Tres más le obliga a robar tres veces. Puedes elegirte a ti mismo en ambas acciones."
+
+msgctxt "rules_score"
+msgid "Double the number cards with ×2, then add bonuses. Seven different numbers end the round immediately and earn 15 extra points."
+msgstr "El ×2 duplica las cartas numéricas. Después, suma los bonos. Siete números distintos terminan la ronda de inmediato y te dan 15 puntos extra."
+
+msgctxt "rules_win"
+msgid "Finish a round at or above the target with the highest score to win. A tie means another round."
+msgstr "Gana quien termine una ronda con la puntuación más alta y alcance la meta. Si hay empate, se juega otra ronda."
+
+msgctxt "selected"
+msgid "Selected"
+msgstr "Seleccionado"
+
+msgctxt "deck_empty"
+msgid "No cards left. Stay to bank your points."
+msgstr "No quedan cartas. Plántate para asegurar tus puntos."
+
+msgctxt "session_changed"
+msgid "Your player session changed. The table was refreshed."
+msgstr "Tu sesión de jugador cambió. Se actualizó la mesa."
+
+msgctxt "skip_actions"
+msgid "Skip to turn actions"
+msgstr "Ir a las acciones de turno"
+
+msgctxt "table_players"
+msgid "Players at this table"
+msgstr "Jugadores de esta mesa"
+
+msgctxt "copy_pending"
+msgid "Copying…"
+msgstr "Copiando…"
+
+msgctxt "extra_draw"
+msgid "Draws remaining"
+msgstr "Cartas por robar"
+
+msgctxt "join_wait"
+msgid "Checking colors…"
+msgstr "Buscando colores…"
+
+msgctxt "round_number"
+msgid "Round {round}"
+msgstr "Ronda {round}"
+
+msgctxt "next_pending"
+msgid "Dealing…"
+msgstr "Repartiendo…"
+
+msgctxt "tie"
+msgid "Tied at the top. Play another round."
+msgstr "Empate en el primer lugar. Jueguen otra ronda."
+
+msgctxt "round_win"
+msgid "Seven different numbers!"
+msgstr "¡Siete números distintos!"
+
+msgctxt "player_full"
+msgid "No seats left at this table."
+msgstr "No quedan puestos en esta mesa."
+
+msgctxt "player_wait"
+msgid "Waiting for another player"
+msgstr "Esperando a otro jugador"
+
+msgctxt "reload"
+msgid "Reload"
+msgstr "Recargar"
+
+msgctxt "other_player"
+msgid "{name} chooses a target."
+msgstr "{name} elige un objetivo."
+
+msgctxt "color_cyan"
+msgid "Cyan"
+msgstr "Cian"
+
+msgctxt "color_mint"
+msgid "Mint"
+msgstr "Menta"
+
+msgctxt "color_emerald"
+msgid "Emerald"
+msgstr "Esmeralda"
+
+msgctxt "color_lime"
+msgid "Lime"
+msgstr "Lima"
+
+msgctxt "color_yellow"
+msgid "Yellow"
+msgstr "Amarillo"
+
+msgctxt "color_amber"
+msgid "Amber"
+msgstr "Ámbar"
+
+msgctxt "color_orange"
+msgid "Orange"
+msgstr "Naranja"
+
+msgctxt "color_coral"
+msgid "Coral"
+msgstr "Coral"
+
+msgctxt "color_rose"
+msgid "Rose"
+msgstr "Rosa"
+
+msgctxt "color_pink"
+msgid "Pink"
+msgstr "Rosado"
+
+msgctxt "color_fuchsia"
+msgid "Fuchsia"
+msgstr "Fucsia"
+
+msgctxt "color_purple"
+msgid "Purple"
+msgstr "Morado"
+
+msgctxt "color_violet"
+msgid "Violet"
+msgstr "Violeta"
+
+msgctxt "color_indigo"
+msgid "Indigo"
+msgstr "Índigo"
+
+msgctxt "color_blue"
+msgid "Blue"
+msgstr "Azul"
+
+msgctxt "color_sky"
+msgid "Sky"
+msgstr "Celeste"
+
+msgctxt "color_teal"
+msgid "Teal"
+msgstr "Turquesa"
+
+msgctxt "color_slate"
+msgid "Slate"
+msgstr "Pizarra"
+
+msgctxt "color_stone"
+msgid "Stone"
+msgstr "Piedra"
+
+msgctxt "color_red"
+msgid "Red"
+msgstr "Rojo"
