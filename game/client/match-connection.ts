@@ -2,7 +2,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
 import { callEngine } from "@/game/logic/wasm-module";
-import type { MatchSnapshot } from "@/game/logic/match-snapshot";
+import { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { AppError } from "@/shared/lib/errors/domain";
 import {
   ClientFrame,
@@ -21,6 +21,13 @@ const Connection = Schema.Struct({
   heard: Schema.Number,
   delay: Schema.Number,
   generation: Schema.Number,
+  table: Schema.NullOr(
+    MatchSnapshot.mapFields(({ version, viewerPlayerId, activePlayerId }) => ({
+      version,
+      viewerPlayerId,
+      activePlayerId,
+    })),
+  ),
   queue: Schema.Array(Schema.Struct({ type: Schema.Literal("request"), ...RequestEnvelope })),
 });
 const decodeNetwork = Schema.decodeUnknownSync(
@@ -32,6 +39,9 @@ const decodeNetwork = Schema.decodeUnknownSync(
         close: Schema.Boolean,
         notify: Schema.Boolean,
         replace: Schema.Boolean,
+        turn: Schema.NullOr(
+          Schema.Struct({ playerId: Schema.String, action: Schema.Literals(["hit", "stay"]) }),
+        ),
         settle: Schema.NullOr(Schema.String),
         retry: Schema.NullOr(Schema.Number),
         heartbeat: Schema.NullOr(Schema.Number),
@@ -42,8 +52,9 @@ const decodeNetwork = Schema.decodeUnknownSync(
 );
 
 export type MatchReply = Result.Result<{ version: number }, AppError>;
-export type MatchView = {
+type MatchView = {
   snapshot: MatchSnapshot | null | undefined;
+  onScreen: MatchSnapshot | null;
   isConnected: boolean;
   pending: readonly MatchRequest[];
 };
@@ -53,21 +64,20 @@ type Input =
   | { type: "request"; id: string; request: MatchRequest }
   | typeof ServerFrame.Type;
 
-function networkEvent(input: Input, session: string, generation?: number) {
-  const { type: kind } = input;
+type Network = ReturnType<typeof decodeNetwork>["network"];
+
+function matchView(snapshot: MatchView["snapshot"], { connection, effects }: Network): MatchView {
   return {
-    kind,
-    session,
-    generation,
-    now: Date.now(),
-    jitter: kind === "close" || kind === "beat" ? Math.random() : 0,
-    id: "id" in input ? input.id : undefined,
-    request: kind === "request" ? input.request : undefined,
+    snapshot,
+    onScreen:
+      effects.turn && snapshot ? { ...snapshot, optimisticTurn: effects.turn } : (snapshot ?? null),
+    isConnected: connection.connected,
+    pending: connection.queue.map((f) => f.request),
   };
 }
 
 export class MatchConnection {
-  #view: MatchView = { snapshot: undefined, isConnected: false, pending: [] };
+  #view: MatchView = { snapshot: undefined, onScreen: null, isConnected: false, pending: [] };
   #connection: typeof Connection.Type | undefined;
   readonly #url: string;
   readonly #sessionId: string;
@@ -115,18 +125,23 @@ export class MatchConnection {
   }
 
   #dispatch(input: Input, generation?: number) {
-    const event = networkEvent(input, this.#sessionId, generation);
-    const {
-      network: { connection, effects },
-    } = decodeNetwork(callEngine({ network: { connection: this.#connection, event } }));
+    const event = {
+      ...input,
+      session: this.#sessionId,
+      generation,
+      now: Date.now(),
+      jitter: Math.random(),
+    };
+    const { network } = decodeNetwork(
+      callEngine({ network: { connection: this.#connection, event } }),
+    );
+    const { connection, effects } = network;
     this.#connection = connection;
     this.#apply(effects, connection.generation);
     if (effects.notify) {
-      this.#view = {
-        snapshot: effects.replace && "snapshot" in input ? input.snapshot : this.#view.snapshot,
-        isConnected: connection.connected,
-        pending: connection.queue.map((f) => f.request),
-      };
+      const snapshot =
+        effects.replace && "snapshot" in input ? input.snapshot : this.#view.snapshot;
+      this.#view = matchView(snapshot, network);
       this.#listeners.forEach((listener) => listener());
     }
     if (effects.settle !== null && "outcome" in input) {
@@ -139,7 +154,7 @@ export class MatchConnection {
     }
   }
 
-  #apply(effects: ReturnType<typeof decodeNetwork>["network"]["effects"], generation: number) {
+  #apply(effects: Network["effects"], generation: number) {
     if (effects.close) {
       const socket = this.#socket;
       this.#socket = null;

@@ -5,7 +5,7 @@ priv struct Frame {
     @std.Json(rename_all: "camelCase", rename: "type") kind: str,
     @std.Json(omit_empty: true) session_id: Option<str>,
     @std.Json(omit_empty: true) id: Option<str>,
-    @std.Json(omit_empty: true) request: Option<std.json.Value>,
+    @std.Json(omit_empty: true) request: Option<Request>,
 }
 
 @derive(std.Json)
@@ -17,17 +17,19 @@ priv struct Connection {
     delay: i64,
     generation: u64,
     queue: Vec<Frame>,
+    table: Option<TurnContext>,
 }
 
 @derive(std.Json)
 priv struct NetworkEvent {
-    kind: str,
+    @std.Json(rename: "type") kind: str,
+    snapshot: Option<TurnContext>,
     session: str,
     now: i64,
     jitter: f64,
     generation: Option<u64>,
     id: Option<str>,
-    request: Option<std.json.Value>,
+    request: Option<Request>,
 }
 
 @derive(std.Json)
@@ -36,6 +38,7 @@ priv struct Effects {
     close: bool,
     notify: bool,
     replace: bool,
+    turn: Option<Optimistic>,
     settle: Option<str>,
     retry: Option<f64>,
     heartbeat: Option<i64>,
@@ -55,7 +58,7 @@ priv fn begin(mut c: Connection, mut effects: Effects, now: i64) {
 }
 
 priv fn update(mut c: Connection, event: NetworkEvent) -> Effects {
-    let e = Effects { open: false, close: false, notify: false, replace: false, settle: .None, retry: .None, heartbeat: .None, frames: [] }
+    let e = Effects { open: false, close: false, notify: false, replace: false, turn: .None, settle: .None, retry: .None, heartbeat: .None, frames: [] }
     let live = c.connected || c.opening
     if event.generation is .Some(g) && (!live || g != c.generation) { return e }
     match event.kind {
@@ -88,6 +91,7 @@ priv fn update(mut c: Connection, event: NetworkEvent) -> Effects {
         "snapshot" | "reply" | "pong" => {
             c.heard = event.now
             if event.kind == "snapshot" {
+                c.table = event.snapshot.clone()
                 e.replace = true
                 e.notify = true
             } else if event.kind == "reply" {
@@ -116,5 +120,26 @@ priv fn update(mut c: Connection, event: NetworkEvent) -> Effects {
         }
         _ => {}
     }
+    if e.notify { e.turn = optimistic(c) }
     e
+}
+
+@derive(std.Json)
+priv struct TurnContext {
+    @std.Json(rename_all: "camelCase") version: i64,
+    viewer_player_id: Option<str>,
+    active_player_id: Option<str>,
+}
+
+priv fn optimistic(c: Connection) -> Option<Optimistic> {
+    let .Some(t) = c.table else { return .None }
+    let .Some(id) = t.viewer_player_id else { return .None }
+    if t.active_player_id != t.viewer_player_id { return .None }
+    for frame in c.queue {
+        let .Some(r) = frame.request else { continue }
+        if r.kind == "TAKE_TURN" && r.expected_version == .Some(t.version.to_f64()) && r.action is .Some(action) {
+            return .Some(Optimistic { player_id: id.clone(), action })
+        }
+    }
+    .None
 }

@@ -3,7 +3,6 @@
 import { useExtracted } from "next-intl";
 
 import { useMatchView } from "@/game/client/match-connection-provider";
-import { withOptimisticTurn } from "@/game/client/optimistic-turn";
 import { useGamePageJoin, type useSeatEntry } from "@/game/hooks/use-game-page-join";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { PlayerColorId } from "@/shared/lib/player-colors";
@@ -25,7 +24,7 @@ export type GamePageState = {
 
 export function useGamePageState(entry: ReturnType<typeof useSeatEntry>): GamePageState {
   const view = useMatchView();
-  const snapshot = withOptimisticTurn(view) ?? undefined;
+  const snapshot = view.onScreen ?? undefined;
   const t = useExtracted("Game");
   const { matchNotFoundTitle } = useAppErrors();
   const {
