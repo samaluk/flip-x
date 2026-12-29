@@ -74,7 +74,12 @@ SessionLimits keep their binding names. There is no import or planned data reset
 Alchemy stores deployment state in a separate `flip-x-alchemy-state` Worker and SQLite
 Durable Object on the same Free account. The first deployment provisions both.
 
-Before merging, set these GitHub Actions secrets in the repository.
+Keep the following values in Infisical Cloud, project `flip-x`, environment `prod`, at the root.
+The deploy job checks that its SHA is still the tip of `master` before fetching secrets.
+It uses GitHub OIDC with audience `flip-x-worker`. The `flip-x-master-deploy` machine identity
+has the Viewer role only in this project. Its trust policy requires a push to `master` in
+`samaluk/flip-x` from `.github/workflows/ci.yml`. Keep the identity ID and trust policy in sync
+if the workflow moves. GitHub stores no deployment secrets.
 
 | Secret | Value |
 | --- | --- |
@@ -85,8 +90,8 @@ Before merging, set these GitHub Actions secrets in the repository.
 | `POSTHOG_PROJECT_TOKEN` | Optional. Supply the existing project token to retain server analytics |
 
 Generate the two Alchemy values independently in a password manager and keep them across runs.
-No zone, DNS, KV, R2 or account discovery permissions are required. Only the deploy step receives
-these secrets. Never set `IMPORT_TOKEN` or `ALLOW_STACKED_DECKS` in production.
+No zone, DNS, KV, R2 or account discovery permissions are required. Only the deploy job has `id-token: write`.
+Keep this project dedicated to Worker deployment. Never set `IMPORT_TOKEN` or `ALLOW_STACKED_DECKS` in production.
 
 For an offline check, run `pnpm exec vp run build:worker`. This extracts the committed engine
 and writes the JS and Wasm modules to `dist/worker`. Alchemy uploads those modules without

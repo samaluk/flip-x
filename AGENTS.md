@@ -165,7 +165,7 @@ Use this planning rule to shape the implementation:
 - Required Vercel environment variable: `NEXT_PUBLIC_MATCH_SERVER_URL` (the match Worker's address).
   Production builds fail without it.
 - CI deploys the existing Worker with Alchemy on pushes to `master`. See README Deployment
-  for GitHub Actions secrets and token scope. Preserve the Worker name and SQLite binding names
+  for Infisical Cloud, GitHub OIDC and token scope. Preserve the Worker name and SQLite binding names
   in `scripts/match-worker.mjs`. Local scripts generate ignored Wrangler config for dev and dry runs.
   Leave the separate Alchemy state Worker and historical Convex rollback resources intact.
 

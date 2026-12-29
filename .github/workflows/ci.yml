@@ -195,6 +195,9 @@ jobs:
     name: Deploy match Worker
     if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'samaluk/flip-x'
     needs: [static, build, worker]
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -218,12 +221,16 @@ jobs:
           else
             echo "::notice::Skipping deployment because master has moved to $tip"
           fi
+      - name: Fetch Worker secrets from Infisical Cloud
+        if: steps.revision.outputs.current == 'true'
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: b220a12b-c2dc-498e-8123-360212dfd1ec
+          oidc-audience: flip-x-worker
+          project-slug: flip-x
+          env-slug: prod
+          include-imports: "false"
       - name: Deploy with Alchemy
         if: steps.revision.outputs.current == 'true'
         run: node alchemy.run.mts
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          ALCHEMY_PASSWORD: ${{ secrets.ALCHEMY_PASSWORD }}
-          ALCHEMY_STATE_TOKEN: ${{ secrets.ALCHEMY_STATE_TOKEN }}
-          POSTHOG_PROJECT_TOKEN: ${{ secrets.POSTHOG_PROJECT_TOKEN }}
