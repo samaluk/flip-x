@@ -24,7 +24,7 @@ tools() (
 
 tools install --quiet
 blood="$(tools where github:anomalyco/blood)/blood"
-"$blood" pkg fetch --frozen
+"$blood" pkg fetch
 
 if [[ $1 == check || $1 == verify ]]; then
   "$blood" check --frozen
