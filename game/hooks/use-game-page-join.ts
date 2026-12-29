@@ -8,7 +8,7 @@ import { toast } from "@/shared/ui/toast-queue";
 import { useMatchRequest } from "@/game/client/match-connection-provider";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import { setupScreen, updateHome } from "@/game/client/setup";
-import { usePlayerLocalPrefs } from "@/shared/lib/use-player-local-prefs";
+import { usePlayerLocalPrefs } from "@/game/hooks/use-player-local-prefs";
 
 import { isPlayerColorId } from "@/shared/lib/player-colors";
 import { useAppErrors } from "@/shared/lib/errors/use-app-errors";

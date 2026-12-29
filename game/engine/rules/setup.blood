@@ -226,9 +226,15 @@ priv fn resolve_join(guest: GuestBody, event: HomeEvent) -> Option<HomeCommand> 
         id: id.clone(), request: join_request(guest.player_name, color.clone()) } })
 }
 
+priv fn preferred_color(raw: str) -> str {
+    let colors = palette()
+    if colors.contains(raw) { raw.clone() } else { colors[0].clone() }
+}
+
 priv fn select_color(preferred: str, used: Vec<str>) -> Option<str> {
-    if used.contains(preferred) { return available(used) }
-    .Some(preferred.clone())
+    let color = preferred_color(preferred)
+    if used.contains(color) { return available(used) }
+    .Some(color)
 }
 
 @derive(std.Json)
