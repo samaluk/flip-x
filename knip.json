@@ -1,6 +1,0 @@
-{
-  "$schema": "https://unpkg.com/knip@5/schema.json",
-  // React Doctor's dead-code analyzer (deslop/Knip engine) detects the Next.js entries. Wrangler
-  // deploys the Worker, and the bundler picks its engine binding by export condition.
-  "entry": ["worker/index.ts", "game/engine/compiled-module.workerd.ts"]
-}

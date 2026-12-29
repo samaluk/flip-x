@@ -1,123 +1,54 @@
 # flip-x
 
-**flip-x** is an unofficial fan-made spinoff of press-your-luck card games. It is not
-affiliated with, endorsed by, or sponsored by any card-game publisher. Names and
-mechanics are used for homage and gameplay only.
+A shared card table for two to twenty players. Hit to draw another card or stay
+to bank your hand. A duplicate number can cost you the round. Win by finishing
+a round in the lead with at least 200 points. If the leaders tie, everyone plays
+another round. The host can change the target and deck size.
 
-flip-x is a shared-table web app with live turn tracking, action-card resolution, and
-automatic scoring to 200 points.
+This is an unofficial fan-made game with no affiliation to a card-game publisher.
 
-**Play it at [flip-x-lake.vercel.app](https://flip-x-lake.vercel.app).**
+## Run locally
 
-## Stack
+Install [mise](https://mise.jdx.dev), Git, Clang 16 or newer and LLD. On Linux
+without system Clang, `mise install conda:clang@23.1.7 conda:lld@23.1.7` also works.
+The first run fetches the locked Blood compiler, WASI SDK and packages.
 
-- Next.js 16
-- Tailwind CSS v4, shadcn/ui
-- Cloudflare Workers and Durable Objects
-- Effect-TS at service boundaries
-- Vitest, Playwright, Tear, GitHub Actions
-
-See [`AGENTS.md`](./AGENTS.md) for architecture and development workflow.
-
-## Local development
-
-```bash
-mise install       # installs the pinned tools and Git hooks
-pnpm install
+```sh
+./blood/flipx dev
 ```
 
-Run the proxy command below if portless is down, then start the daemons.
+Open [the local table](http://127.0.0.1:4317). Enter a name, pick a color and
+create a game. Join with the four-character code from a second browser profile.
+The host can now start the game. Reopen the game URL in the same profile to
+return to your seat. Tabs in one profile share an identity.
 
-```bash
-pnpm exec vp run dev:proxy
-pitchfork start --local
+The server listens on IPv4 loopback. `PORT=0` picks a free port. One process
+owns the room files in `blood/.rooms/`. Set `FLIPX_DATA` to an absolute path
+to use a different private directory. For a release build, run `./blood/flipx build`
+and then `./blood/flipx serve` from this checkout.
+
+## Verify
+
+```sh
+./blood/flipx verify
 ```
 
-Next.js serves `https://flip-x.localhost` once the match Worker is ready. Neither needs an account. In a worktree,
-portless prefixes the hostname with the branch name.
+This runs the native tests, deterministic replays, multiplayer and restart checks,
+a bilingual browser match and visual comparisons. It uses isolated local data.
+Install Chromium or Chrome and set `CHROMIUM` to the executable if needed.
+See [verification](docs/testing.md) for individual commands.
 
-Use `pitchfork logs worker next` to inspect the logs and
-`pitchfork stop --local` to stop the stack. For a standalone Next.js process on
-`http://localhost:3000`, run `PORTLESS=0 pnpm exec vp run dev`
-next to `pnpm exec vp run dev:worker`.
+## Architecture
 
-The `hk` pre-commit hook formats staged files and runs the fast lint, i18n, and
-React Doctor checks. Pre-push adds the broader lint, Fallow, test, and design gates.
-Run either hook directly with `hk run pre-commit` or `hk run pre-push`. If `hk`
-is installed globally, `mise install` reuses that setup instead of installing a
-duplicate repository hook. Existing clones should rerun `mise install` to
-register the new commit-msg hook. See [`docs/git-hooks.md`](./docs/git-hooks.md) for setup,
-behavior, and migration details.
+The native HTTP and WebSocket server and the blood-web browser client import
+the same [Blood domain](blood/domain/). The server stores each private room
+and sends each seat its own view. The browser follows play over conditional
+HTTP requests. The only JavaScript is the unmodified upstream DOM runtime.
 
-## Testing
+The repository has no automatic deployment. The native server uses a new storage
+format. See [host and rollout](docs/adr/0003-native-blood.md) before moving any
+existing games.
 
-See [`docs/testing.md`](./docs/testing.md). Quick commands:
-
-```bash
-pnpm exec vp run test              # engine, infra, contract, ui, match
-pnpm exec vp run test:worker       # the match Worker on workerd
-pnpm exec vp run test:traces       # recorded multiplayer interleavings
-pnpm exec vp run test:e2e          # Playwright
-pnpm exec vp run ci:local          # pre-PR check
-```
-
-## Deployment
-
-Vercel builds the client on each push to `master`. After the static, build and Worker jobs pass,
-GitHub Actions deploys the same revision to Cloudflare with [Alchemy](./alchemy.run.mts).
-Merging a PR triggers that push. Deployments run one at a time. The two services release
-independently, so keep protocol changes compatible during rollout.
-
-Alchemy adopts `flip-x-matches` in place. Keep the existing workers.dev address in Vercel's
-`NEXT_PUBLIC_MATCH_SERVER_URL`. The original v1 SQLite classes MatchRoom, LobbyCode and
-SessionLimits keep their binding names. There is no import or planned data reset.
-Alchemy stores deployment state in a separate `flip-x-alchemy-state` Worker and SQLite
-Durable Object on the same Free account. The first deployment provisions both.
-
-Keep the following values in Infisical Cloud, project `flip-x`, environment `prod`, at the root.
-The deploy job checks that its SHA is still the tip of `master` before fetching secrets.
-It uses GitHub OIDC with audience `flip-x-worker`. The `flip-x-master-deploy` machine identity
-has the Viewer role only in this project. Its trust policy requires a push to `master` in
-`samaluk/flip-x` from `.github/workflows/ci.yml`. Keep the identity ID and trust policy in sync
-if the workflow moves. GitHub stores no deployment secrets.
-
-| Secret | Value |
-| --- | --- |
-| `CLOUDFLARE_ACCOUNT_ID` | Account owning the existing Worker |
-| `CLOUDFLARE_API_TOKEN` | Token scoped to that account with **Account → Workers Scripts → Edit** only |
-| `ALCHEMY_PASSWORD` | Persistent random password for encrypting secrets in state |
-| `ALCHEMY_STATE_TOKEN` | Separate persistent random bearer token for the state Worker |
-| `POSTHOG_PROJECT_TOKEN` | Optional. Supply the existing project token to retain server analytics |
-
-Generate the two Alchemy values independently and keep them in Infisical across runs.
-No zone, DNS, KV, R2 or account discovery permissions are required.
-Within [ci.yml](./.github/workflows/ci.yml), only the deploy job has `id-token: write`.
-Pullfrog can also request an OIDC token, but its workflow does not match the Infisical trust policy.
-Keep this project dedicated to Worker deployment. Never set `IMPORT_TOKEN` or `ALLOW_STACKED_DECKS` in production.
-
-For an offline check, run `pnpm exec vp run build:worker`. This extracts the committed engine
-and writes the JS and Wasm modules to `dist/worker`. Alchemy uploads those modules without
-rebundling. After release, compare the Cloudflare deployment with the Actions run and the
-Vercel response at `/version.json` with the merged commit. If deployment fails, correct the
-configuration and rerun the failed job on the current `master` revision.
-
-Optional client PostHog settings include `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`
-and the build-time source map variables.
-
-See the historical one-time migration from Convex in [`docs/convex-cutover.md`](./docs/convex-cutover.md).
-
-The footer shows the commit embedded in the build loaded in that tab. Vercel Git
-deployments use `VERCEL_GIT_COMMIT_SHA` from the `samaluk/flip-x` GitHub repository
-when system environment variables are enabled. On other hosts or in CI, set
-`BUILD_COMMIT_SHA` at build time to the full 40-character SHA of the public
-`samaluk/flip-x` commit being built. With no valid SHA, the footer says the build
-is unavailable and `/version.json` returns `{"sha":null}`.
-
-For the build a domain currently serves, request `/version.json` directly with
-`curl` over HTTPS. It returns the full SHA with `Cache-Control: no-store`.
-Using `curl` bypasses browser caches and service workers. If the result differs
-from the footer, the tab can still be showing an older build.
-
-## License
-
-MIT — see [`LICENSE`](./LICENSE).
+[Rules](docs/game-rules.md) · [Repository map](docs/repo-layout.md) ·
+[Protocol](blood/README.md) · [Contributing](CONTRIBUTING.md) ·
+[Security](SECURITY.md) · [MIT license](LICENSE)

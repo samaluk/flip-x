@@ -1,6 +1,0 @@
-[tools]
-"github:anomalyco/blood" = "v0.0.25"
-"github:WebAssembly/wasi-sdk" = "wasi-sdk-35"
-
-[settings]
-lockfile = true

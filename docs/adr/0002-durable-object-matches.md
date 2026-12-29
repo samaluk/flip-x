@@ -1,6 +1,7 @@
 # 2. Each match is a Cloudflare Durable Object
 
-Status: accepted and deployed. Tracks [#1344](https://github.com/samaluk/flip-x/issues/1344).
+[ADR 3](0003-native-blood.md) supersedes this architecture in the repository.
+This record describes the Worker deployed for [#1344](https://github.com/samaluk/flip-x/issues/1344).
 
 ## Decision
 
