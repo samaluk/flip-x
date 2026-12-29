@@ -144,6 +144,14 @@ priv enum RequestWire {
         seed: SeedWire,
     },
     Score { hands: Vec<HandWire> },
+    Failure {
+        @std.Json(rename: "_tag") reason: flipx.Rejection,
+        @std.Json(rename: "matchId") id: Option<str>,
+        name: Option<str>,
+        @std.Json(rename: "colorId") color: Option<str>,
+        @std.Json(rename: "expectedVersion") expected: Option<f64>,
+        @std.Json(rename: "actualVersion") actual: Option<i64>,
+    },
     Create { input: Create },
     Perform { state: State, session: str, request: Request, seed: SeedWire, delivery: Option<Delivery> },
     Presence { visitors: Vec<Visitor>, now: i64, event: str, index: Option<u64>, previous: Option<Visitor> },
@@ -236,7 +244,8 @@ priv enum ResponseWire {
     Send { request: Option<Request> },
     Network { connection: Connection, effects: Effects },
     View { snapshot: Snapshot },
-    Rejected { reason: flipx.Rejection, @std.Json(rename: "minPlayers") min_players: u64, @std.Json(omit_empty: true) name: Option<str> },
+    Rejected { reason: flipx.Rejection },
+    Failure { error: Failure },
     Scored { scores: Vec<ScoreWire> },
     Malformed { offset: u64, expected: str },
 }
@@ -456,10 +465,6 @@ priv fn write_outcome(move o: flipx.Outcome) -> ResponseWire {
     }
 }
 
-priv fn reject(reason: flipx.Rejection) -> ResponseWire {
-    .Rejected { reason, min_players: flipx.MIN_PLAYERS, name: .None }
-}
-
 priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
     match move std.json.decode_bytes<RequestWire>(request)? {
         .Execute { command, draw_pile, game, players, viewer_player_id, hands, round, seed } => {
@@ -474,18 +479,19 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
             }
             let play = try { read_command(seats,command,move draw_pile)? } catch {
                 std.json.Bad { at, expected, .. } => return .Malformed { offset: at, expected },
-                reason => return reject(reason),
+                reason => return .Rejected { reason },
             }
             match move (try flipx.execute(move at, move play)) {
                 .Ok(outcome) => write_outcome(move outcome)
-                .Err(rejection) => reject(rejection)
+                .Err(rejection) => .Rejected { reason: rejection }
             }
         }
+        .Failure { reason, id, name, color, expected, actual } => .Failure { error: failure(reason,id,name,color,expected,actual) }
         .Create { input } => {
             input.host_name = trim_field(input.host_name)
             match move (try create(input)) {
                 .Ok(s) => .Changed { state: s, replies: [] }
-                .Err(reason) => .Rejected { reason, min_players: flipx.MIN_PLAYERS, name: .Some(input.host_name) }
+                .Err(reason) => .Failure { error: failure(reason,.Some(input.match_id),.Some(input.host_name),input.host_color_id,.None,.None) }
             }
         }
         .Presence { visitors, now, event, index, previous } => .Presence { plan: presence(visitors, now, event, index, previous) }
@@ -526,13 +532,13 @@ priv fn answer(request: [u8]) -> ResponseWire fails { std.json.Bad } {
         .Claim { owner, id } => .Claim { claimed: owner.is_none() || owner == .Some(id), write: owner.is_none() }
         .Perform { state, session, request, seed, delivery } => {
             if delivery is .Some(d) {
-                if !d.allow_stacked && request.deterministic_start.is_some() { return reject(.InvalidAction) }
+                if !d.allow_stacked && request.deterministic_start.is_some() { return .Failure { error: failure(.InvalidAction,.None,.None,.None,.None,.None) } }
                 if earlier(d.replies, session, d.id, d.now) is .Some(version) { return .Replayed { version } }
             }
             if request.kind == "JOIN" { request.player_name = .Some(trim_field(request.player_name ?? "")) }
             try { perform(mut state, session, request, seed)? } catch {
                 std.json.Bad { at, expected, .. } => return .Malformed { offset: at, expected },
-                reason => return .Rejected { reason, min_players: flipx.MIN_PLAYERS, name: request.player_name },
+                reason => return .Failure { error: failure(reason,.Some(state.match_id),request.player_name,request.player_color_id,request.expected_version,.Some(state.version)) },
             }
             let replies: Vec<Reply> = if delivery is .Some(d) { remember(d, session, state.version) } else { [] }
             .Changed { state, replies }

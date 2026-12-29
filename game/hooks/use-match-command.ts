@@ -4,7 +4,7 @@ import { useRef, useTransition } from "react";
 
 import { useMatchRequest } from "@/game/client/match-connection-provider";
 import { interact, type Interaction } from "@/game/client/screen";
-import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
+import { useAppErrors } from "@/game/ui/use-app-errors";
 import { toastResultMutationFailure } from "@/shared/lib/result-mutation-toast";
 
 /**

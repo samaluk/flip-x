@@ -144,6 +144,10 @@ pub enum Rejection {
     NameAlreadyTaken,
     InvalidGameSettings,
     StaleGameState,
+    LobbyCodeUnavailable,
+    LobbyNotFound,
+    RateLimited,
+    InvalidConfirmation,
 }
 
 pub fn Hand.empty(status: Status) -> Hand {

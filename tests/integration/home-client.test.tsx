@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Activity, useState } from "react";
 
 import { HomeClient } from "@/app/[locale]/home-client";
-import { nameAlreadyTaken, playerColorAlreadyTaken } from "@/shared/lib/errors/domain";
+import { appError } from "@/game/logic/failure";
 import { PLAYER_COLOR_IDS } from "@/shared/lib/player-colors";
 import { withIntlEn } from "@/tests/test-intl";
 
@@ -164,7 +164,7 @@ describe("HomeClient", () => {
         pending.resolve(
           outcome === "accepted"
             ? Result.succeed({ matchId: "match-join-456" })
-            : Result.fail(nameAlreadyTaken({ name: "Kit" })),
+            : Result.fail(appError({ _tag: "NameAlreadyTaken", name: "Kit" })),
         );
       });
       expect(mockPush).not.toHaveBeenCalled();
@@ -245,7 +245,7 @@ describe("HomeClient", () => {
         create.resolve(
           outcome === "accepted"
             ? Result.succeed({ matchId: "old" })
-            : Result.fail(nameAlreadyTaken({ name: "Alex" })),
+            : Result.fail(appError({ _tag: "NameAlreadyTaken", name: "Alex" })),
         ),
       );
       expect(join).toBeDisabled();
@@ -399,7 +399,9 @@ describe("HomeClient", () => {
   });
 
   it("translates domain errors returned when creating", async () => {
-    mockCreateMatch.mockResolvedValue(Result.fail(nameAlreadyTaken({ name: "Alex" })));
+    mockCreateMatch.mockResolvedValue(
+      Result.fail(appError({ _tag: "NameAlreadyTaken", name: "Alex" })),
+    );
 
     render(withIntlEn(<HomeClient />));
 
@@ -437,7 +439,9 @@ describe("HomeClient", () => {
   });
 
   it("translates domain errors for a taken name", async () => {
-    mockJoinMatch.mockResolvedValue(Result.fail(nameAlreadyTaken({ name: "Alex" })));
+    mockJoinMatch.mockResolvedValue(
+      Result.fail(appError({ _tag: "NameAlreadyTaken", name: "Alex" })),
+    );
 
     render(withIntlEn(<HomeClient />));
 
@@ -466,8 +470,12 @@ describe("HomeClient", () => {
       .mockResolvedValueOnce(lobby)
       .mockResolvedValueOnce(lobby)
       .mockReturnValueOnce(refresh.promise);
-    mockJoinMatch.mockResolvedValueOnce(Result.fail(playerColorAlreadyTaken({ colorId: "cyan" })));
-    mockJoinMatch.mockResolvedValueOnce(Result.fail(nameAlreadyTaken({ name: "Alex" })));
+    mockJoinMatch.mockResolvedValueOnce(
+      Result.fail(appError({ _tag: "PlayerColorAlreadyTaken", colorId: "cyan" })),
+    );
+    mockJoinMatch.mockResolvedValueOnce(
+      Result.fail(appError({ _tag: "NameAlreadyTaken", name: "Alex" })),
+    );
     mockJoinMatch.mockResolvedValueOnce(Result.succeed({ matchId: "match-123" }));
     render(withIntlEn(<HomeClient />));
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
@@ -502,7 +510,9 @@ describe("HomeClient", () => {
         usedColorIds: [...PLAYER_COLOR_IDS].filter((id) => id !== "cyan"),
       })
       .mockRejectedValueOnce(new Error("Disconnected"));
-    mockJoinMatch.mockResolvedValueOnce(Result.fail(playerColorAlreadyTaken({ colorId: "cyan" })));
+    mockJoinMatch.mockResolvedValueOnce(
+      Result.fail(appError({ _tag: "PlayerColorAlreadyTaken", colorId: "cyan" })),
+    );
     render(withIntlEn(<HomeClient />));
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alex" } });
     expect(mockFindLobby).toHaveBeenCalledOnce();

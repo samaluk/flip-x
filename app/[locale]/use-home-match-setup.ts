@@ -5,9 +5,9 @@ import { startTransition, useEffect, useReducer } from "react";
 import { toast } from "@/shared/ui/toast-queue";
 
 import { createMatch, findLobby, joinMatch } from "@/game/client/match-server";
-import { lobbyNotFound } from "@/shared/lib/errors/domain";
+import { appError } from "@/game/logic/failure";
 import { isPlayerColorId } from "@/shared/lib/player-colors";
-import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
+import { useAppErrors } from "@/game/ui/use-app-errors";
 import { readLobbyCode } from "@/game/logic/lobby-code";
 import { setupScreen, updateHome } from "@/game/client/setup";
 import { usePlayerLocalPrefs } from "@/game/hooks/use-player-local-prefs";
@@ -59,7 +59,7 @@ export function useHomeMatchSetup() {
           code: t("Please enter a 4-character code."),
           join: t("Could not join the game."),
           create: t("Could not create the match."),
-          missing: translateError(lobbyNotFound()),
+          missing: translateError(appError({ _tag: "LobbyNotFound" })),
         };
         toast.error(messages[effects.toast]);
       }

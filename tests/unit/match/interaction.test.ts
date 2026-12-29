@@ -3,7 +3,7 @@ import { expect, it } from "vite-plus/test";
 import { setupScreen, updateHome } from "@/game/client/setup";
 import { MatchTable } from "@/tests/builders/match-table";
 import { interact } from "@/game/client/screen";
-import { playerColorAlreadyTaken } from "@/shared/lib/errors/domain";
+import { appError } from "@/game/logic/failure";
 
 function submitJoin(home: ReturnType<typeof updateHome>, code: string, used: string[]) {
   const pending = updateHome(home, {
@@ -35,7 +35,7 @@ it("ignores a lobby lookup after cancellation, a code change or a color conflict
   const conflict = {
     kind: "finish",
     revision: joining.revision,
-    failure: playerColorAlreadyTaken({ colorId: "mint" }),
+    failure: appError({ _tag: "PlayerColorAlreadyTaken", colorId: "mint" }),
   } as const;
   const refreshed = updateHome(joining, conflict);
   expect(refreshed.used).toEqual(["cyan", "mint"]);
@@ -62,7 +62,7 @@ it("keeps a rejected color out of the next join before the refresh", () => {
   const rejected = updateHome(joining, {
     kind: "finish",
     revision: joining.revision,
-    failure: playerColorAlreadyTaken({ colorId: "cyan" }),
+    failure: appError({ _tag: "PlayerColorAlreadyTaken", colorId: "cyan" }),
   });
   const input = { ...rejected, name: "Ada", session: "browser", color: "cyan" } as const;
   expect(setupScreen({ ...input, code: " C0DE " })).toMatchObject({
@@ -86,7 +86,7 @@ it("emits no join or seat request after the last color is taken", () => {
   const full = updateHome(joining, {
     kind: "finish",
     revision: joining.revision,
-    failure: playerColorAlreadyTaken({ colorId: "cyan" }),
+    failure: appError({ _tag: "PlayerColorAlreadyTaken", colorId: "cyan" }),
   });
   const blocked = { disabled: true, selectedColorId: null, join: null, seat: null, create: null };
   expect(setupScreen({ ...full, ...player, code })).toMatchObject(blocked);
@@ -181,7 +181,7 @@ it("only authorizes effects for the current command, once", () => {
     {
       kind: "finish",
       revision: sending.revision,
-      failure: playerColorAlreadyTaken({ colorId: "cyan" }),
+      failure: appError({ _tag: "PlayerColorAlreadyTaken", colorId: "cyan" }),
     } as const,
   ]) {
     expect(updateHome(current, stale)).toEqual({ ...current, effects: initial.effects });
@@ -202,7 +202,7 @@ it("keeps an editable seat draft through rejection and only clears it on accepta
   const joining = updateHome(draft, submit);
   expect(joining.seat).toEqual({ type: "JOIN", playerName: "🙂 Sam", playerColorId: "cyan" });
   expect(updateHome(joining, submit)).toEqual(joining);
-  const failure = playerColorAlreadyTaken({ colorId: "cyan" });
+  const failure = appError({ _tag: "PlayerColorAlreadyTaken", colorId: "cyan" });
   const rejected = updateHome(joining, { kind: "finish", revision: joining.revision, failure });
   expect(rejected).toMatchObject({
     draft: name,

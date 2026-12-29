@@ -19,7 +19,7 @@ it("validates the trimmed host name in UTF-16 units in the compiled engine", () 
   const limit = "🙂".repeat(10);
   for (const invalid of [edge, limit + "a"]) {
     expect(create(invalid)).toMatchObject({
-      rejected: { reason: "InvalidHostName", name: invalid.trim() },
+      failure: { error: { _tag: "InvalidHostName", name: invalid.trim() } },
     });
   }
   for (const name of [limit, "\u0085", "x".repeat(20)]) {
@@ -42,13 +42,13 @@ function join(state: MatchState, playerName: string, session = "guest", extra = 
 
 it("compares the stored display string with the trimmed candidate without accepting caller keys", () => {
   const state = decodeChange(create("Amber")).changed.state;
-  const rejection = { rejected: { reason: "NameAlreadyTaken", name: "AMBER" } };
+  const rejection = { failure: { error: { _tag: "NameAlreadyTaken", name: "AMBER" } } };
   expect(join(state, "  AMBER\ufeff", "other", { keys: ["fake", "different"] })).toMatchObject(
     rejection,
   );
   expect(join(state, "AMBER")).toMatchObject(rejection);
   expect(join(state, " \u00a0")).toMatchObject({
-    rejected: { reason: "InvalidPlayerName", name: "" },
+    failure: { error: { _tag: "InvalidPlayerName", name: "" } },
   });
   const { changed } = decodeChange(join(state, "  AmBer  ", "host"));
   expect(changed.state.players).toEqual([{ ...state.players[0], displayName: "AmBer" }]);
@@ -82,7 +82,7 @@ it("compares names like the deployed locale-independent lowercase operation", ()
     const state = decodeChange(create(name)).changed.state;
     const lower = name.toLowerCase();
     expect(join(state, lower), name).toMatchObject({
-      rejected: { reason: "NameAlreadyTaken", name: lower },
+      failure: { error: { _tag: "NameAlreadyTaken", name: lower } },
     });
   }
   const pairs: [string, string][] = [

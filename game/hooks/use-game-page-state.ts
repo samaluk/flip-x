@@ -7,7 +7,7 @@ import { withOptimisticTurn } from "@/game/client/optimistic-turn";
 import { useGamePageJoin, type useSeatEntry } from "@/game/hooks/use-game-page-join";
 import type { MatchSnapshot } from "@/game/logic/match-snapshot";
 import type { PlayerColorId } from "@/shared/lib/player-colors";
-import { useAppErrors } from "@/shared/lib/errors/use-app-errors";
+import { useAppErrors } from "@/game/ui/use-app-errors";
 
 export type GamePageState = {
   snapshot: MatchSnapshot | undefined;
