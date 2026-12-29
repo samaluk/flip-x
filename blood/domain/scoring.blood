@@ -2,6 +2,8 @@ namespace flipx
 
 const FLIP7_CARDS: u64 = 7
 const FLIP7_BONUS: i64 = 15
+/// The seven highest numbers (14–20) doubled, every additive modifier and the Flip 7 bonus.
+const MAX_ROUND_SCORE: i64 = 2 * 119 + 90 + FLIP7_BONUS
 
 @derive(std.Json, Copy, Eq, Show)
 pub struct Breakdown {

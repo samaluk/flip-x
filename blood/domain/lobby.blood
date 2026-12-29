@@ -1,0 +1,98 @@
+namespace flipx
+
+pub const DEFAULT_TARGET: i64 = 200
+pub const DEFAULT_MAX: i64 = 12
+pub const COLORS: [str; 20] = [
+    "cyan", "mint", "emerald", "lime", "yellow", "amber", "orange", "coral", "rose", "pink",
+    "fuchsia", "purple", "violet", "indigo", "blue", "sky", "teal", "slate", "stone", "red",
+]
+
+pub fn lobby_code(random: u64) -> str {
+    let alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    let result: str = ""
+    for i in 0..4 {
+        let j = (random >> (5 * i)) & 31
+        result.push(alphabet[j..j + 1])
+    }
+    result
+}
+
+pub fn normalize_code(code: str) -> str {
+    std.text.ascii_upper_str(trim_field(code))
+}
+
+pub fn valid_code(code: str) -> bool {
+    if code.len() != 4 { return false }
+    for c in code.chars() {
+        if !(c >= 'A' && c <= 'Z') && !(c >= '0' && c <= '9') { return false }
+    }
+    true
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Profile {
+    pub name: str
+    pub color: str
+}
+
+pub fn choose_color(preferred: str, taken: Vec<str>) -> Option<str> {
+    if std.slice.any(COLORS, { c => c == preferred }) && !taken.contains(preferred) { return .Some(preferred.clone()) }
+    for c in COLORS { if !taken.contains(c) { return .Some(c.clone()) } }
+    .None
+}
+
+@derive(std.Json, Copy, Eq, Show)
+pub struct Settings {
+    pub target: i64 = DEFAULT_TARGET
+    pub maximum: i64 = DEFAULT_MAX
+}
+
+pub const PRESETS: [Settings; 3] = [
+    Settings { target: 200, maximum: 12 },
+    Settings { target: 250, maximum: 14 },
+    Settings { target: 300, maximum: 16 },
+]
+pub const TARGETS: [i64; 5] = [200, 250, 300, 400, 500]
+pub const MAXIMA: [i64; 5] = [12, 14, 16, 18, 20]
+
+pub fn recommended(count: u64) -> u64 {
+    if count <= 4 { 0 } else if count == 5 { 1 } else { 2 }
+}
+
+pub fn Settings.validate(s: Settings) fails { Rejection } {
+    if s.target < DEFAULT_TARGET || s.target > 9007199254740991 { fail .InvalidGameSettings }
+    if !std.slice.any(MAXIMA, { n => n == s.maximum }) { fail .InvalidGameSettings }
+}
+
+pub fn valid_session(value: str) -> bool {
+    if value.len() == 32 { return std.enc.is_lower_hex(value) }
+    if value.len() != 36 { return false }
+    let parts = value.split("-")
+    if parts.len() != 5 { return false }
+    let sizes: [u64; 5] = [8, 4, 4, 4, 12]
+    for i in 0..parts.len() {
+        if parts[i].len() != sizes[i] || !std.enc.is_lower_hex(parts[i]) { return false }
+    }
+    true
+}
+
+@derive(Copy, Eq, Show)
+pub enum EntryError { MissingName, LongName, InvalidCode, Full }
+
+pub fn entry(name: str, preference: str, taken: Vec<str>, code: Option<str>) -> Profile fails { EntryError } {
+    let trimmed = trim_field(name)
+    if trimmed.is_empty() { fail .MissingName }
+    if !valid_name(trimmed) { fail .LongName }
+    if code is .Some(value) && !valid_code(value) { fail .InvalidCode }
+    let color = choose_color(preference, taken) ?? fail .Full
+    Profile { name: trimmed, color }
+}
+
+pub fn Settings.preset(s: Settings) -> Option<u64> {
+    for i in 0..PRESETS.len() { if s == PRESETS[i] { return .Some(i) } }
+    .None
+}
+
+pub fn Match.settings(game: Match) -> Settings {
+    Settings { target: game.target_score, maximum: game.max_number_card_value }
+}
