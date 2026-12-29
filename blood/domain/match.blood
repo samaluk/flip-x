@@ -29,7 +29,7 @@ pub enum Command {
     ResolveAction(Option<u64>),
 }
 
-@derive(Eq, Show)
+@derive(std.Json, Eq, Show)
 pub struct Position {
     pub game: Match,
     pub seats: Vec<Seat>,
@@ -73,13 +73,13 @@ priv fn deal_round(move seats: Vec<Seat>, number: i64, dealer: i64, move decks: 
             dealer_seat: dealer,
             draw: decks.draw,
             discard: decks.discard,
-            opening_seat: first_seat,
+            dealing: true,
             turn_seat: first_seat,
             active: .Some(first),
             ended_by: .Unknown,
             pending: .None,
             flip3: .None,
-            set_aside: [],
+            assigned: [],
         },
         events: [],
         random,
@@ -91,8 +91,9 @@ priv fn deal_round(move seats: Vec<Seat>, number: i64, dealer: i64, move decks: 
 priv fn close_round(mut t: Table) -> Vec<Breakdown> {
     t.round.pending = .None
     t.round.flip3 = .None
-    t.round.set_aside = []
+    for action in move std.mem.take(mut t.round.assigned) { t.round.discard.push(action.card) }
     t.round.phase = .Completed
+    t.round.dealing = false
     let breakdowns: Vec<Breakdown> = []
     for player in 0..t.hands.len() {
         let breakdown = t.hands[player].breakdown()
@@ -137,16 +138,22 @@ priv fn conclude(move game: Match, move table: Table) -> Outcome {
     Outcome { game, table, breakdowns: .Some(move breakdowns) }
 }
 
+priv fn joined(viewer: Option<u64>, seats: Vec<Seat>) -> u64 fails { Rejection } {
+    let .Some(player) = viewer else { fail .PlayerNotJoined }
+    if player >= seats.len() { fail .PlayerNotJoined }
+    player
+}
+
 pub fn check_start(at: Position) fails { Rejection } {
     if at.game.status != .Setup { fail .InvalidMatchState }
-    let .Some(viewer) = at.viewer else { fail .PlayerNotJoined }
+    let viewer = joined(at.viewer, at.seats)?
     if at.game.host_player_id != .Some(at.seats[viewer].player_id.clone()) { fail .NotHost }
     if at.seats.len() < MIN_PLAYERS { fail .InsufficientPlayers }
 }
 
 pub fn check_next(at: Position) fails { Rejection } {
     if at.game.status != .InProgress { fail .InvalidMatchState }
-    if at.viewer.is_none() { fail .PlayerNotJoined }
+    let _ = joined(at.viewer, at.seats)?
     let .Some(previous) = at.round else { fail .MatchNotFound }
     if previous.phase != .Completed { fail .InvalidMatchState }
 }
@@ -196,7 +203,7 @@ pub fn execute(move at: Position, move command: Command) -> Outcome fails { Reje
 
 priv fn play(move at: Position, command: Command) -> Outcome fails { Rejection } {
     let .Some(round) = at.round else { fail .MatchNotFound }
-    let .Some(player) = at.viewer else { fail .PlayerNotJoined }
+    let player = joined(at.viewer, at.seats)?
     let table = Table { seats: at.seats, hands: at.hands, round, events: [], random: at.random }
     match command {
         .TakeTurn(action) => table.take_turn(player, action)?,

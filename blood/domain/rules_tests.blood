@@ -48,6 +48,7 @@ priv fn points(h: Hand) -> i64 {
 priv fn cards_on_table(t: Table) -> Vec<str> {
     let ids: Vec<str> = [card.id.clone() for card in t.round.draw]
     for card in t.round.discard { ids.push(card.id.clone()) }
+    for action in t.round.assigned { ids.push(action.card.id.clone()) }
     for h in t.hands {
         for card in h.numbers { ids.push(card.id.clone()) }
         for card in h.modifiers { ids.push(card.id.clone()) }
