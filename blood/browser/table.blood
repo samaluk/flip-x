@@ -144,7 +144,8 @@ priv fn badges(l: Locale, t: flipx.Snapshot, i: u64, mut v: web.View<Msg>) {
                     .Stayed => badge(mut row, "solid", l.lane_banked())
                     .Frozen => badge(mut row, "solid", l.lane_frozen())
                     .Completed => badge(mut row, "solid", l.lane_scored())
-                    .Absent | .Waiting => badge(mut row, "", l.lane_waiting())
+                    .Absent => badge(mut row, "", if t.game.status == .Completed { l.lane_absent() } else { l.lane_waiting() })
+                    .Waiting => badge(mut row, "", l.lane_waiting())
                     _ => {}
                 }
             }
@@ -216,7 +217,9 @@ priv fn lane(s: State, t: flipx.Snapshot, i: u64, mut v: web.View<Msg>) {
             badges(l, t, i, mut side)
         }
         hand(l, t, i, mut lane)
-        if player.hand.status == .Absent { lane.p { note => note.class("hint"); note.text(l.join_later()) } }
+        if mine && player.hand.status == .Absent && t.game.status == .InProgress {
+            lane.p { note => note.class("hint"); note.text(l.join_later()) }
+        }
         if target {
             lane.button { b =>
                 b.id("target-$i")

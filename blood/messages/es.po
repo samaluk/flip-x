@@ -559,6 +559,10 @@ msgctxt "lane_waiting"
 msgid "Waiting"
 msgstr "Esperando"
 
+msgctxt "lane_absent"
+msgid "Did not play"
+msgstr "No jugó"
+
 msgctxt "lane_dealer"
 msgid "Dealer"
 msgstr "Mano"

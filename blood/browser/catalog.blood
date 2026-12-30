@@ -559,6 +559,10 @@ pub fn Locale.lane_waiting(l: Locale) -> str {
     if l == .Es { "Esperando" } else { "Waiting" }
 }
 
+pub fn Locale.lane_absent(l: Locale) -> str {
+    if l == .Es { "No jugó" } else { "Did not play" }
+}
+
 pub fn Locale.lane_dealer(l: Locale) -> str {
     if l == .Es { "Mano" } else { "Dealer" }
 }
