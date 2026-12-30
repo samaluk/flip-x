@@ -36,13 +36,14 @@ priv fn run()
     let mara = Session { origin: origin.clone(), token: HOST }
     let luz = Session { origin, token: GUEST }
     let path = std.sys.Env.var("CHECK_STATE") ?? fail Failed { detail: "Missing restart path" }
-    let directory = std.sys.Env.var("FLIPX_DATA") ?? fail Failed { detail: "Missing room directory" }
-    if std.sys.Fs.try_lock_path(std.path.join(directory, "owner.lock"))? is .Some(lock) {
+    let directory = std.sys.Env.var("FLIPX_DATA") ?? ""
+    if !directory.is_empty() && std.sys.Fs.try_lock_path(std.path.join(directory, "owner.lock"))? is .Some(lock) {
         lock.release()
         fail Failed { detail: "Room storage allowed a second writer" }
     }
     match phase {
         "play" => play(mara, luz, path, directory)?
+        "conflict" => conflict(luz, path)?
         "restart" => restart(mara, luz, path)?
         _ => fail Failed { detail: "Unknown check $phase" }
     }

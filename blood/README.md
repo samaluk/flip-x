@@ -4,9 +4,9 @@ See [local setup](../README.md#run-locally) and [verification](../docs/testing.m
 
 Use `./blood/flipx build` and `./blood/flipx serve` to run the release build.
 The server reads `web/`, `_generated/blood-dom.min.js` and `dist/browser.wasm`
-relative to `blood/`. Set `FLIPX_ORIGIN` to an HTTP or HTTPS origin without a
-trailing slash to override the invitation origin. Set `FLIPX_REVISION` to a
-40-character lowercase commit hash to show a build link.
+relative to `blood/`. Set `PUBLIC_ORIGIN` (legacy fallback `FLIPX_ORIGIN`) to pin
+the request and invitation origin behind a [proxy](../README.md#storage-and-network-settings).
+Set `FLIPX_REVISION` to a 40-character lowercase commit hash to show a build link.
 
 ## Browser
 
@@ -38,9 +38,12 @@ rooms with `Room.valid` and send each viewer only their own `Room.snapshot`.
 The snapshot exposes the actions allowed at that seat. The same rules check the
 actual submission even if the client sends a different command.
 
-A single process locks `blood/.rooms/` or the
+By default a single process locks `blood/.rooms/` or the
 directory selected by `FLIPX_DATA`. Each accepted move replaces one room file
-atomically. Presence is in memory and expires after 25 seconds of silence.
+atomically. With Turso, a conditional insert creates the room and each subsequent
+write checks and increments the database version in a transaction. This counter
+advances even for receipt-only writes. A failed write evicts the cached room
+before retry. Presence is in memory and expires after 25 seconds of silence.
 
 Send a random 32-character lowercase hexadecimal token or lowercase UUID in
 `X-Flip-Session`. The server stores only its digest. All HTTP requests below use POST.

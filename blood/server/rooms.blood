@@ -4,6 +4,7 @@ priv const HEARTBEAT: i64 = 10000
 priv const SILENCE: i64 = 25000
 
 pub struct Live {
+    generation: i64
     room: flipx.Room
     seen: Vec<i64>
     last_used: i64
@@ -58,8 +59,8 @@ pub fn Tables.sweep(mut tables: Tables, time: i64) {
 pub fn Tables.find(mut tables: Tables, code: str, time: i64) -> Option<u64> needs { Storage } fails { StorageError } {
     if !flipx.valid_code(code) { return .None }
     if tables.open.index_of_opt(code) is .Some(i) { return .Some(i) }
-    let .Some(room) = Storage.load(code)? else { return .None }
-    tables.open.insert(code.clone(), Live { room, seen: [], last_used: time })
+    let .Some((room, generation)) = Storage.load(code)? else { return .None }
+    tables.open.insert(code.clone(), Live { room, generation, seen: [], last_used: time })
     tables.open.index_of_opt(code)
 }
 
@@ -78,8 +79,8 @@ pub fn Tables.create(mut tables: Tables, session: str, input: flipx.Creation, ti
         spend(mut tables.limits, session, .Create, time)?
         let room = flipx.Room.create(code, session, input.host)?
         room.created_by = input.id.clone()
-        Storage.save(room)?
-        let table = Live { room, seen: [time], last_used: time }
+        Storage.save(room, 0)?
+        let table = Live { room, generation: 1, seen: [time], last_used: time }
         let result = table.snapshot(session, time)
         tables.open.insert(move code, move table)
         return result
@@ -109,7 +110,7 @@ pub fn Tables.submit(mut tables: Tables, code: str, session: str, input: flipx.S
     let seed = std.bytes.load_u64_le(std.sys.Random.bytes(8) ?? fail StorageError {}, 0)
     let next = tables.open.values_view()[i].room.decide(session, input, time, seed)?
     // Publish only after the room and its receipt are durable. Reload on an uncertain write.
-    Storage.save(next) catch {
+    Storage.save(next, tables.open.values_view()[i].generation) catch {
         StorageError {} => {
             let _ = tables.open.remove(code)
             fail StorageError {}
@@ -117,6 +118,7 @@ pub fn Tables.submit(mut tables: Tables, code: str, session: str, input: flipx.S
     }
     let current = tables.open.values_view_mut()
     current[i].room = move next
+    current[i].generation += 1
     current[i].touch(session, time)
     flipx.Accepted { id: input.id.clone(), version: current[i].room.version, snapshot: current[i].snapshot(session, time) }
 }

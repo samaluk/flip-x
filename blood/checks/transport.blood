@@ -120,17 +120,32 @@ priv fn play(mara: Session, luz: Session, path: str, directory: str)
     check(state(mut guest, .Some(("join", 0)))? == watched, "retry did not include current table")?
     let encoded = luz.post("$base/watch", std.json.encode(joined.cursor))?.filter_status_ok()?.text()?
     check(flipx.valid_code(code), "invalid room code")?
-    let file = std.sys.Fs.read_text(std.path.join(directory, "$code.json"))?
-    check(!file.contains(mara.token) && !file.contains(luz.token), "raw session token on disk")?
-    let saved = std.json.decode<flipx.Room>(file)?
-    check(saved.valid() && saved.version == played.cursor.version, "acknowledged room missing from storage")?
-    for digest in saved.sessions { check(!encoded.contains(digest), "stored session digest disclosed")? }
+    if !directory.is_empty() {
+        let file = std.sys.Fs.read_text(std.path.join(directory, "$code.json"))?
+        check(!file.contains(mara.token) && !file.contains(luz.token), "raw session token on disk")?
+        let saved = std.json.decode<flipx.Room>(file)?
+        check(saved.valid() && saved.version == played.cursor.version, "acknowledged room missing from storage")?
+        for digest in saved.sessions { check(!encoded.contains(digest), "stored session digest disclosed")? }
+    }
     for private_field in [mara.token.clone(), luz.token.clone(), "\"sessions\"", "\"receipts\"", "\"discard\"", "\"draw\"", "\"random\""] {
         check(!encoded.contains(private_field), "private state disclosed")?
     }
     check(watched == std.json.decode<flipx.Snapshot>(encoded)?, "HTTP and WebSocket disagree")?
-    std.sys.Fs.write_atomic(path, encoded)?
-    std.sys.Stdio.eprintln("ok  exclusive storage · create · subscribe ×2 · join wakes watch · refuse guest start · HTTP start · WebSocket turn · retry · privacy")
+    let current = watched.clone()
+    for step in 0..100 {
+        if current.game.current_round_number == 2 { break }
+        let player = if current.pending is .Some(p) { p.source } else { current.active ?? 0 }
+        let action: flipx.Order = if current.phase == .Some(.Completed) { .Next }
+            else if current.pending is .Some(p) { .Target(p.eligible[0]) }
+            else if current.draws > 0 { .Take(.Hit) } else { .Take(.Stay) }
+        let command = std.json.encode(flipx.Submission { id: "round-$step", version: current.cursor.version, order: action })
+        let response = if player == 0 { mara.post("$base/move", command)? } else { luz.post("$base/move", command)? }
+        current = response.filter_status_ok()?.json<flipx.Accepted>()?.snapshot
+    }
+    check(current.scores.len() == 1 && current.game.current_round_number == 2, "missing score history")?
+    let last = luz.post("$base/watch", "null")?.filter_status_ok()?.text()?
+    std.sys.Fs.write_atomic(path, last)?
+    std.sys.Stdio.eprintln("ok  create · subscribe ×2 · join wakes watch · refuse guest start · HTTP start · WebSocket turn · retry · privacy")
 }
 
 priv fn restart(mara: Session, luz: Session, path: str)
@@ -153,5 +168,14 @@ priv fn restart(mara: Session, luz: Session, path: str)
     check(state(mut guest, .None)? == expected, "host return did not update guest presence")?
     let idle = mara.post("$base/watch", std.json.encode(host.cursor))?.filter_status_ok()?
     check(idle.text()? == "null", "unchanged watch did not return a heartbeat")?
-    std.sys.Stdio.eprintln("ok  restart · durable hands, turn, score and seat · original join version · reconnect · presence · idle heartbeat")
+    std.sys.Stdio.eprintln("ok  restart · durable hands, turn, score history and seat · original join version · reconnect · presence · idle heartbeat")
+}
+
+priv fn conflict(luz: Session, path: str) needs { http.Client, std.sys.Fs, std.sys.Stdio }
+    fails { http.ClientError, http.InvalidHeader, Failed, std.json.Bad, std.sys.IoError } {
+    let saved = std.json.decode_bytes<flipx.Snapshot>(std.sys.Fs.read(path)?)?
+    let edit = flipx.Submission { id: "conflict", version: 0, order: .Join(flipx.Profile { name: "Lost", color: "pink" }) }
+    let reply = luz.post("/${saved.code}/move", std.json.encode(edit))?
+    check(reply.status == 503, "stale storage writer acknowledged")?
+    std.sys.Stdio.eprintln("ok  stale storage generation rejected")
 }

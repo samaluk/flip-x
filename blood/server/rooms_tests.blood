@@ -1,18 +1,18 @@
 namespace server
 
 priv layer TestStorage(fail_on: Option<u64>): Storage {
-    let saved: std.sync.Mutex<Option<flipx.Room>> = std.sync.Mutex.new<Option<flipx.Room>>(.None)
+    let saved: std.sync.Mutex<Option<(flipx.Room, i64)>> = std.sync.Mutex.new<Option<(flipx.Room, i64)>>(.None)
 
-    fn load(code: str) -> Option<flipx.Room> {
+    fn load(code: str) -> Option<(flipx.Room, i64)> {
         std.sync.Mutex.with(saved) { data =>
-            if data is .Some(room) && room.code == code { return data.clone() }
+            if data is .Some((room, _)) && room.code == code { return data.clone() }
             .None
         }
     }
 
-    fn save(room: flipx.Room) fails { StorageError } {
+    fn save(room: flipx.Room, expected: i64) fails { StorageError } {
         if fail_on == .Some(room.revision) { fail StorageError {} }
-        std.sync.Mutex.with(saved) { mut data => data = .Some(room.clone()) }
+        std.sync.Mutex.with(saved) { mut data => data = .Some((room.clone(), expected + 1)) }
     }
 }
 
@@ -103,15 +103,15 @@ test "the durable store rejects paths, mismatched codes, malformed data and forg
         defer temp.close_quiet()
         provide { Files(temp.path().clone()) } {
             let r = flipx.Room.create("ABCD", "a", create_request().host)?
-            Storage.save(r)?
-            assert Storage.load("ABCD")? == .Some(r.clone())
+            Storage.save(r, 0)?
+            assert Storage.load("ABCD")? == .Some((r.clone(), 1))
             assert (try Storage.load("../A")) is .Err(StorageError {})
             std.sys.Fs.write_atomic(temp.join("ZZZZ.json")?, std.json.encode(r))?
             assert (try Storage.load("ZZZZ")) is .Err(StorageError {})
             std.sys.Fs.write_atomic(temp.join("ABCD.json")?, "{")?
             assert (try Storage.load("ABCD")) is .Err(StorageError {})
             r.position.seats[0].total_score = 201
-            assert (try Storage.save(r)) is .Err(StorageError {})
+            assert (try Storage.save(r, 0)) is .Err(StorageError {})
         }
     }
 }

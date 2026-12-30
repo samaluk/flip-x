@@ -1,0 +1,11 @@
+**
+!DESIGN.md
+!LICENSE
+!blood/
+!blood/**
+blood/.rooms
+blood/.blood
+blood/dist
+blood/**/.blood
+**/.env*
+**/*.pem
