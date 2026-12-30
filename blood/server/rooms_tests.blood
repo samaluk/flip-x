@@ -3,6 +3,8 @@ namespace server
 priv layer TestStorage(fail_on: Option<u64>): Storage {
     let saved: std.sync.Mutex<Option<(flipx.Room, i64)>> = std.sync.Mutex.new<Option<(flipx.Room, i64)>>(.None)
 
+    fn changed(_active: Vec<Generation>) -> Vec<str> { [] }
+
     fn load(code: str) -> Option<(flipx.Room, i64)> {
         std.sync.Mutex.with(saved) { data =>
             if data is .Some((room, _)) && room.code == code { return data.clone() }

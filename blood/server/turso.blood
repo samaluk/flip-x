@@ -13,6 +13,17 @@ priv fn database(url: str, token: Option<str>) -> (libsql.Client, http.ClientFet
 }
 
 priv layer Turso(move db: libsql.Client): Storage needs { http.Client, std.sys.Clock } {
+    fn changed(active: Vec<Generation>) -> Vec<str> fails { StorageError } {
+        let sql = "SELECT rooms.code FROM json_each(?) AS cached JOIN rooms ON rooms.code=json_extract(cached.value,'$.code') WHERE rooms.version>json_extract(cached.value,'$.version')"
+        let result = db.execute(sql: sql, args: .Positional([.Text(std.json.encode(active))])) ?? fail StorageError {}
+        let codes: Vec<str> = []
+        for row in result.rows {
+            let .Text(code) = row.values[0] else { fail StorageError {} }
+            codes.push(code.clone())
+        }
+        move codes
+    }
+
     fn load(code: str) -> Option<(flipx.Room, i64)> fails { StorageError } {
         if !flipx.valid_code(code) { fail StorageError {} }
         let result = db.execute(sql: "SELECT version, payload FROM rooms WHERE code=?", args: .Positional([.Text(code.clone())])) ?? fail StorageError {}

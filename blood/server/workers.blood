@@ -17,6 +17,7 @@ priv shareable service Dispatch {
 
 priv shareable service Workers {
     fn run()
+    fn monitor(stop: std.sync.WaitFlag)
     fn tick(mut peers: Vec<Peer>, time: i64)
     fn pull(id: u64, mut out: std.bytes.Bytes) -> http.PullStep
     fn forget(id: u64)
@@ -71,6 +72,8 @@ priv layer Pool(move config: Options): http.WorkerHandler, Workers needs { Dispa
         if request_origin(config, host ?? return malformed(), supplied).is_none() { return .Reply(http.Response.status(403)) }
         request(tables, req, meta.request_id)
     }
+
+    fn monitor(stop: std.sync.WaitFlag) { refresh(tables, stop) }
 
     fn run() {
         loop {

@@ -107,7 +107,7 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.Malformed, std.Ov
             let (db, config) = database(url, std.sys.Env.var("TURSO_AUTH_TOKEN"))?
             provide { http.DnsLookup, http.ClientFetch(config), Turso(db.clone()) } {
                 db.sequence(SCHEMA) ?? fail std.sys.IoError { kind: .Other { code: 0 }, path: "Turso schema" }
-                return serve(move settings)?
+                return serve(move settings, true)?
             }
         }
         let directory = std.sys.Env.var("FLIPX_DATA") ?? ".rooms"
@@ -117,11 +117,11 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.Malformed, std.Ov
             fail std.sys.IoError { kind: .Exists, path: directory }
         }
         defer lock.release()
-        provide { Files(move directory) } { serve(move settings)? }
+        provide { Files(move directory) } { serve(move settings, false)? }
     }
 }
 
-priv fn serve(move config: Options) needs { std.tasks.Tasks, Storage, std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Net, std.sys.Poll, std.sys.Signals }
+priv fn serve(move config: Options, remote: bool) needs { std.tasks.Tasks, Storage, std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Net, std.sys.Poll, std.sys.Signals }
     fails { std.sys.IoError, http.RouteConflict, std.Malformed } {
     let revision = std.sys.Env.var("FLIPX_REVISION") ?? ""
     if !revision.is_empty() && (revision.len() != 40 || !std.enc.is_lower_hex(revision)) { fail std.Malformed { at: 0 } }
@@ -146,6 +146,10 @@ priv fn serve(move config: Options) needs { std.tasks.Tasks, Storage, std.sys.En
                 defer std.tasks.Task.join_ok<()>(move first)
                 defer std.tasks.Task.join_ok<()>(move second)
                 defer Dispatch.close()
+                let stop = std.sync.WaitFlag.new()
+                let monitor = fork { if remote { Workers.monitor(stop) } }
+                defer std.tasks.Task.join_ok<()>(move monitor)
+                defer stop.notify_all()
                 bound.run_on_signals(signals)?
             }
         }

@@ -44,6 +44,10 @@ priv fn run()
     match phase {
         "play" => play(mara, luz, path, directory)?
         "conflict" => conflict(luz, path)?
+        "overlap" => {
+            let other = std.num.parse_u16(std.sys.Env.var("OTHER_PORT") ?? "")?
+            overlap(mara, luz, Session { origin: "127.0.0.1:$other", token: HOST })?
+        }
         "restart" => restart(mara, luz, path)?
         _ => fail Failed { detail: "Unknown check $phase" }
     }

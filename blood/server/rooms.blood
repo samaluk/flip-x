@@ -5,6 +5,7 @@ priv const SILENCE: i64 = 25000
 
 pub struct Live {
     generation: i64
+    stored_at: i64
     room: flipx.Room
     seen: Vec<i64>
     last_used: i64
@@ -92,7 +93,7 @@ priv fn find(tables: std.sync.Mutex<Tables>, code: str, time: i64) -> Option<Liv
     if !flipx.valid_code(code) { return .None }
     if tables.with({ t => (try t.open.get(code)).ok() }) is .Some(live) { return .Some(move live) }
     let .Some((room, generation)) = Storage.load(code)? else { return .None }
-    let live = Live { room, generation, seen: [], last_used: time }
+    let live = Live { room, generation, stored_at: time, seen: [], last_used: time }
     tables.with { mut t => t.open.insert(code.clone(), live.clone()) }
     .Some(move live)
 }
@@ -113,7 +114,7 @@ priv fn create(tables: std.sync.Mutex<Tables>, session: str, input: flipx.Creati
         let room = flipx.Room.create(code, session, input.host)?
         room.created_by = input.id.clone()
         Storage.save(room, 0)?
-        let table = Live { room, generation: 1, seen: [time], last_used: time }
+        let table = Live { room, generation: 1, stored_at: time, seen: [time], last_used: time }
         tables.with { mut t => t.open.insert(code.clone(), table.clone()) }
         return table.snapshot(session, time)
     }
@@ -161,6 +162,7 @@ priv fn submit(tables: std.sync.Mutex<Tables>, code: str, session: str, input: f
     }
     live.room = move next
     live.generation += 1
+    live.stored_at = time
     publish(tables, mut live, session, time)
     flipx.Accepted { id: input.id.clone(), version: live.room.version, snapshot: live.snapshot(session, time) }
 }
@@ -178,4 +180,39 @@ priv fn poll(tables: Tables, id: u64, mut out: std.bytes.Bytes) -> http.PullStep
         return .Done
     }
     .Wait
+}
+
+priv fn active_rooms(tables: Tables, time: i64) -> Vec<Generation> {
+    let active: Vec<Generation> = []
+    for live in tables.open.values_view() {
+        if live.last_used > time - SILENCE && live.stored_at <= time - 1000 {
+            active.push(Generation { code: live.room.code.clone(), version: live.generation })
+        }
+    }
+    move active
+}
+
+priv fn refresh(tables: std.sync.Mutex<Tables>, stop: std.sync.WaitFlag) needs { Storage, std.sys.Clock } {
+    while !stop.wait_timeout(2000000000) {
+        let active = tables.with { t => active_rooms(t, now()) }
+        if active.is_empty() { continue }
+        let changed = Storage.changed(active) ?? continue
+        for code in changed {
+            if stop.wait_timeout(0) { return }
+            let .Some((room, generation)) = Storage.load(code) ?? continue else { continue }
+            acquire(tables, code)
+            defer release(tables, code)
+            tables.with { mut t =>
+                if t.open.index_of_opt(code) is .Some(i) {
+                    t.open.with_value_mut(i) { mut live =>
+                        if generation > live.generation {
+                            live.room = room.clone()
+                            live.generation = generation
+                            live.stored_at = now()
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

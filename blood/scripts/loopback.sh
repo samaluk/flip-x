@@ -65,6 +65,12 @@ if [[ $mode != visual ]]; then
       --json '{"requests":[{"type":"execute","stmt":{"sql":"UPDATE rooms SET version=version+1"}},{"type":"close"}]}' |
       grep -F '"affected_row_count":1' >/dev/null
     CHECK_PHASE=conflict dist/checks
+    helper=$pid
+    writer=$PORT
+    start_server
+    reader=$PORT
+    CHECK_PHASE=overlap OTHER_PORT=$reader PORT=$writer dist/checks
+    stop_helper
   fi
   stop_server
   start_server

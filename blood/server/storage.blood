@@ -3,12 +3,21 @@ namespace server
 @derive(Copy)
 priv struct StorageError {}
 
+@derive(std.Json)
+priv struct Generation {
+    code: str
+    version: i64
+}
+
 priv shareable service Storage {
+    fn changed(active: Vec<Generation>) -> Vec<str> fails { StorageError }
     fn load(code: str) -> Option<(flipx.Room, i64)> fails { StorageError }
     fn save(room: flipx.Room, expected: i64) fails { StorageError }
 }
 
 priv layer Files(move directory: str): Storage needs { std.sys.Fs } {
+    fn changed(_active: Vec<Generation>) -> Vec<str> { [] }
+
     fn load(code: str) -> Option<(flipx.Room, i64)> fails { StorageError } {
         if !flipx.valid_code(code) { fail StorageError {} }
         let path = std.path.join(directory, "$code.json")

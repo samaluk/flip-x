@@ -179,3 +179,28 @@ priv fn conflict(luz: Session, path: str) needs { http.Client, std.sys.Fs, std.s
     check(reply.status == 503, "stale storage writer acknowledged")?
     std.sys.Stdio.eprintln("ok  stale storage generation rejected")
 }
+
+priv fn overlap(writer: Session, guest: Session, reader: Session)
+    needs { http.Client, http.HostLookup, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Stdio }
+    fails { http.ClientError, http.InvalidHeader, http.WsConnError, Failed, std.json.Bad } {
+    let creation = flipx.Creation { id: "overlap", host: flipx.Profile { name: "Mara", color: "cyan" } }
+    let lobby = writer.post("", std.json.encode(creation))?.filter_status_ok()?.json<flipx.Snapshot>()?
+    let socket = reader.subscribe(lobby.code)?
+    defer socket.close(http.WsClose.normal(), 500)
+    check(state(mut socket, .None)? == lobby, "second server did not load the host seat")?
+    let base = "/${lobby.code}"
+    let watch = http.Client.open(reader.request("$base/watch", std.json.encode(lobby.cursor))?)?
+    let (status, _, handle) = http.OpenedResponse.into_parts(move watch)
+    defer http.Client.close_body_quiet(move handle)
+    check(status == 200, "second server did not open a watch")?
+    let joined = guest.post("$base/move", join_request())?.filter_status_ok()?.json<flipx.Accepted>()?
+    let seen = read_watch(mut handle)?
+    check(seen.cursor.revision == joined.snapshot.cursor.revision && seen.players.len() == 2, "remote join did not wake the watch")?
+    check(seen.viewer == .Some(0) && seen.cursor.online == 1, "refresh changed the local seat or presence")?
+    check(state(mut socket, .None)? == seen, "remote join did not wake the socket")?
+    let start = flipx.Submission { id: "start", version: 0, order: .Start }
+    let began = writer.post("$base/move", std.json.encode(start))?.filter_status_ok()?.json<flipx.Accepted>()?
+    let updated = state(mut socket, .None)?
+    check(updated.cursor.version == began.version && updated.viewer == .Some(0), "socket stopped refreshing after watch closed")?
+    std.sys.Stdio.eprintln("ok  two servers · remote join woke HTTP watch and socket · remote start woke socket alone")
+}
