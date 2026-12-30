@@ -99,6 +99,13 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.Malformed, std.Ov
     provide { std.sys.Host } {
         let port = std.num.parse_u64(std.sys.Env.var("PORT") ?? "4317")?
         if port > 65535 { fail std.Malformed { at: 0 } }
+        if std.sys.Env.var("TURSO_DATABASE_URL") is .Some(url) {
+            let (db, config) = database(url, std.sys.Env.var("TURSO_AUTH_TOKEN"))?
+            provide { http.DnsLookup, http.ClientFetch(config), Turso(db.clone()) } {
+                db.sequence(SCHEMA) ?? fail std.sys.IoError { kind: .Other { code: 0 }, path: "Turso schema" }
+                return serve(port)?
+            }
+        }
         let directory = std.sys.Env.var("FLIPX_DATA") ?? ".rooms"
         std.sys.Fs.make_dir_all(directory)?
         let .Some(lock) = std.sys.Fs.try_lock_path(std.path.join(directory, "owner.lock"))? else {
@@ -106,19 +113,24 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.Malformed, std.Ov
             fail std.sys.IoError { kind: .Exists, path: directory }
         }
         defer lock.release()
-        let origin = std.sys.Env.var("FLIPX_ORIGIN") ?? ""
-        if !origin.is_empty() && !valid_origin(origin) { fail std.Malformed { at: 0 } }
-        let revision = std.sys.Env.var("FLIPX_REVISION") ?? ""
-        if !revision.is_empty() && (revision.len() != 40 || !std.enc.is_lower_hex(revision)) { fail std.Malformed { at: 0 } }
-        provide { Files(move directory), Site(move origin, move revision), http.WorkerLane.None, http.PipeLane.None, http.SseHub.None } {
-            let signals = std.sys.Signals.open([.Int, .Term])?
-            defer signals.close() ?? ()
-            let (bound, handle) = http.BoundServer.bind(http.ServerConfig {
-                addr: http.LOOPBACK, port: port.to_u16(), max_conns: 512, tick_ms: .Some(50),
-            })?
-            defer handle.release()
-            std.sys.Stdio.eprintln("Flip-X  http://127.0.0.1:${bound.port()}")
-            bound.run_on_signals(signals)?
-        }
+        provide { Files(move directory) } { serve(port)? }
+    }
+}
+
+priv fn serve(port: u64) needs { Storage, std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Net, std.sys.Poll, std.sys.Signals }
+    fails { std.sys.IoError, http.RouteConflict, std.Malformed } {
+    let origin = std.sys.Env.var("FLIPX_ORIGIN") ?? ""
+    if !origin.is_empty() && !valid_origin(origin) { fail std.Malformed { at: 0 } }
+    let revision = std.sys.Env.var("FLIPX_REVISION") ?? ""
+    if !revision.is_empty() && (revision.len() != 40 || !std.enc.is_lower_hex(revision)) { fail std.Malformed { at: 0 } }
+    provide { Site(move origin, move revision), http.WorkerLane.None, http.PipeLane.None, http.SseHub.None } {
+        let signals = std.sys.Signals.open([.Int, .Term])?
+        defer signals.close() ?? ()
+        let (bound, handle) = http.BoundServer.bind(http.ServerConfig {
+            addr: http.LOOPBACK, port: port.to_u16(), max_conns: 512, tick_ms: .Some(50),
+        })?
+        defer handle.release()
+        std.sys.Stdio.eprintln("Flip-X  http://127.0.0.1:${bound.port()}")
+        bound.run_on_signals(signals)?
     }
 }

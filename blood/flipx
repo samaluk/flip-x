@@ -7,8 +7,8 @@ export BLOOD_JOBS=${BLOOD_JOBS:-2}
 
 case ${1:-} in
   serve) exec dist/flip-x ;;
-  check|messages|test|build|dev|loopback|e2e|visual|verify) ;;
-  *) echo 'Usage: ./blood/flipx check|messages|test|build|dev|serve|loopback|e2e|visual|verify' >&2; exit 2 ;;
+  check|messages|test|build|dev|turso|loopback|e2e|visual|verify) ;;
+  *) echo 'Usage: ./blood/flipx check|messages|test|build|dev|serve|turso|loopback|e2e|visual|verify' >&2; exit 2 ;;
 esac
 
 tools() (
@@ -69,12 +69,13 @@ fi
 case $1 in
   dev) build_native server flip-x --dev; build_browser; exec dist/flip-x ;;
   build|e2e|visual|verify) build_native server flip-x --release --opt 2; build_browser ;;
-  loopback) build_native server flip-x --release --opt 2 ;;
+  turso|loopback) build_native server flip-x --release --opt 2 ;;
 esac
 case $1 in
-  test|loopback|e2e|visual|verify) build_native checks checks --dev ;;
+  test|turso|loopback|e2e|visual|verify) build_native checks checks --dev ;;
 esac
 if [[ $1 == test || $1 == verify ]]; then CHECK_PHASE=shuffles dist/checks; fi
 case $1 in
+  turso) scripts/with-sqld.sh scripts/loopback.sh turso ;;
   loopback|e2e|visual|verify) scripts/loopback.sh "$1" ;;
 esac

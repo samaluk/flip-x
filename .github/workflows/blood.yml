@@ -55,6 +55,9 @@ jobs:
       - name: Exercise multiplayer, restart and reconnect
         run: ./blood/flipx e2e
 
+      - name: Check Turso persistence and stale writes against loopback sqld
+        run: ./blood/flipx turso
+
       - name: Compare fixed tables and screenshots
         run: ./blood/flipx visual
 

@@ -1,0 +1,50 @@
+namespace server
+
+priv const SCHEMA: str = "CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, version INTEGER NOT NULL, payload TEXT NOT NULL, updated_at INTEGER NOT NULL)"
+
+priv fn database(url: str, token: Option<str>) -> (libsql.Client, http.ClientFetchConfig) fails { std.Malformed } {
+    let invalid = std.Malformed { at: 0 }
+    let endpoint = if url.starts_with("libsql://") { "https://${url[9..url.len()]}" } else { url.clone() }
+    let parsed = http.parse_url(endpoint) ?? fail invalid
+    let local = parsed.host == "127.0.0.1" || parsed.host == "localhost" || parsed.host == "[::1]"
+    if !local && (token ?? "").trim().is_empty() { fail invalid }
+    let db = libsql.Client.new(url: endpoint, auth_token: token.clone(), timeout: http.ClientTimeout { total_ms: 5000 }) ?? fail invalid
+    (move db, http.ClientFetchConfig { allow_http: local, allow_private_ips: local })
+}
+
+priv layer Turso(move db: libsql.Client): Storage needs { http.Client, std.sys.Clock } {
+    fn load(code: str) -> Option<(flipx.Room, i64)> fails { StorageError } {
+        if !flipx.valid_code(code) { fail StorageError {} }
+        let result = db.execute(sql: "SELECT version, payload FROM rooms WHERE code=?", args: .Positional([.Text(code.clone())])) ?? fail StorageError {}
+        if result.rows.is_empty() { return .None }
+        let values = result.rows[0].values
+        let .Integer(version) = values[0] else { fail StorageError {} }
+        let .Text(payload) = values[1] else { fail StorageError {} }
+        let room = std.json.decode<flipx.Room>(payload) ?? fail StorageError {}
+        if room.code != code || !room.valid() || version < 1 || version == std.i64.MAX { fail StorageError {} }
+        .Some((move room, version))
+    }
+
+    fn save(room: flipx.Room, expected: i64) fails { StorageError } {
+        if !room.valid() || expected == std.i64.MAX { fail StorageError {} }
+        let sql = if expected == 0 {
+            "INSERT INTO rooms(payload,updated_at,code,version) VALUES(?,?,?,?+1) ON CONFLICT(code) DO NOTHING"
+        } else {
+            "UPDATE rooms SET payload=?, updated_at=?, version=version+1 WHERE code=? AND version=?"
+        }
+        let result = db.batch([.{ sql, args: .Positional([
+            .Text(std.json.encode(room)), .Integer(now()), .Text(room.code.clone()), .Integer(expected),
+        ]) }]) ?? fail StorageError {}
+        if result[0].affected_row_count != 1 { fail StorageError {} }
+    }
+}
+
+test "database credentials are mandatory off loopback and cleartext stays local" {
+    assert (try database("libsql://example.org", .None)).is_err()
+    assert (try database("https://example.org", .Some(" "))).is_err()
+    assert (try database("http://example.org", .Some("token"))).is_err()
+    let (_, local) = database("http://127.0.0.1:1234", .None)?
+    assert local.allow_http && local.allow_private_ips
+    let (_, cloud) = database("libsql://example.org", .Some("token"))?
+    assert !cloud.allow_http && !cloud.allow_private_ips
+}

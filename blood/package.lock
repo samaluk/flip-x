@@ -29,6 +29,15 @@ Lock {
       path: "pkg/image"
     }
     LockedDep {
+      name: "libsql"
+      url: "https://github.com/samaluk/blood-libsql.git"
+      version: "0.1.0"
+      commit: "fe251bab7e72d3c8e0c02cb41e1c3ce7d9bc6282"
+      hash: "blake3:27c16d50133773a7b7c2ca284ba6438a4239c982c5b4cc15789a6c86ef317d01"
+      deps: ["http"]
+      caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler]
+    }
+    LockedDep {
       name: "schedule"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"

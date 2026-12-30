@@ -4,14 +4,19 @@ cd "$(dirname "$0")/.."
 umask 077
 mode=${1:-loopback}
 case $mode in
-  loopback|e2e|visual|verify) ;;
+  turso|loopback|e2e|visual|verify) ;;
   *) echo "Unknown suite $mode" >&2; exit 2 ;;
 esac
 sandbox=$(mktemp -d)
 pid=
 export CHECK_STATE="$sandbox/restart.json"
 export FLIPX_DATA="$sandbox/rooms"
-unset FLIPX_REVISION FLIPX_ORIGIN
+unset FLIPX_REVISION FLIPX_ORIGIN TURSO_DATABASE_URL TURSO_AUTH_TOKEN
+if [[ $mode == turso ]]; then
+  [[ ${BLOOD_LIBSQL_PORT:-} =~ ^[0-9]+$ ]]
+  export TURSO_DATABASE_URL="http://127.0.0.1:$BLOOD_LIBSQL_PORT"
+  unset FLIPX_DATA
+fi
 stop_server() {
   if [[ -n $pid ]]; then
     local stopping=$pid
@@ -46,6 +51,12 @@ if [[ $mode == visual || $mode == verify ]]; then CHECK_PHASE=fixtures dist/chec
 start_server
 if [[ $mode != visual ]]; then
   CHECK_PHASE=play dist/checks
+  if [[ $mode == turso ]]; then
+    curl -q --noproxy '*' -fsS --max-time 5 "$TURSO_DATABASE_URL/v2/pipeline" \
+      --json '{"requests":[{"type":"execute","stmt":{"sql":"UPDATE rooms SET version=version+1"}},{"type":"close"}]}' |
+      grep -F '"affected_row_count":1' >/dev/null
+    CHECK_PHASE=conflict dist/checks
+  fi
   stop_server
   start_server
   CHECK_PHASE=restart dist/checks
