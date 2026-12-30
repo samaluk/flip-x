@@ -28,24 +28,20 @@ priv fn protect(mut head: http.ResponseHead) fails { http.InvalidHeader } {
     head.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")?
 }
 
-priv layer Site(move config: Options, move revision: str): http.Exchange, http.Ticker needs { Storage, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Net } {
-    let tables: std.sync.Mutex<Tables> = std.sync.Mutex.new<Tables>(new_tables())
+priv layer Site(move config: Options, move revision: str): http.Exchange, http.Ticker needs { Workers, std.sys.Random, std.sys.Fs, std.sys.Clock, std.sys.Net } {
 
     let sockets: std.sync.Mutex<Vec<Peer>> = std.sync.Mutex.new<Vec<Peer>>(Vec.new_linear<Peer>())
     defer close_all(move sockets)
 
-    fn on_upgrade(_meta: http.RequestMeta, _flight: http.FlightId, move detached: http.DetachedConn) -> Option<http.DetachedConn> {
+    fn on_upgrade(meta: http.RequestMeta, _flight: http.FlightId, move detached: http.DetachedConn) -> Option<http.DetachedConn> {
         let waiting = Option.Some(move detached)
-        std.sync.Mutex.with(sockets, { mut peers => attach(mut peers, mut waiting, now()) })
+        std.sync.Mutex.with(sockets, { mut peers => attach(mut peers, mut waiting, meta.request_id, now()) })
         move waiting
     }
 
     fn on_tick(_tick: u64) -> http.TickAction {
         let time = now()
-        std.sync.Mutex.with(tables) { mut t =>
-            t.sweep(time)
-            std.sync.Mutex.with(sockets, { mut peers => tick_peers(mut peers, mut t, time) })
-        }
+        std.sync.Mutex.with(sockets, { mut peers => Workers.tick(mut peers, time) })
         .Continue
     }
 
@@ -61,7 +57,7 @@ priv layer Site(move config: Options, move revision: str): http.Exchange, http.T
         b.add(.Get, "/fonts/{name}", FONTS)?
         b.add(.Get, "/favicon.svg", FAVICON)?
         b.add(.Get, "/grain.svg", GRAIN)?
-        let small = http.BodyPlan.Buffer { max_bytes: .Some(2048) }
+        let small = http.BodyPlan.Worker { max_bytes: .Some(2048) }
         b.add_with_plan(.Post, "/api/rooms", CREATE, small)?
         b.add_with_plan(.Post, "/api/rooms/{code}/colors", LOOKUP, small)?
         b.add_with_plan(.Post, "/api/rooms/{code}/move", MOVE, small)?
@@ -84,16 +80,16 @@ priv layer Site(move config: Options, move revision: str): http.Exchange, http.T
             RUNTIME => asset("_generated/blood-dom.min.js", "text/javascript"),
             MODULE => asset("dist/browser.wasm", "application/wasm"),
             STYLE => asset("web/style.css", "text/css"),
-            _ => std.sync.Mutex.with(tables, { mut t => request(mut t, req, meta.request_id) }),
+            _ => unavailable(),
         }
     }
 
     fn pull(_meta: http.RequestMeta, flight: http.FlightId, mut out: std.bytes.Bytes) -> http.PullStep {
-        std.sync.Mutex.with(tables, { t => poll(t, flight.raw(), mut out) })
+        Workers.pull(flight.raw(), mut out)
     }
 
     fn on_close(meta: http.RequestMeta, _reason: http.StreamCloseReason) {
-        std.sync.Mutex.with(tables, { mut t => let _ = t.waiting.remove(meta.request_id) })
+        Workers.forget(meta.request_id)
     }
 
     fn on_send(_meta: http.RequestMeta, mut head: http.ResponseHead) {
@@ -102,7 +98,7 @@ priv layer Site(move config: Options, move revision: str): http.Exchange, http.T
 }
 
 pub fn main() fails { std.sys.IoError, http.RouteConflict, std.Malformed, std.Overflow } {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
         let port = std.num.parse_u16(std.sys.Env.var("PORT") ?? "4317")?
         let host = std.sys.Env.var("HOST") ?? "127.0.0.1"
         let origin = std.sys.Env.var("PUBLIC_ORIGIN") ?? std.sys.Env.var("FLIPX_ORIGIN") ?? ""
@@ -111,7 +107,7 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.Malformed, std.Ov
             let (db, config) = database(url, std.sys.Env.var("TURSO_AUTH_TOKEN"))?
             provide { http.DnsLookup, http.ClientFetch(config), Turso(db.clone()) } {
                 db.sequence(SCHEMA) ?? fail std.sys.IoError { kind: .Other { code: 0 }, path: "Turso schema" }
-                return serve(move settings)?
+                return serve(move settings, true)?
             }
         }
         let directory = std.sys.Env.var("FLIPX_DATA") ?? ".rooms"
@@ -121,23 +117,41 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.Malformed, std.Ov
             fail std.sys.IoError { kind: .Exists, path: directory }
         }
         defer lock.release()
-        provide { Files(move directory) } { serve(move settings)? }
+        provide { Files(move directory) } { serve(move settings, false)? }
     }
 }
 
-priv fn serve(move config: Options) needs { Storage, std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Net, std.sys.Poll, std.sys.Signals }
+priv fn serve(move config: Options, remote: bool) needs { std.tasks.Tasks, Storage, std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Net, std.sys.Poll, std.sys.Signals }
     fails { std.sys.IoError, http.RouteConflict, std.Malformed } {
     let revision = std.sys.Env.var("FLIPX_REVISION") ?? ""
     if !revision.is_empty() && (revision.len() != 40 || !std.enc.is_lower_hex(revision)) { fail std.Malformed { at: 0 } }
     let signals = std.sys.Signals.open([.Int, .Term])?
     defer signals.close() ?? ()
+    let pool = http.WorkerPool.new(http.WorkerConfig {}) ?? fail std.Malformed { at: 0 }
+    defer pool.release()
     let (bound, handle) = http.BoundServer.bind(http.ServerConfig {
         addr: config.addr, port: config.port, max_conns: 512, tick_ms: .Some(50),
     })?
     defer handle.release()
     config.port = bound.port()
     std.sys.Stdio.eprintln("Flip-X  http://${config.host}:${config.port}")
-    provide { Site(move config, move revision), http.WorkerLane.None, http.PipeLane.None, http.SseHub.None } {
-        bound.run_on_signals(signals)?
+    provide { Mailbox, Pool(config.clone()), http.PipeLane.None, http.SseHub.None } {
+        provide { Site(move config, move revision), http.WorkerLane.FromPool(pool) } {
+            scope {
+                let http_jobs = fork { pool.run() }
+                defer std.tasks.Task.join_ok<()>(move http_jobs)
+                defer pool.close()
+                let first = fork { Workers.run() }
+                let second = fork { Workers.run() }
+                defer std.tasks.Task.join_ok<()>(move first)
+                defer std.tasks.Task.join_ok<()>(move second)
+                defer Dispatch.close()
+                let stop = std.sync.WaitFlag.new()
+                let monitor = fork { if remote { Workers.monitor(stop) } }
+                defer std.tasks.Task.join_ok<()>(move monitor)
+                defer stop.notify_all()
+                bound.run_on_signals(signals)?
+            }
+        }
     }
 }

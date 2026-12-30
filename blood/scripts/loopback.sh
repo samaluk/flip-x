@@ -9,6 +9,14 @@ case $mode in
 esac
 sandbox=$(mktemp -d)
 pid=
+helper=
+stop_helper() {
+  if [[ -n $helper ]]; then
+    kill -TERM "$helper" 2>/dev/null || true
+    wait "$helper"
+    helper=
+  fi
+}
 export CHECK_STATE="$sandbox/restart.json"
 export FLIPX_DATA="$sandbox/rooms"
 unset HOST PUBLIC_ORIGIN FLIPX_REVISION FLIPX_ORIGIN TURSO_DATABASE_URL TURSO_AUTH_TOKEN
@@ -28,6 +36,7 @@ stop_server() {
 cleanup() {
   local status=$?
   stop_server || status=1
+  stop_helper || status=1
   if [[ $status != 0 && -f $sandbox/host.log ]]; then cat "$sandbox/host.log" >&2; fi
   rm -rf -- "$sandbox"
   exit "$status"
@@ -56,6 +65,12 @@ if [[ $mode != visual ]]; then
       --json '{"requests":[{"type":"execute","stmt":{"sql":"UPDATE rooms SET version=version+1"}},{"type":"close"}]}' |
       grep -F '"affected_row_count":1' >/dev/null
     CHECK_PHASE=conflict dist/checks
+    helper=$pid
+    writer=$PORT
+    start_server
+    reader=$PORT
+    CHECK_PHASE=overlap OTHER_PORT=$reader PORT=$writer dist/checks
+    stop_helper
   fi
   stop_server
   start_server
@@ -83,4 +98,35 @@ if [[ $mode == loopback || $mode == verify || $mode == turso ]]; then
   [[ $(probe "$base/" -H 'Host: table.example' -H 'Origin: https://table.example' -H 'Origin: https://evil.example') == 400 ]]
   stop_server
   echo 'ok  health probe · HTTPS bootstrap · exact Host and Origin · duplicate headers'
+fi
+if [[ $mode == turso ]]; then
+  CHECK_PHASE=delayed dist/checks >"$sandbox/mock.log" 2>&1 &
+  helper=$!
+  for _ in {1..100}; do
+    mock=$(sed -n 's/^Mock \([0-9]*\)$/\1/p' "$sandbox/mock.log")
+    if [[ -n $mock ]]; then break; fi
+    sleep 0.05
+  done
+  [[ -n $mock ]]
+  export TURSO_DATABASE_URL="http://127.0.0.1:$mock"
+  start_server
+  base="http://127.0.0.1:$PORT"
+  session="X-Flip-Session: 91cfa9203afdfc35664c0730ebaaf647"
+  curl -q --noproxy '*' -sS --max-time 6 -o /dev/null -w '%{http_code}' "$base/api/rooms/ABCD/colors" -H "$session" --json null >"$sandbox/slow" &
+  slow=$!
+  for _ in {1..100}; do
+    if grep -q 'holding ABCD' "$sandbox/mock.log"; then break; fi
+    sleep 0.02
+  done
+  grep -q 'holding ABCD' "$sandbox/mock.log"
+  [[ $(probe "$base/healthz" --max-time 1) == 200 ]]
+  [[ $(probe "$base/api/rooms" --max-time 1 -H "$session" \
+    --json '{"id":"fast","host":{"name":"June","color":"red"}}') == 201 ]]
+  [[ ! -s $sandbox/slow ]]
+  curl -q --noproxy '*' -fsS --max-time 1 -X POST "$TURSO_DATABASE_URL/release"
+  wait "$slow"
+  [[ $(cat "$sandbox/slow") == 409 ]]
+  stop_server
+  stop_helper
+  echo 'ok  health and second room creation completed during a stalled Turso read'
 fi

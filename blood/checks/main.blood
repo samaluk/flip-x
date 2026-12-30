@@ -44,6 +44,10 @@ priv fn run()
     match phase {
         "play" => play(mara, luz, path, directory)?
         "conflict" => conflict(luz, path)?
+        "overlap" => {
+            let other = std.num.parse_u16(std.sys.Env.var("OTHER_PORT") ?? "")?
+            overlap(mara, luz, Session { origin: "127.0.0.1:$other", token: HOST })?
+        }
         "restart" => restart(mara, luz, path)?
         _ => fail Failed { detail: "Unknown check $phase" }
     }
@@ -52,6 +56,10 @@ priv fn run()
 pub fn main() -> u8 {
     let config = http.ClientReactorConfig { allow_http: true, allow_private_ips: true }
     provide { std.sys.Host, std.tasks.Tasks.Deterministic, http.LiteralLookup, http.Client.Reactor(config) } {
+        if std.sys.Env.var("CHECK_PHASE") == .Some("delayed") {
+            delayed() ?? return 1
+            return 0
+        }
         run() catch {
             Failed { detail } => { std.sys.Stdio.eprintln(detail); return 1 }
             std.json.Bad { at, expected, field, .. } => {

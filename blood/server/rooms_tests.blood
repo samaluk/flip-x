@@ -3,6 +3,8 @@ namespace server
 priv layer TestStorage(fail_on: Option<u64>): Storage {
     let saved: std.sync.Mutex<Option<(flipx.Room, i64)>> = std.sync.Mutex.new<Option<(flipx.Room, i64)>>(.None)
 
+    fn changed(_active: Vec<Generation>) -> Vec<str> { [] }
+
     fn load(code: str) -> Option<(flipx.Room, i64)> {
         std.sync.Mutex.with(saved) { data =>
             if data is .Some((room, _)) && room.code == code { return data.clone() }
@@ -27,61 +29,64 @@ priv fn join_request() -> flipx.Submission {
 test "a failed write cannot publish a ghost seat and the next read reloads storage" {
     provide { TestStorage(.Some(1)), std.sys.Random.Fixed } {
         let rooms = new_tables()
-        let lobby = rooms.create("a", create_request(), 0)?
+        defer { let _ = std.sync.Mutex.into_inner(move rooms) }
+        let lobby = create(rooms, "a", create_request(), 0)?
         let unavailable = try {
-            let _ = rooms.submit(lobby.code, "b", join_request(), 1)?
+            let _ = submit(rooms, lobby.code, "b", join_request(), 1)?
             false
         } catch { StorageError {} => true, _ => ? }
         assert unavailable
-        assert rooms.open.is_empty()
-        let i = rooms.visit(lobby.code, "a", 2)?
-        assert rooms.open.values_view()[i].snapshot("a", 2) == lobby
+        assert rooms.with({ t => t.open.is_empty() })
+        let live = visit(rooms, lobby.code, "a", 2)?
+        assert live.snapshot("a", 2) == lobby
     }
 }
 
 test "different tabs sharing a seat do not inflate the online count and silence never changes scores" {
     provide { TestStorage(.None), std.sys.Random.Fixed } {
         let rooms = new_tables()
-        let lobby = rooms.create("a", create_request(), 0)?
-        let first = rooms.submit(lobby.code, "b", join_request(), 1)?.snapshot
-        let duplicate = rooms.submit(lobby.code, "b", join_request(), 2)?.snapshot
+        defer { let _ = std.sync.Mutex.into_inner(move rooms) }
+        let lobby = create(rooms, "a", create_request(), 0)?
+        let first = submit(rooms, lobby.code, "b", join_request(), 1)?.snapshot
+        let duplicate = submit(rooms, lobby.code, "b", join_request(), 2)?.snapshot
         assert first == duplicate && first.cursor.online == 3
-        let i = rooms.visit(lobby.code, "b", SILENCE - 1)?
-        let _ = rooms.visit(lobby.code, "spectator", SILENCE)?
-        assert rooms.open.values_view()[i].cursor(SILENCE).online == 2
-        let away = rooms.open.values_view()[i].snapshot("b", SILENCE * 2)
+        let live = visit(rooms, lobby.code, "b", SILENCE - 1)?
+        let _ = visit(rooms, lobby.code, "spectator", SILENCE)?
+        assert live.cursor(SILENCE).online == 2
+        let away = live.snapshot("b", SILENCE * 2)
         assert away.cursor.online == 0 && away.players == first.players
-        rooms.sweep(100000)
-        assert rooms.open.is_empty()
-        let loaded = rooms.visit(lobby.code, "b", 100001)?
-        let resumed = rooms.open.values_view()[loaded].snapshot("b", 100001)
+        rooms.with { mut t => t.sweep(100000) }
+        assert rooms.with({ t => t.open.is_empty() })
+        let loaded = visit(rooms, lobby.code, "b", 100001)?
+        let resumed = loaded.snapshot("b", 100001)
         assert resumed.viewer == .Some(1) && resumed.cursor.online == 2 && resumed.players == first.players
-        assert rooms.create("a", create_request(), 100002)?.cursor == first.cursor
+        assert create(rooms, "a", create_request(), 100002)?.cursor == first.cursor
     }
 }
 
 test "two starts at the same version commit once across failure, retry and reconnect" {
     provide { TestStorage(.None), std.sys.Random.Fixed } {
         let rooms = new_tables()
-        let code = rooms.create("a", create_request(), 0)?.code
-        let _ = rooms.submit(code, "b", join_request(), 1)?
+        defer { let _ = std.sync.Mutex.into_inner(move rooms) }
+        let code = create(rooms, "a", create_request(), 0)?.code
+        let _ = submit(rooms, code, "b", join_request(), 1)?
         let one = flipx.Submission { id: "1", version: 0, order: .Start }
         let two = flipx.Submission { id: "2", version: 0, order: .Start }
-        let accepted = rooms.submit(code, "a", one, 2)?
+        let accepted = submit(rooms, code, "a", one, 2)?
         assert accepted.version == 1
         let stale = try {
-            let _ = rooms.submit(code, "a", two, 2)?
+            let _ = submit(rooms, code, "a", two, 2)?
             false
         } catch { flipx.Rejection.StaleGameState => true, _ => ? }
         assert stale
-        rooms.sweep(100000)
-        let recovered = rooms.submit(code, "a", flipx.Submission { id: "1", version: 0, order: .Start }, 100001)?
+        rooms.with { mut t => t.sweep(100000) }
+        let recovered = submit(rooms, code, "a", flipx.Submission { id: "1", version: 0, order: .Start }, 100001)?
         assert recovered.version == 1 && recovered.snapshot.game.current_round_number == 1
-        let retried = rooms.submit(code, "b", join_request(), 100002)?
+        let retried = submit(rooms, code, "b", join_request(), 100002)?
         assert retried.version == 0 && retried.snapshot.cursor.version == 1
         assert retried.snapshot.viewer == .Some(1) && retried.snapshot.players.len() == 2
         let expired = try {
-            let _ = rooms.submit(code, "a", one, 301000)?
+            let _ = submit(rooms, code, "a", one, 301000)?
             false
         } catch { flipx.Rejection.StaleGameState => true, _ => ? }
         assert expired
