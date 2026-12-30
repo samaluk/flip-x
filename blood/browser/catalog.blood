@@ -52,7 +52,7 @@ pub fn Locale.setup_join(l: Locale) -> str {
 }
 
 pub fn Locale.lobby_code(l: Locale) -> str {
-    if l == .Es { "Codigo de la sala" } else { "Lobby code" }
+    if l == .Es { "Código de la sala" } else { "Lobby code" }
 }
 
 pub fn Locale.lobby_format(l: Locale) -> str {
@@ -360,7 +360,7 @@ pub fn Locale.start_start(l: Locale) -> str {
 }
 
 pub fn Locale.copy_label(l: Locale) -> str {
-    if l == .Es { "Codigo de la sala" } else { "Lobby code" }
+    if l == .Es { "Código de la sala" } else { "Lobby code" }
 }
 
 pub fn Locale.copy_copied(l: Locale) -> str {
@@ -559,6 +559,10 @@ pub fn Locale.lane_waiting(l: Locale) -> str {
     if l == .Es { "Esperando" } else { "Waiting" }
 }
 
+pub fn Locale.lane_absent(l: Locale) -> str {
+    if l == .Es { "No jugó" } else { "Did not play" }
+}
+
 pub fn Locale.lane_dealer(l: Locale) -> str {
     if l == .Es { "Mano" } else { "Dealer" }
 }
@@ -621,6 +625,10 @@ pub fn Locale.table_scored(l: Locale) -> str {
 
 pub fn Locale.table_deciding(l: Locale, name: str) -> str {
     if l == .Es { "${name} decide si arriesga o asegura puntos." } else { "${name} is deciding whether to push or bank points." }
+}
+
+pub fn Locale.table_flip_three(l: Locale, name: str, count: str) -> str {
+    if l == .Es { "Tres más para ${name} · ${count} por robar" } else { "Flip Three for ${name} · ${count} to draw" }
 }
 
 pub fn Locale.table_waiting(l: Locale) -> str {
@@ -699,8 +707,8 @@ pub fn Locale.event_freeze_applied(l: Locale) -> str {
     if l == .Es { "¡Congelado! Puntos asegurados y fuera de la ronda." } else { "Frozen! Points banked and out of round." }
 }
 
-pub fn Locale.event_flip_three_targeted(l: Locale, cards_remaining: str) -> str {
-    if l == .Es { "¡Tres más te afecta! Quedan ${cards_remaining} cartas por robar." } else { "Flip Three targeted! ${cards_remaining} cards to draw." }
+pub fn Locale.event_flip_three_targeted(l: Locale, name: str) -> str {
+    if l == .Es { "${name} recibió Tres más." } else { "${name} received Flip Three." }
 }
 
 pub fn Locale.event_flip3_hit(l: Locale) -> str {

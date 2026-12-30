@@ -26,8 +26,10 @@ priv fn announcement(l: Locale, t: flipx.Snapshot) -> str {
         return l.table_scored()
     }
     if t.pending is .Some(p) { return l.other_player(t.players[p.source].profile.name) }
-    if t.draws > 0 { return l.event_flip_three_targeted("${t.draws}") }
-    if active_name(t) is .Some(name) { return l.table_deciding(name) }
+    if active_name(t) is .Some(name) {
+        if t.draws > 0 { return l.table_flip_three(name, "${t.draws}") }
+        return l.table_deciding(name)
+    }
     l.table_waiting()
 }
 
@@ -91,7 +93,7 @@ priv fn dashboard(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
                 outcome.p { message =>
                     message.data("slot", "game-latest-resolution")
                     message.aria("live", "polite")
-                    message.text(if t.latest is .Some(e) { latest(l, e.what) } else { l.event_none() })
+                    message.text(latest(l, t))
                 }
                 if t.latest is .Some(e) {
                     outcome.p { who =>
@@ -142,7 +144,8 @@ priv fn badges(l: Locale, t: flipx.Snapshot, i: u64, mut v: web.View<Msg>) {
                     .Stayed => badge(mut row, "solid", l.lane_banked())
                     .Frozen => badge(mut row, "solid", l.lane_frozen())
                     .Completed => badge(mut row, "solid", l.lane_scored())
-                    .Absent | .Waiting => badge(mut row, "", l.lane_waiting())
+                    .Absent => badge(mut row, "", if t.game.status == .Completed { l.lane_absent() } else { l.lane_waiting() })
+                    .Waiting => badge(mut row, "", l.lane_waiting())
                     _ => {}
                 }
             }
@@ -214,7 +217,9 @@ priv fn lane(s: State, t: flipx.Snapshot, i: u64, mut v: web.View<Msg>) {
             badges(l, t, i, mut side)
         }
         hand(l, t, i, mut lane)
-        if player.hand.status == .Absent { lane.p { note => note.class("hint"); note.text(l.join_later()) } }
+        if mine && player.hand.status == .Absent && t.game.status == .InProgress {
+            lane.p { note => note.class("hint"); note.text(l.join_later()) }
+        }
         if target {
             lane.button { b =>
                 b.id("target-$i")

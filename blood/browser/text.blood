@@ -86,8 +86,9 @@ priv fn face_name(l: Locale, face: flipx.Face) -> str {
     }
 }
 
-priv fn latest(l: Locale, what: flipx.Happening) -> str {
-    match what {
+priv fn latest(l: Locale, t: flipx.Snapshot) -> str {
+    let .Some(e) = t.latest else { return l.event_none() }
+    match e.what {
         .InitialDeal(face) => l.event_initial_deal(face_name(l, face))
         .Hit(face) => l.event_hit(face_name(l, face))
         .Flip3Hit(_) => l.event_flip3_hit()
@@ -101,7 +102,10 @@ priv fn latest(l: Locale, what: flipx.Happening) -> str {
         .Flip7 => l.event_flip7()
         .FreezeApplied => l.event_freeze_applied()
         .Stay => l.event_stay()
-        .FlipThreeTargeted(n) => l.event_flip_three_targeted("$n")
+        .FlipThreeTargeted(_) => {
+            let .Some(target) = e.target else { return l.event_none() }
+            l.event_flip_three_targeted(t.players[target].profile.name)
+        }
         .Flip3Completed => l.event_flip3_completed()
         .DeferredAction(kind) => l.event_deferred_action(action_name(l, kind))
         .PendingAction(kind) => l.event_pending_action(action_name(l, kind))

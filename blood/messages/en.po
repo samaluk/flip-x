@@ -559,6 +559,10 @@ msgctxt "lane_waiting"
 msgid "Waiting"
 msgstr "Waiting"
 
+msgctxt "lane_absent"
+msgid "Did not play"
+msgstr "Did not play"
+
 msgctxt "lane_dealer"
 msgid "Dealer"
 msgstr "Dealer"
@@ -622,6 +626,10 @@ msgstr "The round is scored and ready for the next deal."
 msgctxt "table_deciding"
 msgid "{name} is deciding whether to push or bank points."
 msgstr "{name} is deciding whether to push or bank points."
+
+msgctxt "table_flip_three"
+msgid "Flip Three for {name} · {count} to draw"
+msgstr "Flip Three for {name} · {count} to draw"
 
 msgctxt "table_waiting"
 msgid "Waiting for the next resolution."
@@ -700,8 +708,8 @@ msgid "Frozen! Points banked and out of round."
 msgstr "Frozen! Points banked and out of round."
 
 msgctxt "event_flip_three_targeted"
-msgid "Flip Three targeted! {cards_remaining} cards to draw."
-msgstr "Flip Three targeted! {cards_remaining} cards to draw."
+msgid "{name} received Flip Three."
+msgstr "{name} received Flip Three."
 
 msgctxt "event_flip3_hit"
 msgid "Card drawn."

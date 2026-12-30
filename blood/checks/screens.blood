@@ -96,6 +96,9 @@ priv fn screens(origin: str) needs { DevTools, std.sys.Fs, std.sys.Clock, std.sy
     guest.languages("en;q=0.2, es-CL;q=0.8")?
     guest.visit("http://$origin/?code=A%21BC")?
     let _ = guest.await_node("html[lang=es] #joinCode[aria-invalid=true]")?
+    let code_label = element_text(guest.html("label[for=joinCode]")?)?
+    check(code_label == "Código de la sala", "Spanish join code label")?
+    check(page.find("output[aria-label='$code_label'] #code")? != 0, "host and guest room code labels differ")?
     guest.click("#english")?
     let _ = guest.await_node("html[lang=en] #english[aria-pressed=true]")?
     guest.focus("#joinCode")?
