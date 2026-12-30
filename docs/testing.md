@@ -12,6 +12,7 @@ Verification runs the following checks sequentially and shares one release build
 | `./blood/flipx test` | Native tests, exhaustive small decks, replay, storage faults and five recorded shuffles |
 | `./blood/flipx build` | Optimized native server and stripped browser WebAssembly |
 | `./blood/flipx loopback` | Two clients, HTTP watches, WebSocket bursts, persistence and restart |
+| `./blood/flipx turso` | Linux x86-64 with curl, ss and xz. Download checksum-pinned sqld 0.24.32, play through a round, reject a stale writer and restart against the same temporary database |
 | `./blood/flipx e2e` | Loopback checks and a bilingual Chromium match with two profiles, offline retry, blocked storage and reload |
 | `./blood/flipx visual` | Fixed tables, late entry, all card families, a full room, motion preferences and pixel comparisons |
 
@@ -34,7 +35,7 @@ Set `BLOOD_CC` to the host Clang executable if it is outside your PATH.
 The [Blood workflow](../.github/workflows/blood.yml) runs two independent checks
 on pull requests and pushes to `master`. **Blood check, lint & native tests** runs
 ShellCheck, `check` and `test`, then verifies both lockfiles stayed unchanged.
-**Blood Chromium E2E & visual checks** runs `e2e` and `visual` with the Ubuntu
+**Blood Chromium E2E & visual checks** runs `e2e`, `turso` and `visual` with the Ubuntu
 runner's Google Chrome. On failure, download `blood-screenshots` from the workflow
 run within three days to inspect any screenshots captured before the failure.
 

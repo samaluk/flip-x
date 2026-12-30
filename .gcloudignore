@@ -1,0 +1,6 @@
+#!include:.gitignore
+.git/
+blood/.rooms/
+blood/dist/
+blood/.blood/
+blood/**/.blood/
