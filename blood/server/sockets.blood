@@ -5,10 +5,6 @@ priv const MAX_FRAME: u64 = 2048
 priv const MAX_BUFFER: u64 = MAX_FRAME * 4
 
 priv fn upgrade(req: http.Request, id: u64) -> http.Outcome {
-    let host = req.header("Host") ?? return malformed()
-    if req.header("Origin") is .Some(origin) {
-        if origin != "http://$host" && origin != "https://$host" { return .Reply(http.Response.status(403)) }
-    }
     let key = http.websocket_accept_key(req.header("Sec-WebSocket-Key") ?? "")
     let connection = std.text.ascii_lower_str(req.header("Connection") ?? "").split(",")
     if key.is_empty() || !connection.any({ token => token.trim() == "upgrade" }) ||

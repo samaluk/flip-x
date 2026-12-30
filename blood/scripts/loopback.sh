@@ -11,7 +11,7 @@ sandbox=$(mktemp -d)
 pid=
 export CHECK_STATE="$sandbox/restart.json"
 export FLIPX_DATA="$sandbox/rooms"
-unset FLIPX_REVISION FLIPX_ORIGIN TURSO_DATABASE_URL TURSO_AUTH_TOKEN
+unset HOST PUBLIC_ORIGIN FLIPX_REVISION FLIPX_ORIGIN TURSO_DATABASE_URL TURSO_AUTH_TOKEN
 if [[ $mode == turso ]]; then
   [[ ${BLOOD_LIBSQL_PORT:-} =~ ^[0-9]+$ ]]
   export TURSO_DATABASE_URL="http://127.0.0.1:$BLOOD_LIBSQL_PORT"
@@ -36,7 +36,7 @@ trap cleanup EXIT
 start_server() {
   # Clear the previous port before the parent can read it on restart.
   : >"$sandbox/host.log"
-  PORT=0 dist/flip-x >>"$sandbox/host.log" 2>&1 &
+  PORT=0 dist/flip-x "$@" >>"$sandbox/host.log" 2>&1 &
   pid=$!
   for ((i=0; i<100; i++)); do
     PORT=$(sed -n 's|^Flip-X  http://127\.0\.0\.1:\([0-9]*\)$|\1|p' "$sandbox/host.log")
@@ -68,3 +68,19 @@ if [[ $mode == e2e || $mode == verify ]]; then
 fi
 if [[ $mode == visual || $mode == verify ]]; then scripts/chromium.sh visual; fi
 stop_server
+if [[ $mode == loopback || $mode == verify || $mode == turso ]]; then
+  start_server --bind 127.0.0.1 --public-origin https://table.example:443
+  base="http://127.0.0.1:$PORT"
+  probe() {
+    curl -q --noproxy '*' -sS --max-time 3 -o "$sandbox/body" -w '%{http_code}' "$@"
+  }
+  [[ $(probe "$base/healthz") == 200 ]]
+  [[ $(probe "$base/") == 403 ]]
+  [[ $(probe "$base/" -H 'Host: table.example' -H 'X-Forwarded-Host: evil.example') == 200 ]]
+  grep -Fq 'https://table.example&quot;' "$sandbox/body"
+  [[ $(probe "$base/api/rooms" -X POST -H 'Host: table.example' -H 'Origin: http://table.example') == 403 ]]
+  [[ $(probe "$base/api/live" -H 'Host: table.example' -H 'Origin: https://evil.example') == 403 ]]
+  [[ $(probe "$base/" -H 'Host: table.example' -H 'Origin: https://table.example' -H 'Origin: https://evil.example') == 400 ]]
+  stop_server
+  echo 'ok  health probe · HTTPS bootstrap · exact Host and Origin · duplicate headers'
+fi

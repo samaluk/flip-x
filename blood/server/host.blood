@@ -1,5 +1,6 @@
 namespace server
 
+priv const HEALTH: u32 = 15
 priv const PAGE: u32 = 1
 priv const GAME: u32 = 2
 priv const RUNTIME: u32 = 3
@@ -27,7 +28,7 @@ priv fn protect(mut head: http.ResponseHead) fails { http.InvalidHeader } {
     head.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")?
 }
 
-priv layer Site(move origin: str, move revision: str): http.Exchange, http.Ticker needs { Storage, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Net } {
+priv layer Site(move config: Options, move revision: str): http.Exchange, http.Ticker needs { Storage, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Net } {
     let tables: std.sync.Mutex<Tables> = std.sync.Mutex.new<Tables>(new_tables())
 
     let sockets: std.sync.Mutex<Vec<Peer>> = std.sync.Mutex.new<Vec<Peer>>(Vec.new_linear<Peer>())
@@ -49,6 +50,7 @@ priv layer Site(move origin: str, move revision: str): http.Exchange, http.Ticke
     }
 
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(.Get, "/healthz", HEALTH)?
         b.add(.Get, "/", PAGE)?
         b.add(.Get, "/api/live", SOCKET)?
         b.add(.Get, "/game/{code}", GAME)?
@@ -68,6 +70,10 @@ priv layer Site(move origin: str, move revision: str): http.Exchange, http.Ticke
 
     fn handle(meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
         if http.unmatched_response(req) is .Some(response) { return .Reply(response.clone()) }
+        if req.route_id == HEALTH { return .Reply(http.Response.text(200, "ok")) }
+        let host = single_header(req, "Host") ?? return malformed()
+        let supplied = single_header(req, "Origin") ?? return malformed()
+        let origin = request_origin(config, host ?? return malformed(), supplied) ?? return .Reply(http.Response.status(403))
         match req.route_id {
             PAGE | GAME => page(req, origin, revision),
             FONTS => font(req.param(0) ?? ""),
@@ -97,13 +103,15 @@ priv layer Site(move origin: str, move revision: str): http.Exchange, http.Ticke
 
 pub fn main() fails { std.sys.IoError, http.RouteConflict, std.Malformed, std.Overflow } {
     provide { std.sys.Host } {
-        let port = std.num.parse_u64(std.sys.Env.var("PORT") ?? "4317")?
-        if port > 65535 { fail std.Malformed { at: 0 } }
+        let port = std.num.parse_u16(std.sys.Env.var("PORT") ?? "4317")?
+        let host = std.sys.Env.var("HOST") ?? "127.0.0.1"
+        let origin = std.sys.Env.var("PUBLIC_ORIGIN") ?? std.sys.Env.var("FLIPX_ORIGIN") ?? ""
+        let settings = options(std.os.args(), host, origin, port)?
         if std.sys.Env.var("TURSO_DATABASE_URL") is .Some(url) {
             let (db, config) = database(url, std.sys.Env.var("TURSO_AUTH_TOKEN"))?
             provide { http.DnsLookup, http.ClientFetch(config), Turso(db.clone()) } {
                 db.sequence(SCHEMA) ?? fail std.sys.IoError { kind: .Other { code: 0 }, path: "Turso schema" }
-                return serve(port)?
+                return serve(move settings)?
             }
         }
         let directory = std.sys.Env.var("FLIPX_DATA") ?? ".rooms"
@@ -113,24 +121,23 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.Malformed, std.Ov
             fail std.sys.IoError { kind: .Exists, path: directory }
         }
         defer lock.release()
-        provide { Files(move directory) } { serve(port)? }
+        provide { Files(move directory) } { serve(move settings)? }
     }
 }
 
-priv fn serve(port: u64) needs { Storage, std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Net, std.sys.Poll, std.sys.Signals }
+priv fn serve(move config: Options) needs { Storage, std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Net, std.sys.Poll, std.sys.Signals }
     fails { std.sys.IoError, http.RouteConflict, std.Malformed } {
-    let origin = std.sys.Env.var("FLIPX_ORIGIN") ?? ""
-    if !origin.is_empty() && !valid_origin(origin) { fail std.Malformed { at: 0 } }
     let revision = std.sys.Env.var("FLIPX_REVISION") ?? ""
     if !revision.is_empty() && (revision.len() != 40 || !std.enc.is_lower_hex(revision)) { fail std.Malformed { at: 0 } }
-    provide { Site(move origin, move revision), http.WorkerLane.None, http.PipeLane.None, http.SseHub.None } {
-        let signals = std.sys.Signals.open([.Int, .Term])?
-        defer signals.close() ?? ()
-        let (bound, handle) = http.BoundServer.bind(http.ServerConfig {
-            addr: http.LOOPBACK, port: port.to_u16(), max_conns: 512, tick_ms: .Some(50),
-        })?
-        defer handle.release()
-        std.sys.Stdio.eprintln("Flip-X  http://127.0.0.1:${bound.port()}")
+    let signals = std.sys.Signals.open([.Int, .Term])?
+    defer signals.close() ?? ()
+    let (bound, handle) = http.BoundServer.bind(http.ServerConfig {
+        addr: config.addr, port: config.port, max_conns: 512, tick_ms: .Some(50),
+    })?
+    defer handle.release()
+    config.port = bound.port()
+    std.sys.Stdio.eprintln("Flip-X  http://${config.host}:${config.port}")
+    provide { Site(move config, move revision), http.WorkerLane.None, http.PipeLane.None, http.SseHub.None } {
         bound.run_on_signals(signals)?
     }
 }
