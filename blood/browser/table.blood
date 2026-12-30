@@ -26,8 +26,10 @@ priv fn announcement(l: Locale, t: flipx.Snapshot) -> str {
         return l.table_scored()
     }
     if t.pending is .Some(p) { return l.other_player(t.players[p.source].profile.name) }
-    if t.draws > 0 { return l.event_flip_three_targeted("${t.draws}") }
-    if active_name(t) is .Some(name) { return l.table_deciding(name) }
+    if active_name(t) is .Some(name) {
+        if t.draws > 0 { return l.table_flip_three(name, "${t.draws}") }
+        return l.table_deciding(name)
+    }
     l.table_waiting()
 }
 
@@ -91,7 +93,7 @@ priv fn dashboard(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
                 outcome.p { message =>
                     message.data("slot", "game-latest-resolution")
                     message.aria("live", "polite")
-                    message.text(if t.latest is .Some(e) { latest(l, e.what) } else { l.event_none() })
+                    message.text(latest(l, t))
                 }
                 if t.latest is .Some(e) {
                     outcome.p { who =>

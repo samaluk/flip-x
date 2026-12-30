@@ -623,6 +623,10 @@ msgctxt "table_deciding"
 msgid "{name} is deciding whether to push or bank points."
 msgstr "{name} decide si arriesga o asegura puntos."
 
+msgctxt "table_flip_three"
+msgid "Flip Three for {name} · {count} to draw"
+msgstr "Tres más para {name} · {count} por robar"
+
 msgctxt "table_waiting"
 msgid "Waiting for the next resolution."
 msgstr "Esperando la siguiente resolución."
@@ -700,8 +704,8 @@ msgid "Frozen! Points banked and out of round."
 msgstr "¡Congelado! Puntos asegurados y fuera de la ronda."
 
 msgctxt "event_flip_three_targeted"
-msgid "Flip Three targeted! {cards_remaining} cards to draw."
-msgstr "¡Tres más te afecta! Quedan {cards_remaining} cartas por robar."
+msgid "{name} received Flip Three."
+msgstr "{name} recibió Tres más."
 
 msgctxt "event_flip3_hit"
 msgid "Card drawn."

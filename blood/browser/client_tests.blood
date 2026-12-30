@@ -17,6 +17,40 @@ priv fn created() -> flipx.Snapshot fails { flipx.Rejection } {
     flipx.Room.create("HELO", ALICE, host)?.snapshot(ALICE, 1)
 }
 
+priv fn rendered_table(room: flipx.Room, session: str, locale: Locale) -> str {
+    let s = client()
+    s.room = room.code.clone()
+    s.snapshot = .Some(room.snapshot(session, 3))
+    s.locale = locale
+    let view = web.View.new<Msg>()
+    draw(s, mut view)
+    view.render_html(.Static)
+}
+
+test "Flip Three names the target and counts down for the whole table" {
+    let room = flipx.Room.create("PLAY", ALICE, flipx.Profile { name: "Mara", color: "mint" })?
+    let guest = flipx.Profile { name: "Inés", color: "blue" }
+    room = room.decide(BOB, flipx.Submission { id: "join", version: 0, order: .Join(guest) }, 0, 0)?
+    room = room.decide(ALICE, flipx.Submission { id: "start", version: 0, order: .Start }, 1, 13)?
+    room = room.decide(ALICE, flipx.Submission { id: "target", version: 1, order: .Target(1) }, 2, 0)?
+    for left in [3i64, 2, 1] {
+        for viewer in [ALICE, BOB, "spectator"] {
+            let en = rendered_table(room, viewer, .En)
+            let es = rendered_table(room, viewer, .Es)
+            assert en.contains("Flip Three for Inés · $left to draw")
+            assert es.contains("Tres más para Inés · $left por robar")
+            if left == 3 {
+                assert en.contains("Inés received Flip Three.")
+                assert es.contains("Inés recibió Tres más.")
+            }
+        }
+        if left > 1 {
+            let hit = flipx.Submission { id: "hit-$left", version: room.version, order: .Take(.Hit) }
+            room = room.decide(BOB, hit, 3, 0)?
+        }
+    }
+}
+
 test "joining by code accepts the original receipt and watches the latest table after a retry" {
     let s = client()
     let c = web.Cmds.new<Msg>()
