@@ -52,7 +52,7 @@ pub fn Locale.setup_join(l: Locale) -> str {
 }
 
 pub fn Locale.lobby_code(l: Locale) -> str {
-    if l == .Es { "Codigo de la sala" } else { "Lobby code" }
+    if l == .Es { "Código de la sala" } else { "Lobby code" }
 }
 
 pub fn Locale.lobby_format(l: Locale) -> str {
@@ -360,7 +360,7 @@ pub fn Locale.start_start(l: Locale) -> str {
 }
 
 pub fn Locale.copy_label(l: Locale) -> str {
-    if l == .Es { "Codigo de la sala" } else { "Lobby code" }
+    if l == .Es { "Código de la sala" } else { "Lobby code" }
 }
 
 pub fn Locale.copy_copied(l: Locale) -> str {

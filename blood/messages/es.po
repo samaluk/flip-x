@@ -53,7 +53,7 @@ msgstr "Entrar"
 
 msgctxt "lobby_code"
 msgid "Lobby code"
-msgstr "Codigo de la sala"
+msgstr "Código de la sala"
 
 msgctxt "lobby_format"
 msgid "Enter 4 characters using A–Z or 0–9."
@@ -361,7 +361,7 @@ msgstr "Empezar partida"
 
 msgctxt "copy_label"
 msgid "Lobby code"
-msgstr "Codigo de la sala"
+msgstr "Código de la sala"
 
 msgctxt "copy_copied"
 msgid "Copied"
