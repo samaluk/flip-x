@@ -1,0 +1,97 @@
+namespace server
+
+priv struct Command {
+    id: u64
+    code: str
+    session: str
+    input: Option<flipx.Submission>
+}
+
+priv shareable service Dispatch {
+    fn enqueue(move job: Command) -> bool
+    fn take(id: u64) -> Option<Option<flipx.Notice>>
+    fn next() -> Option<Command>
+    fn complete(id: u64, reply: Option<flipx.Notice>)
+    fn close()
+}
+
+priv shareable service Workers {
+    fn run()
+    fn tick(mut peers: Vec<Peer>, time: i64)
+    fn pull(id: u64, mut out: std.bytes.Bytes) -> http.PullStep
+    fn forget(id: u64)
+}
+
+priv fn execute(tables: std.sync.Mutex<Tables>, job: Command, time: i64) -> flipx.Notice
+    needs { Storage, std.sys.Random } fails { StorageError } {
+    if job.input is .Some(input) {
+        let reply = submit(tables, job.code, job.session, input, time) catch {
+            StorageError {} => fail StorageError {}
+            reason => return .Refused { id: .Some(input.id.clone()), reason }
+        }
+        return .Accepted(move reply)
+    }
+    acquire(tables, job.code)
+    defer release(tables, job.code)
+    let live = visit(tables, job.code, job.session, time) catch {
+        StorageError {} => fail StorageError {}
+        reason => return .Refused { id: .None, reason }
+    }
+    .State(live.snapshot(job.session, time))
+}
+
+priv fn drain(move jobs: std.sync.Channel<Command>) { jobs.release() }
+
+priv layer Mailbox: Dispatch {
+    let jobs: std.sync.Channel<Command> = std.sync.Channel.new<Command>(MAX_PEERS)
+    defer drain(move jobs)
+    let replies: std.sync.Mutex<Map<u64, Option<flipx.Notice>>> = std.sync.Mutex.new<Map<u64, Option<flipx.Notice>>>(Map.new())
+
+    fn enqueue(move job: Command) -> bool { jobs.try_send(move job).is_ok() }
+
+    fn take(id: u64) -> Option<Option<flipx.Notice>> {
+        replies.with { mut ready => ready.remove(id) }
+    }
+
+    fn next() -> Option<Command> { .Some(jobs.recv() ?? return .None) }
+
+    fn complete(id: u64, reply: Option<flipx.Notice>) {
+        replies.with { mut ready => ready.insert(id, reply.clone()) }
+    }
+
+    fn close() { jobs.close() }
+}
+
+priv layer Pool(move config: Options): http.WorkerHandler, Workers needs { Dispatch, Storage, std.sys.Clock, std.sys.Random, std.sys.Net } {
+    let tables: std.sync.Mutex<Tables> = new_tables()
+
+    fn handle(meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        let host = single_header(req, "Host") ?? return malformed()
+        let supplied = single_header(req, "Origin") ?? return malformed()
+        if request_origin(config, host ?? return malformed(), supplied).is_none() { return .Reply(http.Response.status(403)) }
+        request(tables, req, meta.request_id)
+    }
+
+    fn run() {
+        loop {
+            let job = Dispatch.next() ?? return
+            let reply = (try execute(tables, job, now())).ok()
+            Dispatch.complete(job.id, reply)
+        }
+    }
+
+    fn tick(mut peers: Vec<Peer>, time: i64) {
+        tables.with { mut t =>
+            t.sweep(time)
+            tick_peers(mut peers, mut t, time)
+        }
+    }
+
+    fn pull(id: u64, mut out: std.bytes.Bytes) -> http.PullStep {
+        tables.with { t => poll(t, id, mut out) }
+    }
+
+    fn forget(id: u64) {
+        tables.with { mut t => let _ = t.waiting.remove(id) }
+    }
+}

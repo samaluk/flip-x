@@ -18,6 +18,8 @@ priv fn upgrade(req: http.Request, id: u64) -> http.Outcome {
 }
 
 priv linear struct Peer {
+    id: u64
+    pending: bool = false
     fd: std.os.Fd
     rx: std.bytes.Bytes
     tx: std.bytes.Bytes
@@ -41,7 +43,7 @@ priv fn close_all(move sockets: std.sync.Mutex<Vec<Peer>>) needs { std.sys.Net }
     peers.drain_with(close_peer)
 }
 
-priv fn attach(mut peers: Vec<Peer>, mut waiting: Option<http.DetachedConn>, time: i64) needs { std.sys.Net } {
+priv fn attach(mut peers: Vec<Peer>, mut waiting: Option<http.DetachedConn>, id: u64, time: i64) needs { std.sys.Net } {
     if peers.len_linear() >= MAX_PEERS { return }
     let .Some(d) = std.mem.replace(mut waiting, .None) else { return }
     let (fd, rx) = d.into_fd()
@@ -52,7 +54,7 @@ priv fn attach(mut peers: Vec<Peer>, mut waiting: Option<http.DetachedConn>, tim
         }
     }
     peers.push_linear(Peer {
-        fd, rx, tx: std.bytes.Bytes.new(), message: std.bytes.Bytes.new(),
+        id, fd, rx, tx: std.bytes.Bytes.new(), message: std.bytes.Bytes.new(),
         ping_at: time + HEARTBEAT, expires: time + HEARTBEAT,
     })
 }
@@ -63,37 +65,21 @@ priv fn notify(mut p: Peer, move event: flipx.Notice) {
     http.ws_encode_frame_into(mut p.tx, true, http.WS_OPCODE_TEXT, std.json.encode(event), .None)
 }
 
-priv fn incoming(mut p: Peer, mut tables: Tables, time: i64) -> bool needs { Storage, std.sys.Random } {
+priv fn incoming(mut p: Peer) -> bool needs { Dispatch } {
+    let input: Option<flipx.Submission> = .None
     if p.session.is_empty() {
-        let input = std.json.decode_bytes<flipx.Subscribe>(p.message.view_of()) ?? return false
-        p.session = session_key(input.session) ?? return false
-        p.code = flipx.normalize_code(input.code)
-        let index = tables.visit(p.code, p.session, time) catch {
-            StorageError {} => return false
-            reason => {
-                notify(mut p, .Refused { id: .None, reason })
-                p.closing = true
-                return true
-            }
-        }
-        let snapshot = tables.open.values_view()[index].snapshot(p.session, time)
-        notify(mut p, .State(move snapshot))
+        let sub = std.json.decode_bytes<flipx.Subscribe>(p.message.view_of()) ?? return false
+        p.session = session_key(sub.session) ?? return false
+        p.code = flipx.normalize_code(sub.code)
     } else {
-        let input = std.json.decode_bytes<flipx.Submission>(p.message.view_of()) ?? return false
-        let reply = tables.submit(p.code, p.session, input, time) catch {
-            StorageError {} => return false
-            reason => {
-                notify(mut p, .Refused { id: .Some(input.id), reason })
-                return true
-            }
-        }
-        notify(mut p, .Accepted(move reply))
+        input = .Some(std.json.decode_bytes<flipx.Submission>(p.message.view_of()) ?? return false)
     }
-    true
+    p.pending = Dispatch.enqueue(Command { id: p.id, code: p.code.clone(), session: p.session.clone(), input })
+    p.pending
 }
 
 priv fn process_frame(mut p: Peer, frame: http.WsFrame, mut tables: Tables, time: i64) -> bool
-    needs { Storage, std.sys.Random } {
+    needs { Dispatch } {
     if !frame.masked { return false }
     p.expires = time + SILENCE
     match frame.opcode {
@@ -110,20 +96,27 @@ priv fn process_frame(mut p: Peer, frame: http.WsFrame, mut tables: Tables, time
             p.message.push_bytes(frame.payload)
             p.continued = !frame.fin
             if frame.fin {
-                if !incoming(mut p, mut tables, time) { return false }
+                if !incoming(mut p) { return false }
                 p.message.clear()
             }
         }
         _ => return false
     }
-    if !p.session.is_empty() && !p.closing {
+    if !p.pending && !p.session.is_empty() && !p.closing {
         let .Some(i) = tables.open.index_of_opt(p.code) else { return false }
         tables.open.with_value_mut(i, { mut t => t.touch(p.session, time) })
     }
     true
 }
 
-priv fn pump(mut p: Peer, mut tables: Tables, time: i64) -> bool needs { std.sys.Net, Storage, std.sys.Random } {
+priv fn pump(mut p: Peer, mut tables: Tables, time: i64) -> bool needs { std.sys.Net, Dispatch } {
+    if p.pending {
+        let .Some(result) = Dispatch.take(p.id) else { return true }
+        let .Some(event) = move result else { return false }
+        p.pending = false
+        if event is .Refused { id: .None, .. } { p.closing = true }
+        notify(mut p, move event)
+    }
     if time >= p.expires { return false }
     if !p.closing {
         if p.rx.len() < MAX_BUFFER {
@@ -140,13 +133,13 @@ priv fn pump(mut p: Peer, mut tables: Tables, time: i64) -> bool needs { std.sys
                 .Frame { frame, consumed } => {
                     p.rx.consume(consumed)
                     if !process_frame(mut p, frame, mut tables, time) { return false }
-                    if p.closing { break }
+                    if p.pending || p.closing { break }
                 }
                 _ => return false
             }
         }
     }
-    if !p.closing && !p.session.is_empty() {
+    if !p.pending && !p.closing && !p.session.is_empty() {
         let .Some(table) = tables.open.get_view(p.code) else { return false }
         if p.cursor != .Some(table.cursor(time)) {
             let snapshot = table.snapshot(p.session, time)
@@ -168,7 +161,7 @@ priv fn pump(mut p: Peer, mut tables: Tables, time: i64) -> bool needs { std.sys
     !p.closing || !p.tx.is_empty()
 }
 
-priv fn tick_peers(mut peers: Vec<Peer>, mut tables: Tables, time: i64) needs { std.sys.Net, Storage, std.sys.Random } {
+priv fn tick_peers(mut peers: Vec<Peer>, mut tables: Tables, time: i64) needs { std.sys.Net, Dispatch } {
     if peers.is_empty_linear() { return }
     let batch = std.mem.replace(mut peers, Vec.new_linear<Peer>())
     batch.drain_with { move p =>

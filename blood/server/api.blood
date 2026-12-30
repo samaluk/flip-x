@@ -9,39 +9,41 @@ priv fn session_key(raw: str) -> Option<str> {
     .Some(std.enc.hex_32(std.hash.blake3(raw)))
 }
 
-priv fn respond(mut tables: Tables, req: http.Request, id: u64, session: str, time: i64) -> http.Outcome
+priv fn respond(tables: std.sync.Mutex<Tables>, req: http.Request, id: u64, session: str, time: i64) -> http.Outcome
     needs { Storage, std.sys.Random } fails { flipx.Rejection, StorageError } {
     if req.route_id == CREATE {
         let input = req.json<flipx.Creation>() ?? return malformed()
-        return .Reply(http.Response.json(201, tables.create(session, input, time)?))
+        return .Reply(http.Response.json(201, create(tables, session, input, time)?))
     }
     let code = flipx.normalize_code(req.param(0) ?? "")
+    if req.route_id == MOVE {
+        let input = req.json<flipx.Submission>() ?? return malformed()
+        return .Reply(http.Response.json(200, submit(tables, code, session, input, time)?))
+    }
+    acquire(tables, code)
+    defer release(tables, code)
     if req.route_id == LOOKUP {
-        let i = tables.find(code, time)? ?? fail flipx.Rejection.LobbyNotFound
-        let room = tables.open.values_view()[i].room
+        let live = find(tables, code, time)? ?? fail flipx.Rejection.LobbyNotFound
+        let room = live.room
         if room.position.game.status == .Completed { fail flipx.Rejection.LobbyNotFound }
         return .Reply(http.Response.json(200, room.taken(session)))
     }
-    if req.route_id == MOVE {
-        let input = req.json<flipx.Submission>() ?? return malformed()
-        return .Reply(http.Response.json(200, tables.submit(code, session, input, time)?))
-    }
     let previous = req.json<Option<flipx.Cursor>>() ?? return malformed()
-    let i = tables.visit(code, session, time)?
-    let cursor = tables.open.values_view()[i].cursor(time)
+    let live = visit(tables, code, session, time)?
+    let cursor = live.cursor(time)
     if previous == .Some(cursor) {
         let head = http.ResponseHead.ok().with_content_type("application/json") ?? return unavailable()
-        tables.waiting.insert(id, Watch { code, session: session.clone(), cursor, due: time + HEARTBEAT })
+        tables.with { mut t => t.waiting.insert(id, Watch { code: code.clone(), session: session.clone(), cursor, due: time + HEARTBEAT }) }
         return .Pull { head, flight: http.FlightId.new(id) }
     }
-    .Reply(http.Response.json(200, tables.open.values_view()[i].snapshot(session, time)))
+    .Reply(http.Response.json(200, live.snapshot(session, time)))
 }
 
-priv fn request(mut tables: Tables, req: http.Request, id: u64) -> http.Outcome
+priv fn request(tables: std.sync.Mutex<Tables>, req: http.Request, id: u64) -> http.Outcome
     needs { Storage, std.sys.Random, std.sys.Clock } {
     let raw = req.header("X-Flip-Session") ?? return malformed()
     let session = session_key(raw) ?? return malformed()
-    respond(mut tables, req, id, session, now()) catch {
+    respond(tables, req, id, session, now()) catch {
         StorageError {} => unavailable()
         reason => reject(reason)
     }

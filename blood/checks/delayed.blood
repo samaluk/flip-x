@@ -1,0 +1,48 @@
+namespace checks
+
+priv layer Delayed(move upstream: str): http.Exchange needs { http.Client, std.sys.Stdio } {
+    let held: std.sync.Mutex<Option<str>> = std.sync.Mutex.new<Option<str>>(.None)
+    let released: std.sync.Atomic<u8> = std.sync.Atomic.new<u8>(0)
+
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(.Post, "/v2/pipeline", 1)?
+        b.add(.Post, "/release", 2)?
+    }
+
+    fn handle(meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        if req.route_id == 2 {
+            released.store(1, .Release)
+            return .Reply(http.Response.status(200))
+        }
+        let body = std.bytes.to_str(req.body_bytes()) ?? return .Reply(http.Response.status(400))
+        let query = http.ClientRequest.post("$upstream/v2/pipeline").with_json_body(body)
+        let reply = http.Client.execute(query) ?? return .Reply(http.Response.status(502))
+        let data = reply.text() ?? return .Reply(http.Response.status(502))
+        if body.contains("ABCD") {
+            held.with { mut value => value = .Some(data.clone()) }
+            std.sys.Stdio.eprintln("holding ABCD")
+            let head = http.ResponseHead.ok().with_content_type("application/json") ?? return .Reply(http.Response.status(500))
+            return .Pull { head, flight: http.FlightId.new(meta.request_id) }
+        }
+        .Reply(http.Response.text(reply.status, data).with_content_type("application/json"))
+    }
+
+    fn pull(_meta: http.RequestMeta, _flight: http.FlightId, mut out: std.bytes.Bytes) -> http.PullStep {
+        if released.load(.Acquire) == 0 { return .Wait }
+        held.with { value => out.push_str(value ?? "") }
+        .Done
+    }
+}
+
+priv fn delayed() needs { std.sys.Env, std.sys.Stdio, std.sys.Signals, std.sys.Net, std.sys.Poll, std.sys.Clock, http.Client }
+    fails { std.sys.IoError, http.RouteConflict } {
+    let signals = std.sys.Signals.open([.Int, .Term])?
+    defer signals.close() ?? ()
+    let (server, handle) = http.BoundServer.bind(http.ServerConfig { addr: http.LOOPBACK, port: 0, tick_ms: .Some(20) })?
+    defer handle.release()
+    let port = std.sys.Env.var("BLOOD_LIBSQL_PORT") ?? ""
+    std.sys.Stdio.eprintln("Mock ${server.port()}")
+    provide { Delayed("http://127.0.0.1:$port"), http.WorkerLane.None, http.PipeLane.None, http.SseHub.None, http.Ticker.None } {
+        server.run_on_signals(signals)?
+    }
+}

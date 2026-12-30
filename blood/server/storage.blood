@@ -3,7 +3,7 @@ namespace server
 @derive(Copy)
 priv struct StorageError {}
 
-priv service Storage {
+priv shareable service Storage {
     fn load(code: str) -> Option<(flipx.Room, i64)> fails { StorageError }
     fn save(room: flipx.Room, expected: i64) fails { StorageError }
 }

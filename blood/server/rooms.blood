@@ -17,15 +17,22 @@ priv struct Watch {
     due: i64
 }
 
+@derive(Copy)
+priv struct Queue {
+    serving: u64 = 0
+    next: u64 = 0
+}
+
 pub struct Tables {
+    writers: Map<str, Queue>
     open: Map<str, Live>
     waiting: Map<u64, Watch>
     limits: Map<str, Bucket>
     sweep_at: i64 = 0
 }
 
-priv fn new_tables() -> Tables {
-    Tables { open: Map.new(), waiting: Map.new(), limits: Map.new() }
+priv fn new_tables() -> std.sync.Mutex<Tables> {
+    std.sync.Mutex.new<Tables>(Tables { writers: Map.new(), open: Map.new(), waiting: Map.new(), limits: Map.new() })
 }
 
 priv fn now() -> i64 needs { std.sys.Clock } { std.time.wall_ns() / 1000000 }
@@ -39,9 +46,9 @@ pub fn Live.cursor(t: Live, time: i64) -> flipx.Cursor {
 }
 
 pub fn Live.touch(mut t: Live, session: str, time: i64) {
-    t.last_used = time
+    t.last_used = std.num.max(t.last_used, time)
     while t.seen.len() < t.room.sessions.len() { t.seen.push(time - SILENCE) }
-    if t.room.player(session) is .Some(i) { t.seen[i] = time }
+    if t.room.player(session) is .Some(i) { t.seen[i] = std.num.max(t.seen[i], time) }
 }
 
 pub fn Live.snapshot(t: Live, session: str, time: i64) -> flipx.Snapshot {
@@ -56,71 +63,106 @@ pub fn Tables.sweep(mut tables: Tables, time: i64) {
     tables.sweep_at = time + HEARTBEAT
 }
 
-pub fn Tables.find(mut tables: Tables, code: str, time: i64) -> Option<u64> needs { Storage } fails { StorageError } {
-    if !flipx.valid_code(code) { return .None }
-    if tables.open.index_of_opt(code) is .Some(i) { return .Some(i) }
-    let .Some((room, generation)) = Storage.load(code)? else { return .None }
-    tables.open.insert(code.clone(), Live { room, generation, seen: [], last_used: time })
-    tables.open.index_of_opt(code)
+priv fn acquire(tables: std.sync.Mutex<Tables>, code: str) {
+    let ticket = tables.with { mut t =>
+        let q = t.writers.get(code) ?? Queue {}
+        q.next += 1
+        let n = q.next - 1
+        t.writers.insert(code.clone(), move q)
+        n
+    }
+    if ticket == 0 { return }
+    let pause = std.sync.WaitFlag.new()
+    while tables.with({ t => (t.writers.get(code) ?? Queue {}).serving }) != ticket {
+        let _ = pause.wait_timeout(1000000)
+    }
 }
 
-pub fn Tables.create(mut tables: Tables, session: str, input: flipx.Creation, time: i64) -> flipx.Snapshot
+priv fn release(tables: std.sync.Mutex<Tables>, code: str) {
+    tables.with { mut t =>
+        if t.writers.remove(code) is .Some(previous) {
+            let q = previous
+            q.serving += 1
+            if q.serving < q.next { t.writers.insert(code.clone(), move q) }
+        }
+    }
+}
+
+priv fn find(tables: std.sync.Mutex<Tables>, code: str, time: i64) -> Option<Live> needs { Storage } fails { StorageError } {
+    if !flipx.valid_code(code) { return .None }
+    if tables.with({ t => (try t.open.get(code)).ok() }) is .Some(live) { return .Some(move live) }
+    let .Some((room, generation)) = Storage.load(code)? else { return .None }
+    let live = Live { room, generation, seen: [], last_used: time }
+    tables.with { mut t => t.open.insert(code.clone(), live.clone()) }
+    .Some(move live)
+}
+
+priv fn create(tables: std.sync.Mutex<Tables>, session: str, input: flipx.Creation, time: i64) -> flipx.Snapshot
     needs { Storage } fails { flipx.Rejection, StorageError } {
     if input.id.is_empty() || input.id.len() > 96 { fail flipx.Rejection.InvalidConfirmation }
     for attempt in 0..10u64 {
         let seed = std.hash.blake3("$session/${input.id}/$attempt")
         let code = flipx.lobby_code(std.bytes.load_u64_le(seed, 0))
-        if tables.find(code, time)? is .Some(i) {
-            let existing = tables.open.values_view()[i]
+        acquire(tables, code)
+        defer release(tables, code)
+        if find(tables, code, time)? is .Some(existing) {
             if existing.room.created_by != input.id || existing.room.player(session) != .Some(0) { continue }
-            tables.open.with_value_mut(i, { mut live => live.touch(session, time) })
-            return tables.open.values_view()[i].snapshot(session, time)
+            return visit(tables, code, session, time)?.snapshot(session, time)
         }
-        spend(mut tables.limits, session, .Create, time)?
+        tables.with({ mut t => spend(mut t.limits, session, .Create, time)? })
         let room = flipx.Room.create(code, session, input.host)?
         room.created_by = input.id.clone()
         Storage.save(room, 0)?
         let table = Live { room, generation: 1, seen: [time], last_used: time }
-        let result = table.snapshot(session, time)
-        tables.open.insert(move code, move table)
-        return result
+        tables.with { mut t => t.open.insert(code.clone(), table.clone()) }
+        return table.snapshot(session, time)
     }
     fail flipx.Rejection.LobbyCodeUnavailable
 }
 
-pub fn Tables.visit(mut tables: Tables, code: str, session: str, time: i64) -> u64
-    needs { Storage } fails { flipx.Rejection, StorageError } {
-    let i = tables.find(code, time)? ?? fail flipx.Rejection.LobbyNotFound
-    tables.open.with_value_mut(i, { mut live => live.touch(session, time) })
-    i
+priv fn publish(tables: std.sync.Mutex<Tables>, mut live: Live, session: str, time: i64) {
+    tables.with { mut t =>
+        if t.open.get_view(live.room.code) is .Some(current) {
+            live.seen = current.seen.clone()
+            live.last_used = current.last_used
+        }
+        live.touch(session, time)
+        t.open.insert(live.room.code.clone(), live.clone())
+    }
 }
 
-pub fn Tables.submit(mut tables: Tables, code: str, session: str, input: flipx.Submission, time: i64) -> flipx.Accepted
+priv fn visit(tables: std.sync.Mutex<Tables>, code: str, session: str, time: i64) -> Live
+    needs { Storage } fails { flipx.Rejection, StorageError } {
+    let live = find(tables, code, time)? ?? fail flipx.Rejection.LobbyNotFound
+    publish(tables, mut live, session, time)
+    move live
+}
+
+priv fn submit(tables: std.sync.Mutex<Tables>, code: str, session: str, input: flipx.Submission, time: i64) -> flipx.Accepted
     needs { Storage, std.sys.Random } fails { flipx.Rejection, StorageError } {
-    let i = tables.visit(code, session, time)?
-    if tables.open.values_view()[i].room.accepted_version(session, input.id, time) is .Some(version) {
-        let snapshot = tables.open.values_view()[i].snapshot(session, time)
-        return flipx.Accepted { id: input.id.clone(), version, snapshot }
+    acquire(tables, code)
+    defer release(tables, code)
+    let live = visit(tables, code, session, time)?
+    if live.room.accepted_version(session, input.id, time) is .Some(version) {
+        return flipx.Accepted { id: input.id.clone(), version, snapshot: live.snapshot(session, time) }
     }
     match input.order {
-        .Join(_) => spend(mut tables.limits, session, .Join, time)?
-        .Start => spend(mut tables.limits, session, .Start, time)?
+        .Join(_) => tables.with({ mut t => spend(mut t.limits, session, .Join, time)? })
+        .Start => tables.with({ mut t => spend(mut t.limits, session, .Start, time)? })
         _ => {}
     }
     let seed = std.bytes.load_u64_le(std.sys.Random.bytes(8) ?? fail StorageError {}, 0)
-    let next = tables.open.values_view()[i].room.decide(session, input, time, seed)?
-    // Publish only after the room and its receipt are durable. Reload on an uncertain write.
-    Storage.save(next, tables.open.values_view()[i].generation) catch {
+    let next = live.room.decide(session, input, time, seed)?
+    Storage.save(next, live.generation) catch {
         StorageError {} => {
-            let _ = tables.open.remove(code)
+            tables.with { mut t => let _ = t.open.remove(code) }
             fail StorageError {}
         }
     }
-    let current = tables.open.values_view_mut()
-    current[i].room = move next
-    current[i].generation += 1
-    current[i].touch(session, time)
-    flipx.Accepted { id: input.id.clone(), version: current[i].room.version, snapshot: current[i].snapshot(session, time) }
+    live.room = move next
+    live.generation += 1
+    publish(tables, mut live, session, time)
+    flipx.Accepted { id: input.id.clone(), version: live.room.version, snapshot: live.snapshot(session, time) }
 }
 
 priv fn poll(tables: Tables, id: u64, mut out: std.bytes.Bytes) -> http.PullStep needs { std.sys.Clock } {
