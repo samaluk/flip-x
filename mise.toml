@@ -7,3 +7,13 @@ HK_MISE = "1"
 
 [hooks]
 postinstall = "hk install --mise"
+
+[bootstrap.packages]
+"apt:clang" = { version = "latest", os = "linux" }
+"apt:lld" = { version = "latest", os = "linux" }
+"apt:libc6-dev" = { version = "latest", os = "linux" }
+"apt:git" = { version = "latest", os = "linux" }
+"apt:curl" = { version = "latest", os = "linux" }
+"apt:iproute2" = { version = "latest", os = "linux" }
+"apt:xz-utils" = { version = "latest", os = "linux" }
+"apt:shellcheck" = { version = "latest", os = "linux" }
