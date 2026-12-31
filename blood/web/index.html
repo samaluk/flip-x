@@ -10,18 +10,17 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
-    <script type="module" src="/blood-dom.min.js"></script>
+    <script type="module" src="@RUNTIME@"></script>
   </head>
   <body>
     <div
       data-bw-island="flipx"
-      data-bw-state="@BOOT@"
-      data-bw-mode="mount"
+      data-bw-props="@BOOT@"
+      data-bw-feat="host net"
       data-bw-src="/browser.wasm"
-    >
-      <main class="loading" aria-busy="true">
-        <strong>flip-x</strong><span role="status">@LOADING@</span>
-      </main>
+    ></div>
+    <div class="loading" role="status">
+      <strong>flip-x</strong><span>@LOADING@</span>
     </div>
   </body>
 </html>

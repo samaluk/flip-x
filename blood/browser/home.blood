@@ -1,107 +1,106 @@
 namespace browser
 
-priv fn colors(s: State, mut v: web.View<Msg>) {
+priv fn colors(s: State, mut v: web.View<Event>) {
     let l = s.locale
     let selected = select_color(s)
-    v.fieldset { group =>
+    v.el("fieldset") { group =>
         group.class("palette")
-        group.legend { title => title.text(l.setup_color()) }
+        group.el("legend") { title => title.text(l.setup_color()) }
         group.div { colors =>
             colors.class("swatches")
             for i in 0..flipx.COLORS.len() {
                 let id = flipx.COLORS[i]
                 let label = swatch_name(l, id)
                 let chosen = selected == .Some(id.clone())
-                colors.label { swatch =>
-                    swatch.key(id)
+                colors.label(key: id) { swatch =>
                     swatch.class("swatch")
-                    swatch.data("color", id)
-                    swatch.title_attr(label)
-                    swatch.input { option =>
-                        option.id("color-$id")
-                        option.name_attr("player-color")
-                        option.type_attr("radio")
+                    swatch.attr("data-color", id)
+                    swatch.attr("title", label)
+                    swatch.el("input", key: if chosen { "checked" } else { "unchecked" }) { option =>
+                        option.attr("id", "color-$id")
+                        option.attr("name", "player-color")
+                        option.attr("type", "radio")
                         option.attr("value", id)
-                        option.aria_label(label)
-                        option.aria("checked", truth(chosen))
-                        option.checked_prop(chosen)
-                        option.disabled(busy(s) || s.taken.contains(id))
-                        option.on_change(.Color(i))
+                        option.attr("aria-label", label)
+                        option.attr("aria-checked", truth(chosen))
+                        if chosen { option.attr("checked", "") }
+                        if busy(s) || s.taken.contains(id) { option.attr("disabled", "") }
+                        option.on_change({ move _ => .Action(.Color(i)) })
                     }
                     swatch.span { circle =>
                         circle.class("swatch-disc")
-                        circle.aria_hidden()
+                        circle.attr("aria-hidden", "true")
                         if chosen { icon(mut circle, "check") }
                     }
                 }
             }
         }
         if selected.is_none() {
-            group.p { note => note.id("colorHint"); note.role("status"); note.text(l.setup_full()) }
+            group.p { note => note.attr("id", "colorHint"); note.attr("role", "status"); note.text(l.setup_full()) }
         }
     }
 }
 
-priv fn storage_help(l: Locale, mut v: web.View<Msg>) {
+priv fn storage_help(l: Locale, mut v: web.View<Event>) {
     v.div { panel =>
         panel.class("notice error")
-        panel.role("alert")
+        panel.attr("role", "alert")
         panel.strong { title => title.text(l.game_storage_title()) }
         panel.p { how => how.text(l.game_storage_help()) }
         control(mut panel, "retry", "outline", .Retry, l.game_retry(), "rotate-ccw", false)
     }
 }
 
-priv fn code_field(s: State, mut v: web.View<Msg>) {
+priv fn code_field(s: State, mut v: web.View<Event>) {
     let l = s.locale
     let invalid = !s.code.is_empty() && !flipx.valid_code(s.code)
     v.div { box =>
         box.class("field")
         box.label { label => label.attr("for", "joinCode"); label.text(l.lobby_code()) }
-        box.input { i =>
-            i.id("joinCode")
+        box.el("input") { i =>
+            i.attr("id", "joinCode")
             i.class("code-input")
-            i.placeholder(l.lobby_example())
+            i.attr("placeholder", l.lobby_example())
             i.attr("autocapitalize", "characters")
             i.attr("autocomplete", "off")
             i.attr("spellcheck", "false")
-            i.value_prop(s.code)
-            i.on_input(.Code)
-            i.disabled(busy(s))
-            if invalid { i.aria("invalid", "true"); i.aria("describedby", "joinCodeHint") }
+            i.value(s.code)
+            i.on(web.INPUT) { input => if input.composing { .None } else { .Some(.Input(.Code, input.value.clone())) } }
+            if busy(s) { i.attr("disabled", "") }
+            if invalid { i.attr("aria-invalid", "true"); i.attr("aria-describedby", "joinCodeHint") }
         }
         if invalid {
-            box.p { help => help.id("joinCodeHint"); help.role("status"); help.class("hint"); help.text(l.lobby_format()) }
+            box.p { help => help.attr("id", "joinCodeHint"); help.attr("role", "status"); help.class("hint"); help.text(l.lobby_format()) }
         }
     }
 }
 
-priv fn player_form(s: State, mut v: web.View<Msg>) {
+priv fn player_form(s: State, mut v: web.View<Event>) {
     let l = s.locale
     let direct = !s.room.is_empty()
     let join = direct || s.joining
     let disabled = busy(s) || s.session.is_empty() || flipx.trim_field(s.name).is_empty() || select_color(s).is_none()
     let unavailable = !direct && join && !flipx.valid_code(s.code)
-    v.form { form =>
-        form.key("player")
+    v.form("player", "/", { move _ => .Action(.Submit) }) { form =>
         form.class(if direct { "entry at-table" } else { "entry" })
-        form.aria_label(if join { l.game_join_title() } else { l.setup_create() })
-        form.on_submit(.Submit)
-        form.on_keydown(.Escape)
+        form.attr("aria-label", if join { l.game_join_title() } else { l.setup_create() })
+        form.on(web.KEY_DOWN) { key =>
+            if !key.composing && key.key == "Escape" { .Some(.Action(.Escape)) } else { .None }
+        }
         form.div { field =>
             field.class("field")
             field.label { label => label.attr("for", "playerName"); label.text(l.setup_name()) }
-            field.input { i =>
-                i.id("playerName")
+            field.el("input") { i =>
+                i.attr("id", "playerName")
                 i.attr("autocomplete", "nickname")
                 i.attr("spellcheck", "false")
-                i.placeholder(if direct { l.game_name() } else { l.setup_placeholder() })
-                i.value_prop(s.name)
-                i.on_input(.Name)
-                i.disabled(busy(s))
+                i.attr("placeholder", if direct { l.game_name() } else { l.setup_placeholder() })
+                i.value(s.name)
+                i.on(web.INPUT) { input => if input.composing { .None } else { .Some(.Input(.Name, input.value.clone())) } }
+                if busy(s) { i.attr("disabled", "") }
                 if s.issue is .Some(.Field(.LongName)) | .Some(.Refused(.NameAlreadyTaken)) {
-                    i.aria("invalid", "true")
-                    i.aria("describedby", "issue")
+                    i.attr("aria-invalid", "true")
+                    i.attr("aria-describedby", "issue")
                 }
             }
         }
@@ -112,11 +111,11 @@ priv fn player_form(s: State, mut v: web.View<Msg>) {
         form.div { buttons =>
             buttons.class("entry-actions")
             if !direct && join { control(mut buttons, "cancel", "outline large", .Cancel, l.setup_cancel(), "", false) }
-            buttons.button { primary =>
-                primary.id("submit")
+            buttons.el("button") { primary =>
+                primary.attr("id", "submit")
                 primary.class("primary large")
-                primary.type_attr("submit")
-                primary.disabled(disabled || unavailable)
+                primary.attr("type", "submit")
+                if disabled || unavailable { primary.attr("disabled", "") }
                 let ready = if join { l.setup_join() } else { l.setup_create() }
                 let waiting = if join { l.joining() } else { l.preparing() }
                 primary.text(if busy(s) { waiting } else { ready })
@@ -129,7 +128,7 @@ priv fn player_form(s: State, mut v: web.View<Msg>) {
     }
 }
 
-priv fn home(s: State, mut v: web.View<Msg>) {
+priv fn home(s: State, mut v: web.View<Event>) {
     let l = s.locale
     v.div { landing =>
         landing.class("home")

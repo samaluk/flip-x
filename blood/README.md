@@ -3,14 +3,16 @@
 See [local setup](../README.md#run-locally) and [verification](../docs/testing.md).
 
 Use `./blood/flipx build` and `./blood/flipx serve` to run the release build.
-The server reads `web/`, `_generated/blood-dom.min.js` and `dist/browser.wasm`
+The server reads `web/` and `dist/browser.wasm`
 relative to `blood/`. Set `PUBLIC_ORIGIN` (legacy fallback `FLIPX_ORIGIN`) to pin
 the request and invitation origin behind a [proxy](../README.md#storage-and-network-settings).
 Set `FLIPX_REVISION` to a 40-character lowercase commit hash to show a build link.
 
 ## Browser
 
-The Blood island in `browser/` uses the pinned blood-web runtime unmodified.
+The server embeds the upstream JavaScript bundles from `web.runtime`. Pin it
+and `web` to the same blood-web commit in the server and browser manifests,
+refresh the workspace lock and rebuild the server and Wasm together.
 The content security policy permits same-origin fetch for boot and multiplayer.
 Each table holds one conditional HTTP watch. A move replaces it, and the client
 resumes watching from the latest snapshot in the matching acknowledgement.
@@ -18,14 +20,12 @@ On a lost reply it retries the same submission with the same ID.
 
 Edit `messages/en.po` and `messages/es.po` together, then run `./blood/flipx messages`
 and commit the generated `browser/catalog.blood`. Checks reject missing translations,
-changed placeholders, stale output and changes to the runtime digest.
+changed placeholders and stale output.
 
-Clipboard denial shows a read-only field for manual copying. Browsers without a
-Clipboard API can still indicate success through the runtime's copied marker
-([blood-web #35](https://github.com/anomalyco/blood-web/issues/35)).
-Names stay unmodified until submission. The runtime lacks IME composition
-events for controlled room-code input
-([blood-web #36](https://github.com/anomalyco/blood-web/issues/36)).
+Copying a code or invitation shows success only after the matching clipboard
+write succeeds. Denial or a missing Clipboard API shows a read-only field.
+Names stay unmodified until submission. Room codes are normalized and checked
+after the input method commits the text.
 
 ## Multiplayer server
 

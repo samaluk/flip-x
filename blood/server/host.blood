@@ -50,7 +50,7 @@ priv layer Site(move config: Options, move revision: str): http.Exchange, http.T
         b.add(.Get, "/", PAGE)?
         b.add(.Get, "/api/live", SOCKET)?
         b.add(.Get, "/game/{code}", GAME)?
-        b.add(.Get, "/blood-dom.min.js", RUNTIME)?
+        b.add(.Get, "/assets/{name}", RUNTIME)?
         b.add(.Get, "/browser.wasm", MODULE)?
         b.add(.Get, "/style.css", STYLE)?
         b.add(.Get, "/icons.svg", ICONS)?
@@ -77,7 +77,10 @@ priv layer Site(move config: Options, move revision: str): http.Exchange, http.T
             FAVICON => asset("web/favicon.svg", "image/svg+xml"),
             GRAIN => asset("web/grain.svg", "image/svg+xml"),
             SOCKET => upgrade(req, meta.request_id),
-            RUNTIME => asset("_generated/blood-dom.min.js", "text/javascript"),
+            RUNTIME => {
+                let runtime = web.runtime.lookup(req.param(0) ?? "") ?? return .Reply(http.Response.status(404))
+                .Reply(http.Response.text(200, runtime.body).with_content_type("text/javascript"))
+            }
             MODULE => asset("dist/browser.wasm", "application/wasm"),
             STYLE => asset("web/style.css", "text/css"),
             _ => unavailable(),

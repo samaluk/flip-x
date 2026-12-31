@@ -12,7 +12,6 @@ RUN ./blood/flipx build && cd blood \
  && chmod 1777 /runtime/tmp \
  && cp --parents /lib/x86_64-linux-gnu/libc.so.6 /lib64/ld-linux-x86-64.so.2 /etc/ssl/certs/ca-certificates.crt /runtime \
  && cp -r web /runtime/app/ \
- && cp _generated/blood-dom.min.js /runtime/app/_generated/ \
  && cp dist/flip-x dist/browser.wasm /runtime/app/dist/ \
  && chmod -R a+rX /runtime/app
 

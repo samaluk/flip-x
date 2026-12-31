@@ -30,9 +30,9 @@ conditional HTTP watch until the cursor changes or ten seconds pass. A move
 cancels the watch. The client resumes from the acknowledged snapshot and retries
 lost submissions with the same ID.
 
-The [protocol notes](../../blood/README.md#browser) cover clipboard and input
-limitations. The [runtime](../../blood/_generated/blood-dom.min.js) is pinned
-by digest. Keep its [license](../../blood/_generated/blood-web.LICENSE), the
+The browser and server use the same blood-web revision in the
+[workspace lock](../../blood/package.lock). The server embeds the runtime and
+serves its content-hashed bundles. Keep the [runtime license](../../blood/_generated/blood-web.LICENSE), the
 [Lucide license](../../blood/web/lucide.LICENSE) and the
 [Geist license](../../blood/web/fonts/OFL.txt) with their assets.
 

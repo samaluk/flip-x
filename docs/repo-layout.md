@@ -9,7 +9,7 @@ Only the server and integration checks have network access.
 | [server](../blood/server/) | HTTP, WebSockets, presence, limits and file or Turso persistence |
 | [browser](../blood/browser/) | The blood-web island, typed commands, views and vector card artwork |
 | [web](../blood/web/) | HTML, CSS, local fonts and icons |
-| [_generated](../blood/_generated/) | The pinned blood-web DOM runtime and its license |
+| [_generated](../blood/_generated/) | License for the embedded blood-web runtime |
 | [messages](../blood/messages/) and [catalog](../blood/catalog/) | English and Spanish PO files and their Blood compiler |
 | [checks](../blood/checks/) | Transport tests, Chromium driver, fixtures and visual comparisons |
 | [toolchain](../blood/toolchain/) | Blood compiler and WASI SDK versions and checksums |

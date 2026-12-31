@@ -2,78 +2,81 @@ namespace browser
 
 priv fn truth(value: bool) -> str { if value { "true" } else { "false" } }
 
-priv fn icon(mut v: web.View<Msg>, name: str) {
+priv fn icon(mut v: web.View<Event>, name: str) {
     if name.is_empty() { return }
-    v.svg("0 0 24 24") { svg =>
-        svg.aria_hidden()
+    v.el("svg") { svg =>
+        svg.attr("viewBox", "0 0 24 24")
+        svg.attr("aria-hidden", "true")
         svg.class("icon")
-        svg.svg_use { path => path.href("/icons.svg#$name") }
+        svg.el("use") { path => path.attr("href", "/icons.svg#$name") }
     }
 }
 
-priv fn control(mut v: web.View<Msg>, id: str, style: str, action: Msg, label: str, glyph: str, disabled: bool) {
-    v.button { b =>
-        b.id(id)
+priv fn control(mut v: web.View<Event>, id: str, style: str, action: Msg, label: str, glyph: str, disabled: bool) {
+    v.el("button") { b =>
+        b.attr("id", id)
         b.class(style)
-        b.type_attr("button")
-        b.disabled(disabled)
-        b.on_click(action)
+        b.attr("type", "button")
+        if disabled { b.attr("disabled", "") }
+        b.on_click(.Action(action))
         icon(mut b, glyph)
         b.text(label)
     }
 }
 
-priv fn report(s: State, mut v: web.View<Msg>) {
+priv fn report(s: State, mut v: web.View<Event>) {
     let l = s.locale
     if trying(s) {
         v.div { notice =>
             notice.class("notice reconnecting")
-            notice.role("status")
+            notice.attr("role", "status")
             icon(mut notice, "wifi-off")
             notice.text(l.offline())
         }
     } else if s.issue is .Some(problem) {
         v.div { notice =>
-            notice.id("issue")
+            notice.attr("id", "issue")
             notice.class("notice error")
-            notice.role("alert")
+            notice.attr("role", "alert")
             notice.text(describe(l, problem))
             if problem == .Load { control(mut notice, "retry", "outline", .Retry, l.game_retry(), "rotate-ccw", false) }
         }
     }
 }
 
-priv fn toolbar(s: State, mut v: web.View<Msg>) {
+priv fn toolbar(s: State, mut v: web.View<Event>) {
     let l = s.locale
     v.header { bar =>
         bar.class("toolbar")
         if s.snapshot is .Some(t) && t.live() {
-            bar.a("#actions") { skip =>
+            bar.el("a") { skip =>
+                skip.attr("href", "#actions")
                 skip.class("skip")
-                skip.on_click(.Actions)
+                skip.on_click(.Action(.Actions))
                 skip.text(l.skip_actions())
             }
         }
         if !s.room.is_empty() {
-            bar.a("/") { back =>
+            bar.el("a") { back =>
+                back.attr("href", "/")
                 back.class("brand")
-                back.aria_label(l.go_home())
-                back.on_click(.Home)
+                back.attr("aria-label", l.go_home())
+                back.on_click(.Action(.Home))
                 icon(mut back, "arrow-left")
                 back.text("flip-x")
             }
         }
         if s.snapshot is .Some(t) && t.live() { copy_button(s, true, mut bar) }
-        bar.fieldset { picker =>
+        bar.el("fieldset") { picker =>
             picker.class("languages")
-            picker.aria_label(l.language())
+            picker.attr("aria-label", l.language())
             for lang in [Locale.En, Locale.Es] {
-                picker.button { b =>
-                    b.id(if lang == .En { "english" } else { "spanish" })
-                    b.type_attr("button")
+                picker.el("button") { b =>
+                    b.attr("id", if lang == .En { "english" } else { "spanish" })
+                    b.attr("type", "button")
                     b.attr("lang", if lang == .En { "en" } else { "es" })
-                    b.aria("pressed", truth(l == lang))
-                    b.on_click(.Language(lang))
+                    b.attr("aria-pressed", truth(l == lang))
+                    b.on_click(.Action(.Language(lang)))
                     b.text(if lang == .En { l.english() } else { l.spanish() })
                 }
             }
@@ -81,7 +84,7 @@ priv fn toolbar(s: State, mut v: web.View<Msg>) {
     }
 }
 
-priv fn footer(s: State, mut v: web.View<Msg>) {
+priv fn footer(s: State, mut v: web.View<Event>) {
     let l = s.locale
     v.footer { foot =>
         foot.class("page-footer")
@@ -100,38 +103,37 @@ priv fn footer(s: State, mut v: web.View<Msg>) {
         }
         let sha = s.boot.revision
         if sha.len() == 40 && std.enc.is_lower_hex(sha) {
-            foot.a("https://github.com/samaluk/flip-x/commit/$sha") { link =>
+            foot.el("a") { link =>
+                link.attr("href", "https://github.com/samaluk/flip-x/commit/$sha")
                 link.class("build")
-                link.aria_label(l.build_link(sha[0..7]))
+                link.attr("aria-label", l.build_link(sha[0..7]))
                 link.text(sha[0..7].clone())
             }
         }
     }
 }
 
-priv fn draw(s: State, mut v: web.View<Msg>) {
+priv fn draw(s: State, mut v: web.View<Event>) {
     let l = s.locale
     toolbar(s, mut v)
-    v.main_el { main =>
-        main.data("session-ready", truth(!s.session.is_empty()))
+    let key = if s.snapshot is .Some(t) { t.code.clone() } else if s.room.is_empty() { "home" } else { "loading" }
+    v.main(key: key) { main =>
+        main.attr("data-session-ready", truth(!s.session.is_empty()))
         if s.snapshot is .Some(t) {
-            main.key(t.code)
             main.class("game")
             report(s, mut main)
             table(s, t, mut main)
         } else if s.room.is_empty() {
-            main.key("home")
             main.class("landing")
             home(s, mut main)
         } else {
-            main.key("loading")
             main.class("loading")
             if s.blocked { storage_help(l, mut main) }
             else if s.issue.is_some() || trying(s) { report(s, mut main) }
             else {
-                main.aria("busy", "true")
+                main.attr("aria-busy", "true")
                 main.strong { name => name.text("flip-x") }
-                main.p { p => p.role("status"); p.text(l.loading()) }
+                main.p { p => p.attr("role", "status"); p.text(l.loading()) }
             }
         }
     }

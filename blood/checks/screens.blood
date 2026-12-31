@@ -63,6 +63,7 @@ priv fn screens(origin: str) needs { DevTools, std.sys.Fs, std.sys.Clock, std.sy
     page.clipboard(origin, false)?
     page.click("#invite")?
     check(page.value("#manual-copy")? == "http://$origin?code=$code", "manual invitation URL")?
+    check(page.find(".copy-feedback")? == 0, "denied clipboard write announced success")?
     page.clipboard(origin, true)?
     page.enter("#invite")?
     let _ = page.await_node(".copy-feedback[role=status]")?
@@ -77,6 +78,7 @@ priv fn screens(origin: str) needs { DevTools, std.sys.Fs, std.sys.Clock, std.sy
     page.clipboard(origin, false)?
     page.enter("#copy-code")?
     check(page.value("#manual-copy")? == code, "manual code")?
+    check(page.find(".copy-feedback")? == 0, "denied clipboard write announced success")?
     page.clipboard(origin, true)?
     page.enter("#copy-code")?
     let _ = page.await_node(".copy-feedback[role=status]")?
@@ -106,9 +108,20 @@ priv fn screens(origin: str) needs { DevTools, std.sys.Fs, std.sys.Clock, std.sy
     let _ = guest.await_node("#playerName:focus")?
     guest.click("#join")?
     let _ = guest.await_node("#joinCode:focus")?
-    guest.type_text("#joinCode", "  ${std.text.ascii_lower_str(code)} ")?
+    guest.focus("#color-cyan")?
+    guest.press("ArrowRight", 39)?
+    let _ = guest.await_node("#color-mint:checked:focus")?
+    guest.focus("#joinCode")?
+    let _ = guest.call("Input.imeSetComposition", "{\"text\":\"ab\",\"selectionStart\":2,\"selectionEnd\":2}")?
+    check(guest.value("#joinCode")? == "ab", "room code changed during composition")?
+    check(guest.find("#joinCodeHint")? == 0, "room code validated before commit")?
+    let _ = guest.call("Input.insertText", "{\"text\":\"  ${std.text.ascii_lower_str(code)} \"}")?
     let _ = guest.await_node("#color-mint:disabled")?
     check(guest.value("#joinCode")? == code, "normalized code")?
+    check(guest.find("#color-cyan:checked")? != 0, "taken color did not switch to cyan")?
+    guest.press("Backspace", 8)?
+    let _ = guest.await_node("#color-mint:enabled")?
+    check(guest.find("#color-mint:checked")? != 0, "available preferred color was not restored")?
     guest.revisit("http://$origin/?code=%20$code%20")?
     let _ = guest.await_node("html[lang=en] #color-mint:disabled")?
     std.sys.Stdio.eprintln("ok  Chromium · weighted language preferences · saved language on reload")
