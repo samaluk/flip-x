@@ -58,12 +58,18 @@ and returns `ok` without accessing room data.
 
 The [Dockerfile](Dockerfile) builds a Linux amd64 release and runs it as UID
 65532. The image listens on `0.0.0.0:$PORT` (default 8080). Its local files
-are ephemeral. Use Turso for durable play and keep backups.
+are ephemeral. Turso can persist rooms across restarts. Keep backups.
 
-**Before production use**, review the [blood-libsql TLS warning](https://github.com/samaluk/blood-libsql#save-a-versioned-snapshot).
-The Turso client uses Blood's `tls.Unaudited` backend. Blood marks it as
-unaudited pre-alpha and advises against production use. Cloud Run terminates
-incoming HTTPS separately.
+**Do not use the [Turso client](https://github.com/samaluk/blood-libsql#save-a-versioned-snapshot) in production.**
+[Blood TLS](https://github.com/anomalyco/blood/blob/v0.0.28/pkg/tls/README.md)
+is unaudited pre-alpha. Cloud Run terminates incoming HTTPS separately from
+the server's outbound connection to Turso.
+
+We kept `tls.Unaudited` after [testing Blood 0.0.28's static AWS-LC backend](https://github.com/samaluk/flip-x/issues/1421).
+In local HTTPS tests, both clients rejected untrusted issuers and hostname
+mismatches, timed out after five seconds and restored both seats after a
+restart. Switching to AWS-LC would still leave Blood TLS in the request path,
+require native FFI and add 2.15 MiB to the Linux amd64 server binary.
 
 From a clean checkout, set the project, region and database URL below.
 Enable Cloud Run and Cloud Build, create Secret Manager secret
