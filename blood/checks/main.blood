@@ -13,7 +13,7 @@ priv fn check(ok: bool, detail: str) fails { Failed } {
 priv fn deadline() -> u64 needs { std.sys.Clock } { std.sys.Clock.now() + 10_000_000_000 }
 
 priv fn message(mut socket: http.WsConn) -> str
-    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { http.WsConnError, Failed } {
+    needs { tls.Tls, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { http.WsConnError, Failed } {
     let until = deadline()
     while socket.next_event(until)? is .Some(event) {
         if event is .Message(.Text(value)) { return value.clone() }
@@ -23,7 +23,7 @@ priv fn message(mut socket: http.WsConn) -> str
 }
 
 priv fn run()
-    needs { http.Client, http.HostLookup, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll,
+    needs { http.Client, http.HostLookup, tls.Tls, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll,
         std.sys.Clock, std.sys.Random, std.sys.Stdio, std.sys.TlsRoots }
     fails { Failed, http.ClientError, http.WsConnError, std.sys.IoError, std.Malformed, std.Overflow, std.json.Bad, http.InvalidHeader } {
     let phase = std.sys.Env.var("CHECK_PHASE") ?? "play"
@@ -55,7 +55,7 @@ priv fn run()
 
 pub fn main() -> u8 {
     let config = http.ClientReactorConfig { allow_http: true, allow_private_ips: true }
-    provide { std.sys.Host, std.tasks.Tasks.Deterministic, http.LiteralLookup, http.Client.Reactor(config) } {
+    provide { std.sys.Host, std.tasks.Tasks.Deterministic, http.LiteralLookup, tls.Disabled, http.Client.Reactor(config) } {
         if std.sys.Env.var("CHECK_PHASE") == .Some("delayed") {
             delayed() ?? return 1
             return 0

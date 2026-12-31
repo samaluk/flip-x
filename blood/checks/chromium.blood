@@ -9,13 +9,13 @@ priv linear struct Browser {
     counter: u64 = 0
 }
 
-priv fn disconnect(move state: std.sync.Mutex<Browser>) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } {
+priv fn disconnect(move state: std.sync.Mutex<Browser>) needs { tls.Tls, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } {
     let Browser { socket, .. } = std.sync.Mutex.into_inner(move state)
     socket.close(http.WsClose.normal(), 200)
 }
 
 priv fn command(mut browser: Browser, page: str, method: str, params: str) -> str
-    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random }
+    needs { tls.Tls, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random }
     fails { Failed, http.WsConnError, std.json.Bad } {
     browser.counter += 1
     let id = browser.counter
@@ -36,7 +36,7 @@ priv fn command(mut browser: Browser, page: str, method: str, params: str) -> st
     fail Failed { detail: "Timed out waiting for $method" }
 }
 
-priv layer Chromium(move state: std.sync.Mutex<Browser>): DevTools needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } {
+priv layer Chromium(move state: std.sync.Mutex<Browser>): DevTools needs { tls.Tls, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } {
     defer disconnect(move state)
 
     fn call(page: str, method: str, params: str) -> str fails { Failed } {

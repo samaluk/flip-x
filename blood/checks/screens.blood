@@ -233,7 +233,7 @@ priv fn match_to_end(host: Tab, guest: Tab, url: str, initial: u64)
 
 priv fn browser(origin: str, phase: str) needs {
     std.sys.Env, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.Fs,
-    http.HostLookup, std.sys.TlsRoots, std.sys.Stdio,
+    http.HostLookup, tls.Tls, std.sys.TlsRoots, std.sys.Stdio,
 } fails { Failed, http.WsConnError, std.sys.IoError, std.json.Bad, std.Malformed } {
     let socket = std.sys.Env.var("CHROME_SOCKET") ?? fail Failed { detail: "Missing Chrome socket" }
     check(socket.starts_with("ws://127.0.0.1:"), "Use isolated loopback Chromium")?
