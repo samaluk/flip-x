@@ -8,8 +8,9 @@ Verification runs the following checks sequentially and shares one release build
 
 | Command | Coverage |
 | --- | --- |
-| `./blood/flipx check` | Types, lint, translations, design tokens, source inventory and runtime digest |
-| `./blood/flipx test` | Native tests, exhaustive small decks, replay, storage faults and five recorded shuffles |
+| `./blood/flipx check` | Blood skill, types, lint, translations, design tokens, source inventory and runtime digest |
+| `./blood/flipx check-skill` | Compare the committed skill with the compiler pin and its complete release bundle |
+| `./blood/flipx test` | Skill refresh and drift detection, native tests, exhaustive small decks, replay, storage faults and five recorded shuffles |
 | `./blood/flipx build` | Optimized native server and stripped browser WebAssembly |
 | `./blood/flipx loopback` | Two clients, HTTP watches, WebSocket bursts, persistence and restart |
 | `./blood/flipx turso` | Linux x86-64 with curl, ss and xz. Download checksum-pinned sqld 0.24.32, play through a round, reject a stale writer and restart against the same temporary database |

@@ -7,8 +7,8 @@ export BLOOD_JOBS=${BLOOD_JOBS:-2}
 
 case ${1:-} in
   serve) exec dist/flip-x "${@:2}" ;;
-  check|messages|test|build|dev|turso|loopback|e2e|visual|verify) ;;
-  *) echo 'Usage: ./blood/flipx check|messages|test|build|dev|serve|turso|loopback|e2e|visual|verify' >&2; exit 2 ;;
+  check|check-skill|sync-skill|messages|test|build|dev|turso|loopback|e2e|visual|verify) ;;
+  *) echo 'Usage: ./blood/flipx check|check-skill|sync-skill|messages|test|build|dev|serve|turso|loopback|e2e|visual|verify' >&2; exit 2 ;;
 esac
 
 tools() (
@@ -22,8 +22,44 @@ tools() (
   mise "$@"
 )
 
-tools install --quiet
-blood="$(tools where github:anomalyco/blood)/blood"
+stale_skill() {
+  echo "Expected the Blood $pin skill. Run ./blood/flipx sync-skill." >&2
+  exit 1
+}
+
+pin=
+skill=../.agents/skills/blood
+case $1 in
+  check|verify|check-skill|sync-skill)
+    pin=$(tools config get --file mise.toml 'tools."github:anomalyco/blood"')
+    if [[ $1 != sync-skill ]]; then
+      [[ -f $skill/.version && $(<"$skill/.version") == "${pin#v}" ]] || stale_skill
+    fi
+    ;;
+esac
+
+case $1 in
+  check-skill|sync-skill) tools install --quiet github:anomalyco/blood ;;
+  *) tools install --quiet ;;
+esac
+engine=$(tools where github:anomalyco/blood)
+if [[ -n $pin ]]; then
+  bundle=$engine/share/skill
+  if [[ ! -f $bundle/.version || $(<"$bundle/.version") != "${pin#v}" ]]; then
+    echo "The installed Blood skill does not match $pin." >&2
+    exit 1
+  fi
+  if [[ $1 == sync-skill ]]; then
+    mkdir -p ../.agents/skills
+    rm -rf "$skill"
+    cp -Rp "$bundle" "$skill"
+  fi
+  git diff --no-index --stat -- "$bundle" "$skill" || stale_skill
+  echo "ok  Blood $pin skill"
+  if [[ $1 == check-skill || $1 == sync-skill ]]; then exit 0; fi
+fi
+
+blood=$engine/blood
 "$blood" pkg fetch
 
 build_native() (
@@ -52,6 +88,7 @@ if [[ $1 == check || $1 == verify ]]; then
   "$blood" lint --frozen
 fi
 if [[ $1 == test || $1 == verify ]]; then
+  scripts/test-skill.sh
   "$blood" test --engine native --frozen
 fi
 case $1 in
