@@ -22,6 +22,12 @@ hooks {
   }
   ["pre-push"] {
     steps {
+      ["blood-skill"] {
+        check = new CommandSpec {
+          command = "./blood/flipx check-skill"
+          effect = "read"
+        }
+      }
       ["native"] {
         check = new CommandSpec {
           command = "./blood/flipx test"

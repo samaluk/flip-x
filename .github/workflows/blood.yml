@@ -28,10 +28,10 @@ jobs:
       - name: Check the runner scripts
         run: shellcheck blood/flipx blood/scripts/*.sh
 
-      - name: Check sources, catalogs, types and lint
+      - name: Check the Blood skill, sources, catalogs, types and lint
         run: ./blood/flipx check
 
-      - name: Run native tests and replay recorded shuffles
+      - name: Test Blood skill refresh, run native tests and replay recorded shuffles
         run: ./blood/flipx test
 
       - name: Verify dependency locks stayed unchanged
