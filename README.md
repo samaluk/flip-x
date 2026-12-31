@@ -9,8 +9,7 @@ This is an unofficial fan-made game with no affiliation to a card-game publisher
 
 ## Run locally
 
-Install [mise](https://mise.jdx.dev), Git, Clang 16 or newer and LLD. On Linux
-without system Clang, `mise install conda:clang@23.1.7 conda:lld@23.1.7` also works.
+Install [mise](https://mise.jdx.dev), Git, Clang 16 or newer and LLD.
 The first run fetches the locked Blood compiler, WASI SDK and packages.
 
 ```sh

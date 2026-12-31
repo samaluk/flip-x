@@ -26,18 +26,6 @@ tools install --quiet
 blood="$(tools where github:anomalyco/blood)/blood"
 "$blood" pkg fetch
 
-if [[ -z ${BLOOD_CC:-} ]] && ! clang --version >/dev/null 2>&1; then
-  if [[ $(uname -s) == Linux ]] && clang_dir=$(mise where conda:clang@23.1.7 2>/dev/null) &&
-      lld_dir=$(mise where conda:lld@23.1.7 2>/dev/null); then
-    export FLIPX_NATIVE_CLANG="$clang_dir/bin/clang"
-    export PATH="$lld_dir/bin:$PATH"
-    export BLOOD_CC="$root/scripts/native-clang.sh"
-  else
-    echo 'Set BLOOD_CC to Clang 16+ or install Clang and LLD.' >&2
-    exit 1
-  fi
-fi
-
 build_native() (
   mkdir -p dist
   cd "$1"
