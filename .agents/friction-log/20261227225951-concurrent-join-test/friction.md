@@ -1,6 +1,7 @@
 ---
 title: 'Concurrent join test can time out during parallel local builds'
 severity: 'minor'
+issue: 'samaluk/flip-x#1382'
 ---
 
 ## Expected Behavior

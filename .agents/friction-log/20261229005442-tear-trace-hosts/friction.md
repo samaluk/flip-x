@@ -1,6 +1,7 @@
 ---
 title: 'Tear trace hosts time out when browser suites exhaust local memory'
 severity: 'minor'
+issue: 'samaluk/flip-x#1395'
 ---
 
 ## Expected Behavior
