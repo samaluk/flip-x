@@ -20,15 +20,6 @@ runs:
         path: ~/.cache/flip-x/engine-toolchain
         key: ${{ runner.os }}-${{ runner.arch }}-blood-${{ hashFiles('blood/toolchain/mise.lock') }}
 
-    - name: Select host Clang and LLD
+    - name: Install native build dependencies
       shell: bash
-      run: |
-        llvm=/usr/lib/llvm-18/bin
-        if [[ ! -x "$llvm/clang" || ! -x "$llvm/ld.lld" ]]; then
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends clang-18 lld-18
-        fi
-        "$llvm/clang" --version
-        "$llvm/ld.lld" --version
-        echo "$llvm" >> "$GITHUB_PATH"
-        echo "BLOOD_CC=$llvm/clang" >> "$GITHUB_ENV"
+      run: mise bootstrap --only packages --update --yes

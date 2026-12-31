@@ -9,10 +9,14 @@ This is an unofficial fan-made game with no affiliation to a card-game publisher
 
 ## Run locally
 
-Install [mise](https://mise.jdx.dev), Git, Clang 16 or newer and LLD.
+Install [mise](https://mise.jdx.dev) and review [the dependencies](mise.toml).
+On Debian or Ubuntu, bootstrap installs the build and test packages.
+On other platforms, install Git, Clang 16 or newer and LLD.
 The first run fetches the locked Blood compiler, WASI SDK and packages.
 
 ```sh
+mise trust
+mise bootstrap --only packages,tools
 ./blood/flipx dev
 ```
 
