@@ -58,9 +58,9 @@ The [Dockerfile](Dockerfile) builds a Linux amd64 release and runs it as UID
 are ephemeral. Use Turso for durable play and keep backups.
 
 **Before production use**, review the [blood-libsql TLS warning](https://github.com/samaluk/blood-libsql#save-a-versioned-snapshot).
-Blood 0.0.26 marks its outbound TLS implementation as unaudited pre-alpha
-and advises against production use. Cloud Run terminates incoming HTTPS
-separately.
+The Turso client uses Blood's `tls.Unaudited` backend. Blood marks it as
+unaudited pre-alpha and advises against production use. Cloud Run terminates
+incoming HTTPS separately.
 
 From a clean checkout, set the project, region and database URL below.
 Enable Cloud Run and Cloud Build, create Secret Manager secret

@@ -13,7 +13,7 @@ priv fn Session.post(s: Session, path: str, body: str) -> http.ClientResponse
 }
 
 priv fn Session.subscribe(s: Session, code: str) -> http.WsConn
-    needs { http.HostLookup, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots } fails { http.WsConnError } {
+    needs { http.HostLookup, tls.Tls, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots } fails { http.WsConnError } {
     let config = http.WsDialConfig { allow_insecure: true, allow_private_ips: true }
     let peer = http.WsConn.connect("ws://${s.origin}/api/live", [], .None, config)?
     errdefer peer.close(http.WsClose.normal(), 500)
@@ -22,7 +22,7 @@ priv fn Session.subscribe(s: Session, code: str) -> http.WsConn
 }
 
 priv fn state(mut peer: http.WsConn, confirmation: Option<(str, u64)>) -> flipx.Snapshot
-    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { http.WsConnError, Failed, std.json.Bad } {
+    needs { tls.Tls, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { http.WsConnError, Failed, std.json.Bad } {
     let packet = std.json.decode<flipx.Notice>(message(mut peer)?)?
     match move packet {
         .State(snapshot) => {
@@ -54,7 +54,7 @@ priv fn read_watch(mut handle: http.BodyHandle) -> flipx.Snapshot needs { http.C
 }
 
 priv fn play(mara: Session, luz: Session, path: str, directory: str)
-    needs { http.Client, http.HostLookup, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Fs, std.sys.Stdio }
+    needs { http.Client, http.HostLookup, tls.Tls, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Fs, std.sys.Stdio }
     fails { http.ClientError, http.InvalidHeader, http.WsConnError, Failed, std.json.Bad, std.sys.IoError, std.Malformed } {
     let creation = flipx.Creation { id: "create", host: flipx.Profile { name: "Mara", color: "cyan" } }
     let body = std.json.encode(creation)
@@ -149,7 +149,7 @@ priv fn play(mara: Session, luz: Session, path: str, directory: str)
 }
 
 priv fn restart(mara: Session, luz: Session, path: str)
-    needs { http.Client, http.HostLookup, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Fs, std.sys.Stdio }
+    needs { http.Client, http.HostLookup, tls.Tls, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Fs, std.sys.Stdio }
     fails { http.ClientError, http.InvalidHeader, http.WsConnError, Failed, std.json.Bad, std.sys.IoError } {
     let expected = std.json.decode_bytes<flipx.Snapshot>(std.sys.Fs.read(path)?)?
     let base = "/${expected.code}"
@@ -181,7 +181,7 @@ priv fn conflict(luz: Session, path: str) needs { http.Client, std.sys.Fs, std.s
 }
 
 priv fn overlap(writer: Session, guest: Session, reader: Session)
-    needs { http.Client, http.HostLookup, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Stdio }
+    needs { http.Client, http.HostLookup, tls.Tls, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Stdio }
     fails { http.ClientError, http.InvalidHeader, http.WsConnError, Failed, std.json.Bad } {
     let creation = flipx.Creation { id: "overlap", host: flipx.Profile { name: "Mara", color: "cyan" } }
     let lobby = writer.post("", std.json.encode(creation))?.filter_status_ok()?.json<flipx.Snapshot>()?
