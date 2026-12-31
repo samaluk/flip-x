@@ -12,28 +12,38 @@ priv fn database(url: str, token: Option<str>) -> (libsql.Client, http.ClientFet
     (move db, http.ClientFetchConfig { allow_http: local, allow_private_ips: local })
 }
 
+priv fn changed_codes(result: libsql.ResultSet) -> Vec<str> fails { StorageError } {
+    let code = result.column_index("code") ?? fail StorageError {}
+    let codes: Vec<str> = []
+    for row in result.rows {
+        let value = row.text(code) ?? fail StorageError {}
+        codes.push(value.to_owned())
+    }
+    move codes
+}
+
+priv fn loaded_room(result: libsql.ResultSet, code: str) -> Option<(flipx.Room, i64)> fails { StorageError } {
+    let version_column = result.column_index("version") ?? fail StorageError {}
+    let payload_column = result.column_index("payload") ?? fail StorageError {}
+    let .Some(row) = result.rows.get_view(0) else { return .None }
+    let version = row.int(version_column) ?? fail StorageError {}
+    let payload = row.text(payload_column) ?? fail StorageError {}
+    let room = std.json.decode<flipx.Room>(payload) ?? fail StorageError {}
+    if room.code != code || !room.valid() || version < 1 || version == std.i64.MAX { fail StorageError {} }
+    .Some((move room, version))
+}
+
 priv layer Turso(move db: libsql.Client): Storage needs { http.Client, std.sys.Clock } {
     fn changed(active: Vec<Generation>) -> Vec<str> fails { StorageError } {
         let sql = "SELECT rooms.code FROM json_each(?) AS cached JOIN rooms ON rooms.code=json_extract(cached.value,'$.code') WHERE rooms.version>json_extract(cached.value,'$.version')"
         let result = db.execute(sql: sql, args: .Positional([.Text(std.json.encode(active))])) ?? fail StorageError {}
-        let codes: Vec<str> = []
-        for row in result.rows {
-            let .Text(code) = row.values[0] else { fail StorageError {} }
-            codes.push(code.clone())
-        }
-        move codes
+        changed_codes(result)?
     }
 
     fn load(code: str) -> Option<(flipx.Room, i64)> fails { StorageError } {
         if !flipx.valid_code(code) { fail StorageError {} }
         let result = db.execute(sql: "SELECT version, payload FROM rooms WHERE code=?", args: .Positional([.Text(code.clone())])) ?? fail StorageError {}
-        if result.rows.is_empty() { return .None }
-        let values = result.rows[0].values
-        let .Integer(version) = values[0] else { fail StorageError {} }
-        let .Text(payload) = values[1] else { fail StorageError {} }
-        let room = std.json.decode<flipx.Room>(payload) ?? fail StorageError {}
-        if room.code != code || !room.valid() || version < 1 || version == std.i64.MAX { fail StorageError {} }
-        .Some((move room, version))
+        loaded_room(result, code)?
     }
 
     fn save(room: flipx.Room, expected: i64) fails { StorageError } {
@@ -58,4 +68,44 @@ test "database credentials are mandatory off loopback and cleartext stays local"
     assert local.allow_http && local.allow_private_ips
     let (_, cloud) = database("libsql://example.org", .Some("token"))?
     assert !cloud.allow_http && !cloud.allow_private_ips
+}
+
+priv fn query_result(names: Vec<str>, move rows: Vec<libsql.Row>) -> libsql.ResultSet {
+    let columns: Vec<libsql.Column> = []
+    for name in names {
+        columns.push(.{ name: .Some(name.clone()), decltype: .None })
+    }
+    .{ columns: move columns, rows: move rows, affected_row_count: 0, last_insert_rowid: .None, replication_index: .None }
+}
+
+test "Turso changes require a named text code in every row" {
+    let result = query_result(["other", "code"], [.{ values: [.Text("EFGH"), .Text("ABCD")] }])
+    assert changed_codes(result)? == ["ABCD"]
+    assert (try changed_codes(query_result(["other"], [.{ values: [.Text("ABCD")] }]))).is_err()
+    let malformed: Vec<libsql.Row> = [.{ values: [] }, .{ values: [.Null] }, .{ values: [.Integer(1)] }]
+    for row in move malformed {
+        assert (try changed_codes(query_result(["code"], [.{ values: [.Text("ABCD")] }, move row]))).is_err()
+    }
+}
+
+test "Turso loads by column name and distinguishes absent rooms from malformed results" {
+    let room = flipx.Room.create("ABCD", "a", flipx.Profile { name: "June", color: "red" })?
+    let payload = libsql.Value.Text(std.json.encode(room))
+    let reordered = query_result(["payload", "version"], [.{ values: [payload.clone(), .Integer(7)] }])
+    let (loaded, version) = loaded_room(reordered, "ABCD")? ?? fail StorageError {}
+    assert loaded.code == "ABCD" && version == 7
+    let names: Vec<str> = ["version", "payload"]
+    assert loaded_room(query_result(names, []), "ABCD")?.is_none()
+    assert (try loaded_room(query_result(["version"], []), "ABCD")).is_err()
+    assert (try loaded_room(query_result(["payload"], []), "ABCD")).is_err()
+    let malformed: Vec<libsql.Row> = [
+        .{ values: [.Integer(7)] },
+        .{ values: [.Null, payload.clone()] },
+        .{ values: [.Text("7"), payload.clone()] },
+        .{ values: [.Integer(7), .Null] },
+        .{ values: [.Integer(7), .Integer(1)] },
+    ]
+    for row in move malformed {
+        assert (try loaded_room(query_result(names, [move row]), "ABCD")).is_err()
+    }
 }
