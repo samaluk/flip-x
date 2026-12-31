@@ -1,48 +1,70 @@
 namespace browser
 
-pub fn root() -> u64 { 0 }
+priv struct Reply { status: u16, body: str }
 
-@export("bw_open")
-pub fn open(bytes: [u8]) -> u64 {
-    std.hot.box_new(web.IslandHost.new<State, Msg>(initial(std.text.from_utf8_lossy(bytes))))
+@derive(Copy, Eq, Show)
+priv enum Read { Initial, Readback, Poll, Visible, Name, Color, Language }
+
+priv enum Event {
+    Action(Msg)
+    Input(Msg, str)
+    Storage(Read, str)
+    Poll
+    Session(str)
+    Visibility(bool)
+    PopState(str)
+    Response(Option<web.RequestId>, Reply)
+    Timeout(u32)
+    Clipboard(u32, bool)
 }
 
-@export("bw_close")
-pub fn close(handle: u64) -> u32 {
-    if std.hot.try_box_drop<web.IslandHost<State, Msg>>(handle) { 1u32 } else { 0u32 }
+priv struct Path { value: str }
+
+impl web.Route for Path {
+    fn parse(path: str) -> Option<Self> { .Some(Path { value: path.clone() }) }
+    fn href(r: Self) -> str { r.value.clone() }
 }
 
-@export("bw_mount")
-pub fn mount(handle: u64, mut out: [u8]) -> u32 {
-    let .Some(h) = std.hot.try_box_take<web.IslandHost<State, Msg>>(handle) else { return 0 }
-    let n = h.mount_with(init, draw, mut out)
-    let _ = std.hot.try_box_put<web.IslandHost<State, Msg>>(handle, move h)
-    n
+priv fn read_session(mut s: State, id: Read, mut c: web.Cmds<Event>) {
+    if s.reading.is_none() { c.storage_get(SESSION) }
+    if s.reading.is_none() || id == .Initial { s.reading = .Some(id) }
 }
 
-@export("bw_event")
-pub fn event(handle: u64, slot: u32, bytes: [u8], mut out: [u8]) -> u32 {
-    let .Some(h) = std.hot.try_box_take<web.IslandHost<State, Msg>>(handle) else { return 0 }
-    let n = h.dispatch(slot, std.text.from_utf8_lossy(bytes), on, draw, mut out)
-    let _ = std.hot.try_box_put<web.IslandHost<State, Msg>>(handle, move h)
-    n
+priv fn listen(s: State, mut sub: web.Subs<Event>) {
+    sub.route<Path, Event>({ move path => .PopState(move path.value) })
+    sub.visible({ visible => .Visibility(visible) })
+    sub.storage(SESSION, { move value => .Session(value ?? "") })
+    sub.storage(NAME, { move value => .Storage(.Name, value ?? "") })
+    sub.storage(COLOR, { move value => .Storage(.Color, value ?? "") })
+    sub.storage(LANGUAGE, { move value => .Storage(.Language, value ?? "") })
+    sub.every("session", std.time.millis(1000), .Poll)
+    sub.responses({ id, move result =>
+        let reply = match move result {
+            .Ok(response) => Reply { status: response.status, body: response.text() },
+            .Err(.Status(status, body)) => Reply { status, body: move body },
+            .Err(_) => Reply { status: 0, body: "" },
+        }
+        .Response(.Some(id), move reply)
+    })
+    if s.request is .Some(r) && r.retry != 0 {
+        sub.after("retry-${r.retry}", std.time.millis(r.delay.to_i64()), .Timeout(r.retry))
+    }
+    if s.copied is .Some(copy) {
+        let id = copy.id
+        if copy.feedback == .Checking {
+            sub.clipboard("copy-$id", { success => .Clipboard(id, success) })
+        } else if copy.feedback == .Copied {
+            sub.after("copied-$id", std.time.millis(1250), .Timeout(id))
+        }
+    }
 }
 
-@export("bw_notify")
-pub fn notify(handle: u64, kind: u32, id: u32, bytes: [u8], mut out: [u8]) -> u32 {
-    let .Some(h) = std.hot.try_box_take<web.IslandHost<State, Msg>>(handle) else { return 0 }
-    let e = web.HostEvent.decode(kind, id, std.text.from_utf8_lossy(bytes))
-    h.cmds.clear()
-    let changed = receive(mut h.state, move e, mut h.cmds)
-    let n = h.settle(changed, on, draw, mut out)
-    let _ = std.hot.try_box_put<web.IslandHost<State, Msg>>(handle, move h)
-    n
+priv fn update(mut s: State, move event: Event, mut c: web.Cmds<Event>) {
+    if !receive(mut s, move event, mut c) { c.skip_draw() }
 }
 
-@export("bw_flush")
-pub fn flush(handle: u64, mut out: [u8]) -> u32 {
-    let .Some(h) = std.hot.try_box_take<web.IslandHost<State, Msg>>(handle) else { return 0 }
-    let n = h.flush(mut out)
-    let _ = std.hot.try_box_put<web.IslandHost<State, Msg>>(handle, move h)
-    n
+@export("bw_call")
+pub fn root(op: u32, h: u64, arg: u32, input: [u8], mut out: [u8]) -> u64 {
+    let app = web.App.from("flipx", initial, draw, update).on_mount(init).listen(listen)
+    web.host.dispatch_prod(app, op, h, arg, input, mut out)
 }

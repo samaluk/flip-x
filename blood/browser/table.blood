@@ -1,6 +1,6 @@
 namespace browser
 
-priv fn badge(mut v: web.View<Msg>, style: str, text: str) {
+priv fn badge(mut v: web.View<Event>, style: str, text: str) {
     v.span { b => b.class("badge $style"); b.text(text) }
 }
 
@@ -33,13 +33,12 @@ priv fn announcement(l: Locale, t: flipx.Snapshot) -> str {
     l.table_waiting()
 }
 
-priv fn dashboard(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
+priv fn dashboard(s: State, t: flipx.Snapshot, mut v: web.View<Event>) {
     let l = s.locale
     let game = t.game
-    v.section { hud =>
-        hud.key("dashboard")
+    v.section(key: "dashboard") { hud =>
         hud.class("dashboard elevated")
-        hud.aria_label(l.table_title(t.code))
+        hud.attr("aria-label", l.table_title(t.code))
         hud.header { header =>
             icon(mut header, if t.game.status == .Completed { "trophy" } else { "circle-dot" })
             header.div { title =>
@@ -50,22 +49,22 @@ priv fn dashboard(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
                 badges.class("badges")
                 badges.span { status =>
                     status.class("badge")
-                    status.data("slot", "match-status")
-                    status.data("status", if game.status == .Completed { "completed" } else { "in_progress" })
+                    status.attr("data-slot", "match-status")
+                    status.attr("data-status", if game.status == .Completed { "completed" } else { "in_progress" })
                     status.text(if game.status == .Completed { l.table_completed() } else { l.table_in_progress() })
                 }
                 badge(mut badges, "dealer-position", l.table_dealer("${game.dealer_seat + 1}"))
                 if t.winner() is .Some(w) {
                     badges.span { winner =>
                         winner.class("badge highlighted")
-                        winner.data("slot", "match-winner")
+                        winner.attr("data-slot", "match-winner")
                         icon(mut winner, "trophy")
                         winner.text(l.table_winner_name(t.players[w].profile.name))
                     }
                 } else if active_name(t) is .Some(name) {
                     badges.span { turn =>
                         turn.class("badge highlighted")
-                        turn.id("turn")
+                        turn.attr("id", "turn")
                         icon(mut turn, "user")
                         turn.text(l.table_turn(name))
                     }
@@ -78,8 +77,8 @@ priv fn dashboard(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
             notes.div { call =>
                 call.h2 { title => title.class("eyebrow"); title.text(l.table_call()) }
                 call.p { announcement_text =>
-                    announcement_text.aria("live", "polite")
-                    announcement_text.data("slot", "match-result")
+                    announcement_text.attr("aria-live", "polite")
+                    announcement_text.attr("data-slot", "match-result")
                     announcement_text.text(announcement(l, t))
                 }
                 if t.viewer is .Some(i) {
@@ -91,8 +90,8 @@ priv fn dashboard(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
             notes.div { outcome =>
                 outcome.h2 { title => title.class("eyebrow"); icon(mut title, "triangle-alert"); title.text(l.table_latest()) }
                 outcome.p { message =>
-                    message.data("slot", "game-latest-resolution")
-                    message.aria("live", "polite")
+                    message.attr("data-slot", "game-latest-resolution")
+                    message.attr("aria-live", "polite")
                     message.text(latest(l, t))
                 }
                 if t.latest is .Some(e) {
@@ -107,21 +106,21 @@ priv fn dashboard(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
     }
 }
 
-priv fn identity(l: Locale, t: flipx.Snapshot, index: u64, mut v: web.View<Msg>) {
+priv fn identity(l: Locale, t: flipx.Snapshot, index: u64, mut v: web.View<Event>) {
     let p = t.players[index]
     let online = t.cursor.online & (1u64 << index) != 0
     v.div { identity =>
         identity.class("identity")
         identity.span { avatar =>
             avatar.class("avatar")
-            avatar.data("slot", "avatar")
-            avatar.data("color", p.profile.color)
-            avatar.aria_hidden()
-            avatar.span { letters => letters.data("slot", "avatar-fallback"); letters.text(flipx.initials(p.profile.name)) }
-            if online { avatar.span { dot => dot.data("slot", "avatar-badge"); dot.class("online-dot") } }
+            avatar.attr("data-slot", "avatar")
+            avatar.attr("data-color", p.profile.color)
+            avatar.attr("aria-hidden", "true")
+            avatar.span { letters => letters.attr("data-slot", "avatar-fallback"); letters.text(flipx.initials(p.profile.name)) }
+            if online { avatar.span { dot => dot.attr("data-slot", "avatar-badge"); dot.class("online-dot") } }
         }
         identity.div { label =>
-            label.h3 { name => name.text(p.profile.name); name.title_attr(p.profile.name) }
+            label.h3 { name => name.text(p.profile.name); name.attr("title", p.profile.name) }
             label.p { total =>
                 total.class("caption")
                 total.text(if t.game.status == .Setup { l.history_seat("${index + 1}") } else { l.lane_total("${p.total}") })
@@ -130,7 +129,7 @@ priv fn identity(l: Locale, t: flipx.Snapshot, index: u64, mut v: web.View<Msg>)
     }
 }
 
-priv fn badges(l: Locale, t: flipx.Snapshot, i: u64, mut v: web.View<Msg>) {
+priv fn badges(l: Locale, t: flipx.Snapshot, i: u64, mut v: web.View<Event>) {
     let player = t.players[i]
     let hand = player.hand
     v.div { row =>
@@ -162,20 +161,19 @@ priv fn badges(l: Locale, t: flipx.Snapshot, i: u64, mut v: web.View<Msg>) {
     }
 }
 
-priv fn roster(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
+priv fn roster(s: State, t: flipx.Snapshot, mut v: web.View<Event>) {
     let l = s.locale
-    v.section { roster =>
-        roster.key("roster")
+    v.section(key: "roster") { roster =>
         roster.class("roster elevated")
-        roster.aria_label(l.table_players())
+        roster.attr("aria-label", l.table_players())
         roster.h2 { title =>
             icon(mut title, "users")
             title.text("${l.seats()} · ${t.players.len()}")
         }
         roster.ul { list =>
             for i in 0..t.players.len() {
-                list.li { item =>
-                    item.key("seat-$i")
+                let key = "seat-$i"
+                list.li(key: key) { item =>
                     identity(l, t, i, mut item)
                     badges(l, t, i, mut item)
                 }
@@ -186,7 +184,7 @@ priv fn roster(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
         }
         if t.access.start.is_some() {
             roster.p { wait =>
-                wait.role("status")
+                wait.attr("role", "status")
                 wait.class("hint")
                 wait.text(announcement(l, t))
             }
@@ -194,18 +192,18 @@ priv fn roster(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
     }
 }
 
-priv fn lane(s: State, t: flipx.Snapshot, i: u64, mut v: web.View<Msg>) {
+priv fn lane(s: State, t: flipx.Snapshot, i: u64, mut v: web.View<Event>) {
     let l = s.locale
     let player = t.players[i]
     let mine = t.viewer == .Some(i)
     let turn = if t.pending is .Some(p) { p.source == i } else { t.active == .Some(i) }
     let target = t.access.targets.contains(i)
-    v.div { lane =>
-        lane.key("player-$i")
+    let key = "player-$i"
+    v.div(key: key) { lane =>
         lane.class(if mine { "lane elevated own" } else { "lane elevated compact" })
-        lane.data("seat", "$i")
-        lane.data("turn", truth(turn))
-        lane.data("target", truth(target))
+        lane.attr("data-seat", "$i")
+        lane.attr("data-turn", truth(turn))
+        lane.attr("data-target", truth(target))
         lane.el("aside") { side =>
             side.class("sidebar")
             identity(l, t, i, mut side)
@@ -221,26 +219,25 @@ priv fn lane(s: State, t: flipx.Snapshot, i: u64, mut v: web.View<Msg>) {
             lane.p { note => note.class("hint"); note.text(l.join_later()) }
         }
         if target {
-            lane.button { b =>
-                b.id("target-$i")
+            lane.el("button") { b =>
+                b.attr("id", "target-$i")
                 b.class("target")
-                b.type_attr("button")
-                b.on_click(.Target(i))
-                b.disabled(busy(s) || trying(s))
-                b.aria_label(l.lane_target(player.profile.name))
+                b.attr("type", "button")
+                b.on_click(.Action(.Target(i)))
+                if busy(s) || trying(s) { b.attr("disabled", "") }
+                b.attr("aria-label", l.lane_target(player.profile.name))
                 b.span { symbol => icon(mut symbol, "circle-dot") }
             }
         }
     }
 }
 
-priv fn lanes(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
+priv fn lanes(s: State, t: flipx.Snapshot, mut v: web.View<Event>) {
     let l = s.locale
     let count = if t.viewer.is_some() { t.players.len() - 1 } else { t.players.len() }
     if count > 0 {
-        v.section { others =>
-            others.key("others")
-            others.aria_label(l.table_opponents())
+        v.section(key: "others") { others =>
+            others.attr("aria-label", l.table_opponents())
             others.h2 { title =>
                 title.class("eyebrow")
                 icon(mut title, "users")
@@ -255,24 +252,22 @@ priv fn lanes(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
         }
     }
     if t.viewer is .Some(i) {
-        v.section { mine =>
-            mine.key("hand")
-            mine.aria_label(l.table_hand())
+        v.section(key: "hand") { mine =>
+            mine.attr("aria-label", l.table_hand())
             mine.h2 { title => title.class("eyebrow"); title.text(l.table_hand()) }
             lane(s, t, i, mut mine)
         }
     }
 }
 
-priv fn controls(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
+priv fn controls(s: State, t: flipx.Snapshot, mut v: web.View<Event>) {
     if t.game.status == .Completed { return }
     let l = s.locale
     let disabled = busy(s) || trying(s)
-    v.section { controls =>
-        controls.key("controls")
+    v.section(key: "controls") { controls =>
         controls.class("controls glass")
-        controls.aria_label(l.table_actions())
-        controls.id("actions")
+        controls.attr("aria-label", l.table_actions())
+        controls.attr("id", "actions")
         controls.attr("tabindex", "-1")
         if t.viewer.is_none() { controls.p { note => note.text(l.turn_join()) } }
         else if t.phase == .Some(.Completed) {
@@ -296,17 +291,17 @@ priv fn controls(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
                 control(mut controls, "stay", "outline pill", .Stay, stay, "ban", disabled || t.access.stay.is_some())
                 if t.access.hit == .Some(.DeckExhausted) { controls.p { help => help.text(l.deck_empty()) } }
             } else {
-                controls.p { note => note.aria("live", "polite"); note.text(l.turn_wait(name)) }
+                controls.p { note => note.attr("aria-live", "polite"); note.text(l.turn_wait(name)) }
             }
         }
     }
 }
 
-priv fn table(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
-    v.data("version", "${t.cursor.version}")
-    v.data("revision", "${t.cursor.revision}")
-    v.data("viewer", if t.viewer is .Some(i) { "$i" } else { "guest" })
-    v.data("room", t.code)
+priv fn table(s: State, t: flipx.Snapshot, mut v: web.View<Event>) {
+    v.attr("data-version", "${t.cursor.version}")
+    v.attr("data-revision", "${t.cursor.revision}")
+    v.attr("data-viewer", if t.viewer is .Some(i) { "$i" } else { "guest" })
+    v.attr("data-room", t.code)
     if t.game.status == .Setup {
         lobby_header(s, t, mut v)
         seat_form(s, t, mut v)

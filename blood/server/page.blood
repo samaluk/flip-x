@@ -51,8 +51,9 @@ priv fn page(req: http.Request, origin: str, revision: str) -> http.Outcome need
     let html = std.sys.Fs.read_text("web/index.html") ?? return unavailable()
     let token = std.enc.hex_str(std.sys.Random.bytes(32) ?? return unavailable())
     let params = flipx.Bootstrap { token, origin: origin.clone(), spanish, revision: revision.clone() }
-    let boot = std.json.encode(params).replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
+    let boot = std.enc.hex_str(web.encode(std.json.encode(params)))
     let document = html.replace("@BOOT@", boot)
+        .replace("@RUNTIME@", web.runtime.boot_url())
         .replace("@LANG@", if spanish { "es" } else { "en" })
         .replace("@LOADING@", if spanish { "Cargando…" } else { "Loading…" })
         .replace("@DESCRIPTION@", if spanish { "Juega a flip-x en una mesa compartida con puntuación en vivo." } else { "Play flip-x at a shared table with live scoring." })

@@ -27,17 +27,17 @@ priv fn number_word(l: Locale, value: i64) -> str {
     }
 }
 
-priv fn number_card(l: Locale, n: i64, id: str, mut v: web.View<Msg>) {
+priv fn number_card(l: Locale, n: i64, id: str, mut v: web.View<Event>) {
     v.span { digit =>
         digit.class("digit")
-        digit.data("ink", "${n % 12}")
+        digit.attr("data-ink", "${n % 12}")
         if n == 0 { zero_glyph(mut digit, "zero", id) }
         else { digit.text("$n") }
     }
     v.span { label => label.class("number-word"); label.text(number_word(l, n)) }
 }
 
-priv fn modifier_card(l: Locale, modifier: flipx.Modifier, mut v: web.View<Msg>) {
+priv fn modifier_card(l: Locale, modifier: flipx.Modifier, mut v: web.View<Event>) {
     shell(mut v, "fan", false)
     v.div { middle =>
         middle.class("modifier-copy")
@@ -52,7 +52,7 @@ priv fn modifier_card(l: Locale, modifier: flipx.Modifier, mut v: web.View<Msg>)
     shell(mut v, "fan", true)
 }
 
-priv fn corner(l: Locale, kind: flipx.ActionKind, bottom: bool, mut v: web.View<Msg>) {
+priv fn corner(l: Locale, kind: flipx.ActionKind, bottom: bool, mut v: web.View<Event>) {
     let ink = "var(--ink)"
     v.div { row =>
         row.class(if bottom { "corner lower" } else { "corner" })
@@ -73,7 +73,7 @@ priv fn corner(l: Locale, kind: flipx.ActionKind, bottom: bool, mut v: web.View<
     }
 }
 
-priv fn action_card(l: Locale, kind: flipx.ActionKind, mut v: web.View<Msg>) {
+priv fn action_card(l: Locale, kind: flipx.ActionKind, mut v: web.View<Event>) {
     let tip = if kind == .SecondChance { l.card_save() } else { l.card_play() }
     corner(l, kind, false, mut v)
     v.span { top => top.class("action-tip"); top.text(tip) }
@@ -95,7 +95,7 @@ priv fn action_card(l: Locale, kind: flipx.ActionKind, mut v: web.View<Msg>) {
     corner(l, kind, true, mut v)
 }
 
-priv fn card(l: Locale, item: flipx.Card, owner: u64, role: str, mut v: web.View<Msg>) {
+priv fn card(l: Locale, item: flipx.Card, owner: u64, role: str, mut v: web.View<Event>) {
     let (face, group) = match item.face {
         .Number(_) => ("number", l.card_number_kind())
         .Modifier(_) => ("modifier", l.card_bonus_kind())
@@ -103,16 +103,15 @@ priv fn card(l: Locale, item: flipx.Card, owner: u64, role: str, mut v: web.View
     }
     let name = face_name(l, item.face)
     let id = "p$owner-$role-${item.id}"
-    v.div { shell =>
-        shell.key(id)
+    v.div(key: id) { shell =>
         shell.class("playing-card $role")
-        shell.data("card", item.id)
-        shell.data("face", face)
-        shell.role("img")
-        shell.aria_label("$group · $name")
+        shell.attr("data-card", item.id)
+        shell.attr("data-face", face)
+        shell.attr("role", "img")
+        shell.attr("aria-label", "$group · $name")
         shell.div { front =>
             front.class("card-face $face")
-            front.aria_hidden()
+            front.attr("aria-hidden", "true")
             match item.face {
                 .Number(n) => number_card(l, n, id, mut front)
                 .Modifier(m) => modifier_card(l, m, mut front)
@@ -122,13 +121,13 @@ priv fn card(l: Locale, item: flipx.Card, owner: u64, role: str, mut v: web.View
     }
 }
 
-priv fn hand(l: Locale, t: flipx.Snapshot, index: u64, mut v: web.View<Msg>) {
+priv fn hand(l: Locale, t: flipx.Snapshot, index: u64, mut v: web.View<Event>) {
     let h = t.players[index].hand
-    v.div { cards =>
-        cards.key("round-${t.game.current_round_number}")
+    let key = "round-${t.game.current_round_number}"
+    v.div(key: key) { cards =>
         cards.class("cards")
-        if h.bust_card.is_some() { cards.data("pose", "busted") }
-        else if h.status is .Stayed | .Frozen { cards.data("pose", "stayed") }
+        if h.bust_card.is_some() { cards.attr("data-pose", "busted") }
+        else if h.status is .Stayed | .Frozen { cards.attr("data-pose", "stayed") }
         for c in h.modifiers { card(l, c, index, "bonus", mut cards) }
         for c in h.numbers { card(l, c, index, "value", mut cards) }
         if h.bust_card is .Some(c) { card(l, c, index, "bust", mut cards) }

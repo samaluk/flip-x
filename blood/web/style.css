@@ -86,6 +86,10 @@ body {
   display: flex;
   flex-direction: column;
 }
+[data-bw-island]:empty,
+[data-bw-island]:not(:empty) + .loading {
+  display: none;
+}
 ::selection {
   background: color-mix(in srgb, var(--primary) 28%, transparent);
 }

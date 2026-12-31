@@ -8,8 +8,8 @@ priv fn client() -> State {
     State { boot, session: ALICE, owner: ALICE, name: "Mara", locale: .En }
 }
 
-priv fn okay(id: u32, body: str) -> web.HostEvent {
-    .FetchOk(id, web.FetchReply { status: 200, body: body.clone() })
+priv fn okay(id: Option<web.RequestId>, body: str) -> Event {
+    .Response(id, Reply { status: 200, body: body.clone() })
 }
 
 priv fn created() -> flipx.Snapshot fails { flipx.Rejection } {
@@ -22,9 +22,7 @@ priv fn rendered_table(room: flipx.Room, session: str, locale: Locale) -> str {
     s.room = room.code.clone()
     s.snapshot = .Some(room.snapshot(session, 3))
     s.locale = locale
-    let view = web.View.new<Msg>()
-    draw(s, mut view)
-    view.render_html(.Static)
+    web.render_view<Event> { view => draw(s, mut view) }
 }
 
 priv fn started_room(seed: u64) -> flipx.Room fails { flipx.Rejection } {
@@ -87,9 +85,9 @@ test "only a late player sees the next-round promise and it ends when the match 
 
 test "joining by code accepts the original receipt and watches the latest table after a retry" {
     let s = client()
-    let c = web.Cmds.new<Msg>()
+    let c = web.Cmds.new<Event>()
     change_form(mut s, true, mut c)
-    assert on(mut s, .Code, web.Event.text(0, "helo"), mut c)
+    assert on(mut s, .Code, "helo", mut c)
     submit(mut s, false, mut c)
     let lookup = s.request.clone().get()?
     assert lookup.purpose == .Confirm && receive(mut s, okay(lookup.id, "[\"pink\"]"), mut c)
@@ -98,7 +96,7 @@ test "joining by code accepts the original receipt and watches the latest table 
     let room = flipx.Room.create("HELO", BOB, flipx.Profile { name: "Luz", color: "pink" })?
     let joined = room.decide(ALICE, join, 1, 0)?
     let started = joined.decide(BOB, flipx.Submission { id: "start", version: 0, order: .Start }, 2, 5)?
-    assert receive(mut s, .FetchErr(request.id, "offline"), mut c)
+    assert receive(mut s, .Response(request.id, Reply { status: 0, body: "" }), mut c)
     let retry = s.request.clone().get()?.retry
     assert receive(mut s, .Timeout(retry), mut c)
     let second = s.request.clone().get()?
@@ -114,11 +112,11 @@ test "joining by code accepts the original receipt and watches the latest table 
 test "a setting change needs a matching acknowledgement for the current room and seat" {
     for invalid in 0..6 {
         let s = client()
-        let c = web.Cmds.new<Msg>()
+        let c = web.Cmds.new<Event>()
         s.room = "HELO"
         let original = created()?
         update_table(mut s, original.clone(), mut c)
-        assert on(mut s, .Preset(1), web.Event.text(0, ""), mut c)
+        assert on(mut s, .Preset(1), "", mut c)
         let request = s.request.clone().get()?
         let change = std.json.decode<flipx.Submission>(request.body)?
         let room = flipx.Room.create("HELO", ALICE, original.players[0].profile)?
@@ -144,12 +142,12 @@ test "a setting change needs a matching acknowledgement for the current room and
 }
 
 test "lost responses reuse exactly one submission with new request IDs and ignore delayed replies" {
-    let c = web.Cmds.new<Msg>()
+    let c = web.Cmds.new<Event>()
     let s = client()
     submit(mut s, false, mut c)
     let first = s.request.clone().get()?
     assert busy(s) && first.purpose == .Create
-    assert receive(mut s, .FetchErr(first.id, "network"), mut c)
+    assert receive(mut s, .Response(first.id, Reply { status: 0, body: "" }), mut c)
     let retry = s.request.clone().get()?.retry
     assert trying(s) && retry != 0
     assert receive(mut s, .Timeout(retry), mut c)
@@ -166,16 +164,16 @@ test "lost responses reuse exactly one submission with new request IDs and ignor
 test "navigating away and back adopts a pending create only for the original browser identity" {
     for rotate in [false, true] {
         let s = client()
-        let c = web.Cmds.new<Msg>()
+        let c = web.Cmds.new<Event>()
         submit(mut s, false, mut c)
         let pending = s.request.clone().get()?.id
         navigate(mut s, "/game/OLD1", mut c)
-        assert stored(mut s, 1, ALICE, mut c)
+        assert stored(mut s, .Initial, ALICE, mut c)
         assert s.request.clone().get()?.purpose == .Watch
         assert !receive(mut s, okay(pending, std.json.encode(created()?)), mut c)
         assert s.room == "OLD1" && s.hidden_result.is_some()
         navigate(mut s, "/", mut c)
-        assert stored(mut s, 1, if rotate { BOB } else { ALICE }, mut c)
+        assert stored(mut s, .Initial, if rotate { BOB } else { ALICE }, mut c)
         assert s.hidden_result.is_none() && s.hidden_create.is_none()
         assert s.name == "Mara"
         if rotate {
@@ -189,12 +187,12 @@ test "navigating away and back adopts a pending create only for the original bro
 test "joining an invite keeps Home from restoring an older create" {
     for cached in [true, false] {
         let s = client()
-        let c = web.Cmds.new<Msg>()
+        let c = web.Cmds.new<Event>()
         submit(mut s, false, mut c)
         let pending = s.request.clone().get()?.id
         let reply = std.json.encode(created()?)
         assert receive(mut s, .PopState("/?code=ABCD"), mut c)
-        assert stored(mut s, 1, ALICE, mut c)
+        assert stored(mut s, .Initial, ALICE, mut c)
         if cached { assert !receive(mut s, okay(pending, reply), mut c) }
         submit(mut s, false, mut c)
         let lookup = s.request.clone().get()?
@@ -207,25 +205,25 @@ test "joining an invite keeps Home from restoring an older create" {
         assert receive(mut s, okay(request.id, std.json.encode(ack)), mut c)
         assert s.room == "ABCD" && s.snapshot.clone().get()?.viewer == .Some(1)
         if !cached { assert !receive(mut s, okay(pending, reply), mut c) }
-        assert on(mut s, .Home, web.Event.text(0, ""), mut c)
-        assert stored(mut s, 1, ALICE, mut c)
+        assert on(mut s, .Home, "", mut c)
+        assert stored(mut s, .Initial, ALICE, mut c)
         assert s.room.is_empty() && s.snapshot.is_none() && s.request.is_none()
         assert s.hidden_create.is_none() && s.hidden_result.is_none()
     }
 }
 
 test "a canceled create, a stale color preview and a full lobby cannot steal a newer join" {
-    let c = web.Cmds.new<Msg>()
+    let c = web.Cmds.new<Event>()
     let s = client()
     submit(mut s, false, mut c)
     let canceled = s.request.clone().get()?.id
     change_form(mut s, true, mut c)
-    assert on(mut s, .Code, web.Event.text(0, "ABC1"), mut c)
+    assert on(mut s, .Code, "ABC1", mut c)
     let preview = s.request.clone().get()?.id
-    assert on(mut s, .Code, web.Event.text(0, " abC2 "), mut c)
+    assert on(mut s, .Code, " abC2 ", mut c)
     let current = s.request.clone().get()?.id
     assert s.code == "ABC2"
-    assert !receive(mut s, .FetchOk(canceled, web.FetchReply { status: 409, body: "invalid_host_name" }), mut c)
+    assert !receive(mut s, .Response(canceled, Reply { status: 409, body: "invalid_host_name" }), mut c)
     assert !receive(mut s, okay(preview, "[\"cyan\"]"), mut c)
     assert s.issue.is_none() && s.taken.is_empty()
     assert receive(mut s, okay(current, "[\"mint\"]"), mut c)
@@ -239,36 +237,68 @@ test "a canceled create, a stale color preview and a full lobby cannot steal a n
 }
 
 test "storage readback blocks all traffic on quota failure and only restores a draft for its owner" {
-    let c = web.Cmds.new<Msg>()
+    let c = web.Cmds.new<Event>()
     let s = client()
     navigate(mut s, "/game/AB12", mut c)
-    assert !stored(mut s, 1, "", mut c)
-    assert stored(mut s, 2, "", mut c)
+    assert !stored(mut s, .Initial, "", mut c)
+    assert stored(mut s, .Readback, "", mut c)
     assert s.blocked && s.request.is_none() && s.session.is_empty()
     submit(mut s, false, mut c)
     assert s.request.is_none()
     s.name = "  🙂 Val  "
-    assert stored(mut s, 1, ALICE, mut c)
+    assert stored(mut s, .Initial, ALICE, mut c)
     assert s.name == "  🙂 Val  " && s.request.clone().get()?.purpose == .Watch
-    assert stored(mut s, 6, "bad", mut c)
+    assert stored(mut s, .Poll, "bad", mut c)
     assert s.blocked && s.request.is_none()
-    assert stored(mut s, 1, BOB, mut c)
+    assert stored(mut s, .Initial, BOB, mut c)
     assert s.name.is_empty() && s.issue == .Some(.Changed)
 }
 
 test "an older room reply cannot replace the visible table and an unchanged watch causes no redraw" {
-    let c = web.Cmds.new<Msg>()
+    let c = web.Cmds.new<Event>()
     let s = client()
     navigate(mut s, "/game/HELO", mut c)
-    assert stored(mut s, 1, ALICE, mut c)
+    assert stored(mut s, .Initial, ALICE, mut c)
     let first = s.request.clone().get()?.id
     assert receive(mut s, okay(first, std.json.encode(created()?)), mut c)
     let poll = s.request.clone().get()?.id
     assert !receive(mut s, okay(poll, "null"), mut c)
     assert s.request.clone().get()?.id != poll && s.snapshot.is_some()
     navigate(mut s, "/game/WXYZ", mut c)
-    assert stored(mut s, 1, ALICE, mut c)
+    assert stored(mut s, .Initial, ALICE, mut c)
     let other = s.request.clone().get()?.id
     assert receive(mut s, okay(other, std.json.encode(created()?)), mut c)
     assert s.snapshot.is_none() && s.issue == .Some(.Load) && s.room == "WXYZ"
+}
+
+test "only the pending clipboard write can announce success" {
+    let s = client()
+    s.room = "HELO"
+    let c = web.Cmds.new<Event>()
+    assert on(mut s, .Copy(true), "", mut c)
+    let invite_id = s.copied.get()?.id
+    assert on(mut s, .Copy(false), "", mut c)
+    let code_id = s.copied.get()?.id
+    assert !receive(mut s, .Clipboard(invite_id, true), mut c)
+    assert s.copied.get()?.feedback == .Checking
+    assert receive(mut s, .Clipboard(code_id, false), mut c)
+    assert !receive(mut s, .Clipboard(code_id, true), mut c)
+    assert s.copied.get()?.feedback == .Manual
+    assert on(mut s, .Copy(false), "", mut c)
+    let retry = s.copied.get()?.id
+    navigate(mut s, "/", mut c)
+    assert !receive(mut s, .Clipboard(retry, true), mut c)
+    assert s.copied.is_none()
+}
+
+test "successive moves have distinct receipts even without a retry or a clipboard command" {
+    let s = client()
+    let c = web.Cmds.new<Event>()
+    s.room = "HELO"
+    order(mut s, .Start, .Move(.Start), mut c)
+    let first = s.request.clone().get()?
+    order(mut s, .Take(.Hit), .Move(.Hit), mut c)
+    let second = s.request.clone().get()?
+    assert first.confirmation.is_some() && second.confirmation.is_some()
+    assert first.confirmation != second.confirmation
 }

@@ -2,33 +2,29 @@ namespace browser
 
 priv fn invite(s: State) -> str { "${s.boot.origin}?code=${s.room}" }
 
-priv fn copy_button(s: State, link: bool, mut v: web.View<Msg>) {
+priv fn copy_button(s: State, link: bool, mut v: web.View<Event>) {
     let l = s.locale
     let copied = if s.copied is .Some(f) { f.link == link && f.feedback == .Copied } else { false }
     let label = if link { l.game_invite() } else { l.copy_copy() }
-    let value = if link { invite(s) } else { s.room.clone() }
-    v.button { b =>
-        b.id(if link { "invite" } else { "copy-code" })
+    v.el("button") { b =>
+        b.attr("id", if link { "invite" } else { "copy-code" })
         b.class(if link { "outline invite" } else { "outline copy" })
-        b.type_attr("button")
-        b.data("bw-copy", value)
-        // Clear any flash from the last click before the runtime writes again.
-        if s.copied is .Some(f) && f.link == link && f.feedback == .Checking { b.data("copied", "false") }
-        b.on_click(.Copy(link))
-        b.aria_label(if copied && !link { l.copy_copied() } else { label.clone() })
+        b.attr("type", "button")
+        b.on_click(.Action(.Copy(link)))
+        b.attr("aria-label", if copied && !link { l.copy_copied() } else { label.clone() })
         icon(mut b, if copied { "check" } else if link { "link-2" } else { "copy" })
         b.span { text => text.text(if copied { l.copy_copied() } else { label }) }
     }
 }
 
-priv fn copy_feedback(s: State, mut v: web.View<Msg>) {
+priv fn copy_feedback(s: State, mut v: web.View<Event>) {
     let .Some(f) = s.copied else { return }
     let l = s.locale
     if f.feedback == .Checking { return }
     if f.feedback == .Copied {
         v.p { done =>
             done.class("copy-feedback")
-            done.role("status")
+            done.attr("role", "status")
             done.text(if f.link { l.game_invited() } else { l.copy_success() })
         }
         return
@@ -36,30 +32,29 @@ priv fn copy_feedback(s: State, mut v: web.View<Msg>) {
     v.div { panel =>
         panel.class("manual-copy elevated field")
         panel.p { note =>
-            note.role("status")
+            note.attr("role", "status")
             note.text(if f.link { l.game_copy_failed() } else { l.copy_failed() })
         }
         panel.label { label =>
             label.attr("for", "manual-copy")
             label.text(if f.link { l.game_manual() } else { l.copy_manual() })
         }
-        panel.input { field =>
-            field.id("manual-copy")
-            field.bool_attr("readonly", true)
-            field.value_prop(if f.link { invite(s) } else { s.room.clone() })
+        panel.el("input") { field =>
+            field.attr("id", "manual-copy")
+            field.attr("readonly", "")
+            field.value(if f.link { invite(s) } else { s.room.clone() })
         }
     }
 }
 
-priv fn lobby_header(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
+priv fn lobby_header(s: State, t: flipx.Snapshot, mut v: web.View<Event>) {
     let l = s.locale
-    v.div { bar =>
+    v.div(key: "lobby-header") { bar =>
         bar.class("lobby-header")
-        bar.key("lobby-header")
         bar.el("output") { code =>
             code.class("room-code elevated")
-            code.aria_label(l.lobby_code())
-            code.span { value => value.id("code"); value.text(t.code) }
+            code.attr("aria-label", l.lobby_code())
+            code.span { value => value.attr("id", "code"); value.text(t.code) }
             copy_button(s, false, mut code)
         }
         if t.access.settings.is_none() {
@@ -81,51 +76,46 @@ priv fn preset(l: Locale, i: u64) -> str {
     }
 }
 
-priv fn setting(mut v: web.View<Msg>, label: str, value: str) {
+priv fn setting(mut v: web.View<Event>, label: str, value: str) {
     v.div { item =>
         item.dt { dt => dt.text(label) }
         item.dd { dd => dd.text(value) }
     }
 }
 
-priv fn choose_setting(mut v: web.View<Msg>, id: str, title: str, current: i64, values: [i64], change: Msg, disabled: bool) {
+priv fn choose_setting(mut v: web.View<Event>, id: str, title: str, current: i64, values: [i64], change: Msg, disabled: bool) {
     v.label { label =>
         label.class("field")
         label.text(title)
         label.select { select =>
-            select.id(id)
-            select.disabled(disabled)
-            select.on_change(change)
+            select.attr("id", id)
+            if disabled { select.attr("disabled", "") }
+            select.on_change({ move value => .Input(change, move value) })
             for n in values {
-                select.option { option =>
-                    option.key("$n")
-                    option.attr("value", "$n")
-                    option.bool_attr("selected", n == current)
-                    option.text("$n")
-                }
+                select.option("$n", "$n", n == current)
             }
         }
     }
 }
 
-priv fn edit_settings(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
+priv fn edit_settings(s: State, t: flipx.Snapshot, mut v: web.View<Event>) {
     let l = s.locale
     let recommended = flipx.recommended(t.players.len())
     let current = t.game.settings()
     let disabled = busy(s) || trying(s)
     v.div { choices =>
         choices.class("presets")
-        choices.aria_label(l.settings_recommended_for(preset(l, recommended)))
-        choices.role("group")
+        choices.attr("aria-label", l.settings_recommended_for(preset(l, recommended)))
+        choices.attr("role", "group")
         for i in 0..flipx.PRESETS.len() {
             let active = current == flipx.PRESETS[i]
-            choices.button { b =>
-                b.id("preset-$i")
+            choices.el("button") { b =>
+                b.attr("id", "preset-$i")
                 b.class(if active { "preset primary" } else { "preset outline" })
-                b.type_attr("button")
-                b.aria("pressed", truth(active))
-                b.disabled(disabled)
-                b.on_click(.Preset(i))
+                b.attr("type", "button")
+                b.attr("aria-pressed", truth(active))
+                if disabled { b.attr("disabled", "") }
+                b.on_click(.Action(.Preset(i)))
                 b.span { title =>
                     title.strong { label => label.text(preset(l, i)) }
                     if recommended == i {
@@ -145,7 +135,7 @@ priv fn edit_settings(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
     v.details { advanced =>
         advanced.class("advanced")
         advanced.summary { title =>
-            title.id("advanced")
+            title.attr("id", "advanced")
             title.text(l.settings_advanced())
             icon(mut title, "chevron-down")
         }
@@ -161,13 +151,12 @@ priv fn edit_settings(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
     }
 }
 
-priv fn settings(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
+priv fn settings(s: State, t: flipx.Snapshot, mut v: web.View<Event>) {
     let l = s.locale
     let current = t.game.settings()
-    v.section { panel =>
-        panel.key("settings")
+    v.section(key: "settings") { panel =>
         panel.class("settings elevated")
-        panel.aria_label(l.settings_title())
+        panel.attr("aria-label", l.settings_title())
         panel.h2 { heading =>
             icon(mut heading, "settings-2")
             heading.text(l.settings_title())
@@ -182,16 +171,15 @@ priv fn settings(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
     }
 }
 
-priv fn seat_form(s: State, t: flipx.Snapshot, mut v: web.View<Msg>) {
+priv fn seat_form(s: State, t: flipx.Snapshot, mut v: web.View<Event>) {
     if t.viewer.is_some() || t.game.status == .Completed { return }
     let l = s.locale
-    v.section { panel =>
-        panel.key("claim-seat")
+    v.section(key: "claim-seat") { panel =>
         panel.class("claim-seat elevated")
         if t.access.join.is_none() {
             panel.h2 { heading => heading.text(l.game_join_title()) }
             panel.p { tip => tip.class("hint"); tip.text(if t.live() { l.join_later() } else { l.game_join_tip() }) }
             player_form(s, mut panel)
-        } else { panel.p { tip => tip.role("status"); tip.text(l.setup_full()) } }
+        } else { panel.p { tip => tip.attr("role", "status"); tip.text(l.setup_full()) } }
     }
 }

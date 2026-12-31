@@ -92,7 +92,8 @@ if [[ $mode == loopback || $mode == verify || $mode == turso ]]; then
   [[ $(probe "$base/healthz") == 200 ]]
   [[ $(probe "$base/") == 403 ]]
   [[ $(probe "$base/" -H 'Host: table.example' -H 'X-Forwarded-Host: evil.example') == 200 ]]
-  grep -Fq 'https://table.example&quot;' "$sandbox/body"
+  origin_hex=$(printf '%s' '"https://table.example"' | od -An -tx1 | tr -d ' \n')
+  grep -Fq "$origin_hex" "$sandbox/body"
   [[ $(probe "$base/api/rooms" -X POST -H 'Host: table.example' -H 'Origin: http://table.example') == 403 ]]
   [[ $(probe "$base/api/live" -H 'Host: table.example' -H 'Origin: https://evil.example') == 403 ]]
   [[ $(probe "$base/" -H 'Host: table.example' -H 'Origin: https://table.example' -H 'Origin: https://evil.example') == 400 ]]

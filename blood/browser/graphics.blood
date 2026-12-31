@@ -2,73 +2,80 @@ namespace browser
 
 priv const NAVY: str = "var(--navy)"
 
-priv fn graphic(mut parent: web.View<Msg>, cls: str, box: str, body: (mut web.View<Msg>) -> ()) {
-    parent.svg(box) { v =>
+priv fn graphic(mut parent: web.View<Event>, cls: str, box: str, body: (mut web.View<Event>) -> ()) {
+    parent.el("svg") { v =>
+        v.attr("viewBox", box)
         v.class(cls)
-        v.aria_hidden()
+        v.attr("aria-hidden", "true")
         v.attr("fill", "none")
         body(mut v)
     }
 }
 
-priv fn shape(mut v: web.View<Msg>, fill: str, stroke: str) {
+priv fn shape(mut v: web.View<Event>, fill: str, stroke: str) {
     v.attr("fill", fill)
     v.attr("stroke", stroke)
     v.attr("stroke-width", "1.4")
     v.attr("stroke-linejoin", "round")
 }
 
-priv fn shell(mut parent: web.View<Msg>, cls: str, bottom: bool) {
+priv fn shell(mut parent: web.View<Event>, cls: str, bottom: bool) {
     graphic(mut parent, if bottom { "$cls bottom" } else { cls.clone() },"0 0 120 36") { v =>
-        v.svg_path_with("M60 4 L20 28 L100 28 Z") { p =>
+        v.el("path") { p =>
+            p.attr("d", "M60 4 L20 28 L100 28 Z")
             shape(mut p, "var(--fan)", NAVY)
             p.attr("fill-opacity", "0.25")
         }
-        v.svg_path_with("M60 8 L32 26 L88 26 Z") { p =>
+        v.el("path") { p =>
+            p.attr("d", "M60 8 L32 26 L88 26 Z")
             p.attr("stroke", NAVY)
             p.attr("stroke-width", "1.2")
         }
-        v.svg_path_with("M44 22 L76 22") { p =>
+        v.el("path") { p =>
+            p.attr("d", "M44 22 L76 22")
             p.attr("stroke", NAVY)
             p.attr("stroke-linecap", "round")
         }
     }
 }
 
-priv fn bolt(mut parent: web.View<Msg>, cls: str, frozen: bool, ink: str) {
+priv fn bolt(mut parent: web.View<Event>, cls: str, frozen: bool, ink: str) {
     graphic(mut parent, cls, "0 0 24 36") { v =>
-        v.svg_path_with("M14 2 L8 16 H14 L10 34 L20 14 H14 L14 2Z") { p =>
+        v.el("path") { p =>
+            p.attr("d", "M14 2 L8 16 H14 L10 34 L20 14 H14 L14 2Z")
             shape(mut p, if frozen { "var(--ice)" } else { "var(--orange)" },if frozen { "var(--gold)" } else { ink.clone() })
         }
     }
 }
 
-priv fn heart(mut parent: web.View<Msg>, cls: str, ink: str) {
+priv fn heart(mut parent: web.View<Event>, cls: str, ink: str) {
     graphic(mut parent, cls, "0 0 32 28") { v =>
-        v.svg_path_with("M16 24 C6 16 2 12 2 8 C2 4 5 2 8 2 C11 2 14 4 16 7 C18 4 21 2 24 2 C27 2 30 4 30 8 C30 12 26 16 16 24Z") { p =>
+        v.el("path") { p =>
+            p.attr("d", "M16 24 C6 16 2 12 2 8 C2 4 5 2 8 2 C11 2 14 4 16 7 C18 4 21 2 24 2 C27 2 30 4 30 8 C30 12 26 16 16 24Z")
             shape(mut p, "var(--heart)", ink)
         }
     }
 }
 
-priv fn padlock(mut parent: web.View<Msg>, cls: str, ink: str) {
+priv fn padlock(mut parent: web.View<Event>, cls: str, ink: str) {
     graphic(mut parent, cls, "0 0 28 36") { v =>
-        v.svg_path_with("M8 16 V12 C8 7 11 4 14 4 C17 4 20 7 20 12 V16") { p =>
+        v.el("path") { p =>
+            p.attr("d", "M8 16 V12 C8 7 11 4 14 4 C17 4 20 7 20 12 V16")
             p.attr("stroke", "var(--gold)")
             p.attr("stroke-width", "2.5")
             p.attr("stroke-linecap", "round")
         }
-        v.svg_rect { r =>
+        v.el("rect") { r =>
             r.attr("x", "5")
             r.attr("y", "16")
-            r.width_attr("18")
-            r.height_attr("16")
+            r.attr("width", "18")
+            r.attr("height", "16")
             r.attr("rx", "3")
             r.attr("fill", "var(--padlock)")
             r.attr("stroke", ink)
             r.attr("stroke-width", "1.4")
         }
-        v.svg_circle { c =>
+        v.el("circle") { c =>
             c.attr("cx", "14")
             c.attr("cy", "24")
             c.attr("r", "2.2")
@@ -77,15 +84,15 @@ priv fn padlock(mut parent: web.View<Msg>, cls: str, ink: str) {
     }
 }
 
-priv fn fanned_cards(mut parent: web.View<Msg>, cls: str) {
+priv fn fanned_cards(mut parent: web.View<Event>, cls: str) {
     graphic(mut parent, cls, "0 0 44 40") { v =>
         let colors: Vec<str> = ["var(--brown)", "var(--paper)", "var(--orange)"]
         for i in 0..colors.len() {
-            v.svg_rect { r =>
+            v.el("rect") { r =>
                 r.attr("x", "${4 + i * 8}")
                 r.attr("y", if i == 1 { "6" } else { "8" })
-                r.width_attr("18")
-                r.height_attr("26")
+                r.attr("width", "18")
+                r.attr("height", "26")
                 r.attr("rx", "2")
                 if i == 0 { r.attr("transform", "rotate(-12 13 21)") }
                 if i == 2 { r.attr("transform", "rotate(12 29 21)") }
@@ -97,23 +104,23 @@ priv fn fanned_cards(mut parent: web.View<Msg>, cls: str) {
     }
 }
 
-priv fn zero_glyph(mut parent: web.View<Msg>, cls: str, id: str) {
+priv fn zero_glyph(mut parent: web.View<Event>, cls: str, id: str) {
     graphic(mut parent, cls, "0 0 56 76") { v =>
-        v.svg_defs { defs =>
-            defs.svg_linear_gradient { g =>
-                g.id(id)
+        v.el("defs") { defs =>
+            defs.el("linearGradient") { g =>
+                g.attr("id", id)
                 g.attr("x2", "100%")
                 g.attr("y2", "100%")
                 let colors: Vec<str> = ["var(--ten)", NAVY,"var(--gold)", "var(--eleven)", "var(--white)", "var(--ten)"]
                 for i in 0..colors.len() {
-                    g.svg_stop { s =>
+                    g.el("stop") { s =>
                         s.attr("offset", if i == 5 { "100%" } else { "${18 * i}%" })
                         s.attr("stop-color", colors[i])
                     }
                 }
             }
         }
-        v.svg_text { t =>
+        v.el("text") { t =>
             t.attr("x", "50%")
             t.attr("y", "64")
             t.attr("text-anchor", "middle")
