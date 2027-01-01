@@ -9,5 +9,6 @@ Package {
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "tls", source: .Blood, caps: [.Fs] }
         Dep { name: "libsql", source: .Git { url: "https://github.com/samaluk/blood-libsql.git", rev: "2e8bc4bb23be4c1e3ebceceadf6c05a3b947feff" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "ratelimit", source: .Blood }
     ]
 }

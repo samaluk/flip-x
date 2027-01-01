@@ -94,7 +94,7 @@ test "two starts at the same version commit once across failure, retry and recon
 }
 
 test "join budgets refill over time and never charge a different session or action" {
-    let buckets: Map<str, Bucket> = Map.new()
+    let buckets: Map<str, ratelimit.Limiter> = Map.new()
     for _ in 0..10 { spend(mut buckets, "player", .Join, 0)? }
     assert (try spend(mut buckets, "player", .Join, 119999)) is .Err(.RateLimited)
     spend(mut buckets, "other", .Join, 0)?
@@ -119,4 +119,18 @@ test "the durable store rejects paths, mismatched codes, malformed data and forg
             assert (try Storage.save(r, 0)) is .Err(StorageError {})
         }
     }
+}
+
+test "queued starts cannot rewind refill time and sweeping preserves partial budgets" {
+    let tables = std.sync.Mutex.into_inner(new_tables())
+    for _ in 0..19 { spend(mut tables.limits, "host", .Start, 3000)? }
+    spend(mut tables.limits, "host", .Start, 0)?
+    tables.sweep(5999)
+    assert (try spend(mut tables.limits, "host", .Start, 5999)) is .Err(.RateLimited)
+    spend(mut tables.limits, "host", .Start, 6000)?
+    tables.sweep(66000)
+    assert tables.limits.is_empty()
+    for _ in 0..30 { spend(mut tables.limits, "host", .Create, 66000)? }
+    assert (try spend(mut tables.limits, "host", .Create, 185999)) is .Err(.RateLimited)
+    spend(mut tables.limits, "host", .Create, 186000)?
 }

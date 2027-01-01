@@ -3,26 +3,14 @@ namespace server
 @derive(Copy, Eq, Show)
 priv enum Limit { Create, Join, Start }
 
-@derive(Copy)
-priv struct Bucket {
-    credit: i64
-    updated: i64
-    full: i64
-}
-
-priv fn spend(mut buckets: Map<str, Bucket>, session: str, action: Limit, time: i64) fails { flipx.Rejection } {
-    let (burst, interval): (i64, i64) = match action {
-        .Create => (30, 120000)
-        .Join => (10, 120000)
-        .Start => (20, 3000)
+priv fn spend(mut buckets: Map<str, ratelimit.Limiter>, session: str, action: Limit, time: i64) fails { flipx.Rejection } {
+    let config = match action {
+        .Create => ratelimit.Config { rate: ratelimit.Rate.per_hour(30), burst: 30 }
+        .Join => ratelimit.Config { rate: ratelimit.Rate.per_hour(30), burst: 10 }
+        .Start => ratelimit.Config { rate: ratelimit.Rate.per_minute(20), burst: 20 }
     }
-    let key = "${std.text.show(action)}-$session"
-    let maximum = burst * interval
-    let credit = maximum
-    if buckets.get_view(key) is .Some(b) {
-        credit = std.num.min(maximum, b.credit + std.num.max(0, time - b.updated))
-    }
-    if credit < interval { fail flipx.Rejection.RateLimited }
-    credit -= interval
-    buckets.insert(move key, Bucket { credit, updated: time, full: time + maximum - credit })
+    let i = buckets.ensure("${std.text.show(action)}-$session", ratelimit.Limiter.new(config))
+    let allowed = false
+    buckets.with_value_mut(i) { mut limiter => allowed = limiter.allow(time.to_u64() * ratelimit.NS_PER_MS) }
+    if !allowed { fail flipx.Rejection.RateLimited }
 }
