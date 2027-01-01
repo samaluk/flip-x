@@ -89,7 +89,9 @@ priv fn record_run(move initial: Room, scope: Scope) -> Script fails { ReplayErr
         let decision = Decision { actor, order, entropy: next_random(mut entropy) }
         r = decide_step(r, decision, i)?
         if !r.valid() { fail .Diverged(i) }
-        steps.push(Step { decision, expected: r.snapshot("s0", 0) })
+        let expected = r.snapshot("s0", 0)
+        if !expected.valid() { fail .Diverged(i) }
+        steps.push(Step { decision, expected })
     }
     Script { scope, initial, steps }
 }

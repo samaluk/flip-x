@@ -302,3 +302,27 @@ test "successive moves have distinct receipts even without a retry or a clipboar
     assert first.confirmation.is_some() && second.confirmation.is_some()
     assert first.confirmation != second.confirmation
 }
+
+test "a lagging watch backs off from the visible cursor and still accepts presence changes" {
+    let s = client()
+    let c = web.Cmds.new<Event>()
+    let current = started_room(5)?.snapshot(ALICE, 3)
+    s.room = current.code.clone()
+    update_table(mut s, current.clone(), mut c)
+    for revision in [true, false] {
+        let stale = current.clone()
+        if revision { stale.cursor.revision -= 1 } else { stale.cursor.version -= 1 }
+        let request = s.request.clone().get()?
+        assert receive(mut s, okay(request.id, std.json.encode(stale)), mut c)
+        assert s.snapshot == .Some(current.clone()) && s.issue.is_none()
+        let retry = s.request.clone().get()?
+        assert retry.id.is_none() && retry.retry != 0 && retry.body == std.json.encode(current.cursor)
+        assert receive(mut s, .Timeout(retry.retry), mut c)
+        assert s.request.clone().get()?.delay == request.delay * 2
+    }
+    let online = current.clone()
+    online.cursor.online = 1
+    let id = s.request.clone().get()?.id
+    assert receive(mut s, okay(id, std.json.encode(online)), mut c)
+    assert s.snapshot == .Some(online) && s.request.get()?.delay == 500
+}

@@ -28,7 +28,7 @@ pub struct Tables {
     writers: Map<str, Queue>
     open: Map<str, Live>
     waiting: Map<u64, Watch>
-    limits: Map<str, Bucket>
+    limits: Map<str, ratelimit.Limiter>
     sweep_at: i64 = 0
 }
 
@@ -59,7 +59,8 @@ pub fn Live.snapshot(t: Live, session: str, time: i64) -> flipx.Snapshot {
 pub fn Tables.sweep(mut tables: Tables, time: i64) {
     if time < tables.sweep_at { return }
     tables.open.retain { _, t => t.last_used > time - 60000 }
-    tables.limits.retain { _, b => b.full > time }
+    let ns = time.to_u64() * ratelimit.NS_PER_MS
+    tables.limits.retain { _, limiter => limiter.available_tokens(ns) < limiter.burst() }
     tables.waiting.retain { _, w => w.due > time - HEARTBEAT }
     tables.sweep_at = time + HEARTBEAT
 }

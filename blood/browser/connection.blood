@@ -119,9 +119,17 @@ priv fn accept(mut s: State, reply: Reply, mut c: web.Cmds<Event>) -> bool {
     }
     let .Some(t) = table_reply(r, reply.body) else { s.issue = .Some(.Load); return true }
     if !t.valid() || (r.purpose == .Enter && t.code != s.code) { s.issue = .Some(.Load); return true }
-    if s.snapshot is .Some(old) && old.viewer.is_some() && old.viewer != t.viewer {
-        s.issue = .Some(.Load)
-        return true
+    if s.snapshot is .Some(old) && t.code == old.code {
+        if t.cursor.revision < old.cursor.revision || t.cursor.version < old.cursor.version {
+            if r.purpose == .Watch {
+                s.request = .Some(move r)
+                reconnect(mut s, mut c)
+            } else {
+                watch(mut s, mut c)
+            }
+            return true
+        }
+        if old.viewer.is_some() && old.viewer != t.viewer { s.issue = .Some(.Load); return true }
     }
     if r.purpose is .Enter | .Create {
         s.room = t.code.clone()

@@ -8,18 +8,20 @@ priv fn account(mut deck: Map<str, Card>, cards: Vec<Card>) -> bool {
     true
 }
 
-priv fn sound_hand(hand: Hand, complete: bool, mut deck: Map<str, Card>) -> bool {
+priv fn sound_hand(hand: Hand, complete: bool, maximum: i64) -> bool {
     if hand.status == .Absent { return hand == Hand.empty(.Absent) }
     if (hand.status == .Completed) != complete { return false }
     if hand.status == .Waiting { return hand == Hand.empty(.Waiting) }
-    if !account(mut deck, hand.numbers) || !account(mut deck, hand.modifiers) { return false }
-    if !account(mut deck, hand.received) || !account(mut deck, hand.held) { return false }
+    if hand.numbers.len() > FLIP7_CARDS || hand.modifiers.len() > (maximum / 2).to_u64() { return false }
     let values: Set<i64> = Set.new()
     for card in hand.numbers {
         let .Number(value) = card.face else { return false }
-        if !values.insert(value) { return false }
+        if value < 0 || value > maximum || !values.insert(value) { return false }
     }
-    for card in hand.modifiers { if !(card.face is .Modifier(_)) { return false } }
+    for card in hand.modifiers {
+        let .Modifier(modifier) = card.face else { return false }
+        if modifier is .Plus(n) && (n < 2 || n > maximum - 2 || n % 2 != 0) { return false }
+    }
     for card in hand.received {
         if !(card.face is .Action(.Freeze) | .Action(.FlipThree)) { return false }
     }
@@ -31,7 +33,7 @@ priv fn sound_hand(hand: Hand, complete: bool, mut deck: Map<str, Card>) -> bool
             protected = true
         }
     }
-    if hand.numbers.len() > FLIP7_CARDS || hand.has_flip7 != (hand.numbers.len() == FLIP7_CARDS) { return false }
+    if hand.has_flip7 != (hand.numbers.len() == FLIP7_CARDS) { return false }
     if hand.has_flip7 && !complete { return false }
     if !complete && (hand.status == .Busted) != hand.bust_card.is_some() { return false }
     if hand.bust_card is .Some(card) {
@@ -60,7 +62,9 @@ priv fn sound_round(r: Round, hands: Vec<Hand>, maximum: i64) -> bool {
     let absent = false
     for h in hands {
         if h.status == .Absent { absent = true } else if absent { return false }
-        if !sound_hand(h, complete, mut deck) || (h.status == .Waiting && !r.dealing) { return false }
+        if !account(mut deck, h.numbers) || !account(mut deck, h.modifiers) { return false }
+        if !account(mut deck, h.received) || !account(mut deck, h.held) { return false }
+        if !sound_hand(h, complete, maximum) || (h.status == .Waiting && !r.dealing) { return false }
     }
     if (r.ended_by == .Flip7) != hands.any({ h => h.has_flip7 }) { return false }
     if !deck.is_empty() { return false }
@@ -86,6 +90,27 @@ priv fn sound_round(r: Round, hands: Vec<Hand>, maximum: i64) -> bool {
     }
 }
 
+priv fn score_totals(scores: Vec<Vec<i64>>, count: u64) -> Option<Vec<i64>> {
+    let totals = [0i64 for _ in 0..count]
+    let width = MIN_PLAYERS
+    for row in scores {
+        if row.len() < width || row.len() > count { return .None }
+        width = row.len()
+        for i in 0..width {
+            if row[i] < 0 || row[i] > MAX_ROUND_SCORE { return .None }
+            totals[i] += row[i]
+        }
+    }
+    .Some(move totals)
+}
+
+priv fn matches_last_score(hand: Hand, scores: Vec<Vec<i64>>, seat: u64) -> bool {
+    if scores.is_empty() { return false }
+    let row = scores[scores.len() - 1]
+    if hand.status == .Absent { return seat >= row.len() }
+    row.get_cloned(seat) == .Some(hand.round_score)
+}
+
 pub fn Room.valid(r: Room) -> bool {
     let count = r.sessions.len()
     let at = r.position
@@ -99,16 +124,7 @@ pub fn Room.valid(r: Room) -> bool {
     }
     let settings = game.settings()
     if (try settings.validate()).is_err() { return false }
-    let totals = [0i64 for _ in 0..count]
-    let width = MIN_PLAYERS
-    for row in r.scores {
-        if row.len() < width || row.len() > count { return false }
-        width = row.len()
-        for i in 0..width {
-            if row[i] < 0 || row[i] > MAX_ROUND_SCORE { return false }
-            totals[i] += row[i]
-        }
-    }
+    let .Some(totals) = score_totals(r.scores, count) else { return false }
     let names: Set<str> = Set.new()
     for i in 0..count {
         let seat = at.seats[i]
@@ -132,10 +148,8 @@ pub fn Room.valid(r: Room) -> bool {
     let completed = round.phase == .Completed
     if round.number < 1 || round.number != r.scores.len().to_i64() + (if completed { 0 } else { 1 }) { return false }
     if completed {
-        let last = r.scores[r.scores.len() - 1]
         for i in 0..count {
-            if (i >= last.len()) != (at.hands[i].status == .Absent) { return false }
-            if i < last.len() && last[i] != at.hands[i].round_score { return false }
+            if !matches_last_score(at.hands[i], r.scores, i) { return false }
         }
     }
     let winner = unique_winner(at.seats, game.target_score)
