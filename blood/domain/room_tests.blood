@@ -159,16 +159,23 @@ test "a late arrival is absent from the projected and scored columns and partici
     let late = Submission { id: "late", version: 0, order: .Join(Profile { name: "C", color: "teal" }) }
     r = r.decide("s2", late, 0, 42)?
     let page = r.snapshot("s2", 7)
-    assert page.players[2].hand.status == .Absent && page.access.stay == .Some(.InvalidTurn)
+    assert page.valid() && page.players[2].hand.status == .Absent && page.access.stay == .Some(.InvalidTurn)
     assert page.history(2) == [.None]
     for i in 0..2 {
         r = r.decide("s$i", Submission { id: "stay-$i", version: i, order: .Take(.Stay) }, 10, 42)?
     }
-    assert r.valid() && r.scores == [[0, 1]]
+    assert r.valid() && r.snapshot("s2", 7).valid() && r.scores == [[0, 1]]
     assert r.snapshot("s2", 7).history(2) == [.None]
+    let inconsistent = r.snapshot("s2", 7)
+    inconsistent.scores[0][1] = 2
+    inconsistent.players[1].total = 2
+    assert !inconsistent.valid()
+    let extra = r.snapshot("s2", 7)
+    extra.scores[0].push(0)
+    assert !extra.valid()
     let next = r.decide("s2", Submission { id: "next", version: 2, order: .Next }, 11, 42)?
     let resumed = next.snapshot("s2", 7)
-    assert next.valid() && resumed.players[2].hand.status == .Active
+    assert next.valid() && resumed.valid() && resumed.players[2].hand.status == .Active
     assert resumed.history(2) == [.None, .Some(Score { total: 2, gain: 2, progress: .Remaining(198) })]
 }
 
@@ -197,4 +204,18 @@ test "reordered and repeated requests from concurrent seats converge to one acce
         assert room.snapshot("s1", 7).active == .Some(1)
         assert room.position.hands[0].numbers.len() == (if winner == .Some(0) { 2u64 } else { 1u64 })
     }
+}
+
+test "public snapshots reject inconsistent scores and unsafe card values before rendering" {
+    let room = open_table(["A", "B"], ordered_deck(12))?
+    let page = room.snapshot("s0", 3)
+    assert page.valid()
+    page.players[0].total = 1
+    assert !page.valid()
+    page.players[0].total = 0
+    page.players[0].hand.numbers[0].face = .Number(std.i64.MAX)
+    assert !page.valid()
+    page = room.snapshot("s0", 3)
+    page.players[0].hand.modifiers.push(Card { id: "bad", label: "+2", face: .Modifier(.Plus(std.i64.MAX)) })
+    assert !page.valid()
 }

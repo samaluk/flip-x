@@ -91,7 +91,7 @@ pub fn Room.snapshot(r: Room, session: str, online: u64) -> Snapshot {
 
 pub fn Snapshot.valid(s: Snapshot) -> bool {
     let count = s.players.len()
-    if !valid_code(s.code) || count == 0 || count > COLORS.len() { return false }
+    if s.cursor.revision < s.cursor.version || !valid_code(s.code) || count == 0 || count > COLORS.len() { return false }
     if s.viewer is .Some(i) && i >= count { return false }
     if s.active is .Some(i) && i >= count { return false }
     if s.game.dealer_seat < 0 || s.game.dealer_seat >= count.to_i64() { return false }
@@ -104,12 +104,12 @@ pub fn Snapshot.valid(s: Snapshot) -> bool {
     if s.latest is .Some(e) {
         if e.actor >= count || (e.target is .Some(i) && i >= count) { return false }
     }
-    for row in s.scores {
-        if row.len() > count { return false }
-        for score in row { if score < 0 || score > MAX_ROUND_SCORE { return false } }
-    }
-    for player in s.players {
-        if player.total < 0 || player.hand.points_at_risk < 0 || player.hand.points_at_risk > MAX_ROUND_SCORE { return false }
+    let completed = s.phase == .Some(.Completed)
+    let .Some(totals) = score_totals(s.scores, count) else { return false }
+    for i in 0..count {
+        let player = s.players[i]
+        if player.total != totals[i] || !sound_hand(player.hand, completed, s.game.max_number_card_value) { return false }
+        if completed && !matches_last_score(player.hand, s.scores, i) { return false }
         if !valid_name(player.profile.name) || !std.slice.any(COLORS, { c => c == player.profile.color }) { return false }
     }
     true
